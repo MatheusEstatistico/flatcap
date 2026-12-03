@@ -4545,7 +4545,7 @@ a data, o comando e o `record_id`, e a frase diz o resto.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*917 linhas.*
+*1006 linhas.*
 
 Abrir o banco de dados de um projeto.
 
@@ -4616,7 +4616,7 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 
 ### `EXTENSOES_SUPORTADAS`
 
-*linha 92*
+*linha 93*
 
 > O nome por onde este módulo é conhecido desde a Fase 4. A lista desceu para o
 > `projeto.py` porque o `dados.py` passou a precisar dela para saber o que, na
@@ -4624,7 +4624,7 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 
 ### `_CONVERSAO`
 
-*linha 97*
+*linha 98*
 
 > Formato que aparece na prática, que a gente reconhece e mesmo assim não abre.
 > A mensagem diz o que fazer, porque "formato não suportado" sozinho não ajuda
@@ -4632,7 +4632,7 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 
 ### `FORMATOS_DATA`
 
-*linha 120*
+*linha 121*
 
 > Os formatos de data escritos à mão, na ordem em que são testados. Moram aqui, e
 > não em quem os usa, porque este é o módulo que sabe como o arquivo do cliente
@@ -4641,11 +4641,11 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 > resposta. Duas listas de formatos é como um comando lê `03/04` como 3 de abril
 > e o outro como 4 de março.
 
-- *linha 138* — `PROPORCAO_PARA_AFIRMAR = 0.9` — a partir daqui dá para afirmar "a coluna é isto"
+- *linha 139* — `PROPORCAO_PARA_AFIRMAR = 0.9` — a partir daqui dá para afirmar "a coluna é isto"
 
 ### `class BancoError(RuntimeError)`
 
-*linha 141*
+*linha 142*
 
 Falha ao abrir o banco, já traduzida para o usuário.
 
@@ -4655,44 +4655,44 @@ outra exceção é bug de verdade e deve subir com o traceback inteiro.
 
 ### `class BancoNaoRegistradoError(BancoError)`
 
-*linha 151*
+*linha 152*
 
 O projeto existe, mas nenhuma versão do banco foi registrada na ficha.
 
 ### `class BancoAusenteError(BancoError)`
 
-*linha 157*
+*linha 158*
 
 A ficha registra a versão vigente e ela não está no disco.
 
 ### `class FormatoNaoSuportadoError(BancoError)`
 
-*linha 163*
+*linha 164*
 
 O arquivo existe e o FlatCap não abre esse formato.
 
 ### `class BancoIlegivelError(BancoError)`
 
-*linha 169*
+*linha 170*
 
 O formato é suportado, mas o arquivo não abriu — corrompido, protegido por
 senha, ou não é o que a extensão diz.
 
 ### `class BancoVazioError(BancoError)`
 
-*linha 176*
+*linha 177*
 
 O arquivo abriu e não tem linha nenhuma, ou não tem coluna nenhuma.
 
 ### `class AbaInexistenteError(BancoError)`
 
-*linha 182*
+*linha 183*
 
 A planilha pedida em `--aba` não existe na pasta de trabalho.
 
 ### `class Leitura`
 
-*linha 189*
+*linha 190*
 
 Como o arquivo foi lido. Vai inteiro para o cabeçalho do `perfil.md`.
 
@@ -4702,34 +4702,34 @@ ele tomou a errada é vê-las escritas. Um `perfil.md` de 800 linhas gerado a
 partir da aba "Dicionário" em vez da aba "Dados" parece perfeitamente
 normal até alguém reparar no cabeçalho.
 
-- *linha 205* — `avisos: tuple[str, ...] = ()` — o que o leitor teve de relevar para abrir
+- *linha 206* — `avisos: tuple[str, ...] = ()` — o que o leitor teve de relevar para abrir
 
-*linha 206*
+*linha 207*
 
 > Os nomes de coluna que o leitor limpou, como `(antes, depois)`. Ver o fim da
 > docstring do módulo e o `nome_de_coluna`.
 
-*linha 209*
+*linha 210*
 
 > As colunas lidas com vírgula decimal. Ver o fim da docstring do módulo.
 
 #### `def formato(self)`
 
-*linha 213*
+*linha 214*
 
 #### `def outras_abas(self)`
 
-*linha 217*
+*linha 218*
 
 #### `def descrever(self)`
 
-*linha 220*
+*linha 221*
 
 Uma linha dizendo de onde os dados vieram, com o que for pertinente.
 
 ### `class Banco`
 
-*linha 238*
+*linha 239*
 
 O banco aberto, com a procedência junto.
 
@@ -4739,23 +4739,23 @@ de cima leem e não escrevem.
 
 #### `def linhas(self)`
 
-*linha 254*
+*linha 255*
 
 #### `def colunas(self)`
 
-*linha 258*
+*linha 259*
 
 #### `def tamanho_legivel(self)`
 
-*linha 262*
+*linha 263*
 
 ### `def caminho_da_versao(raiz, versao)`
 
-*linha 266*
+*linha 267*
 
 Onde está, no disco, o arquivo de uma versão registrada.
 
-*No módulo, linha 277:*
+*No módulo, linha 278:*
 
 > `versao_vigente` desceu para o `ficha.py` na Fase 6 e continua acessível daqui
 > como `banco.versao_vigente`, porque é deste módulo que os chamadores a importam
@@ -4766,7 +4766,7 @@ Onde está, no disco, o arquivo de uma versão registrada.
 
 ### `def abrir(raiz, aba, conferir)`
 
-*linha 285*
+*linha 286*
 
 Abre a versão vigente do banco de um projeto.
 
@@ -4786,13 +4786,13 @@ Raises:
 
 ### `def abrir_arquivo(caminho, aba)`
 
-*linha 348*
+*linha 349*
 
 Lê um arquivo solto, sem passar pela ficha. Devolve o quadro e como ele foi lido.
 
 ### `_QUEBRA_NO_NOME`
 
-*linha 383*
+*linha 384*
 
 > A quebra de linha dentro de um nome de coluna, com os espaços em volta dela: o
 > `\n` do Alt+Enter, o `\r\n` que alguns exportadores deixam, e os separadores de
@@ -4800,7 +4800,7 @@ Lê um arquivo solto, sem passar pela ficha. Devolve o quadro e como ele foi lid
 
 ### `def nome_de_coluna(nome)`
 
-*linha 389*
+*linha 390*
 
 O nome de uma coluna como o FlatCap o usa: numa linha só e sem espaço nas pontas.
 
@@ -4809,7 +4809,7 @@ nome fica: `pressão sistólica` é o nome que o cliente escolheu.
 
 ### `def _limpar_nomes(quadro)`
 
-*linha 399*
+*linha 400*
 
 Aplica o `nome_de_coluna` ao cabeçalho, no lugar, e devolve o que mudou.
 
@@ -4819,7 +4819,7 @@ denuncia como coluna sem nome), e o que ficaria igual ao de outra coluna — `Se
 e `Sexo ` são duas colunas no arquivo, e renomear a segunda juntaria as duas
 numa variável só. Essa colisão é o `cabecalho_repetido` do `perfil`.
 
-*No módulo, linha 429:*
+*No módulo, linha 430:*
 
 > Um número escrito à brasileira, inteiro numa célula: `70,5`, `-0,25`, `1.234,56`,
 > `1,5E-05` — e o inteiro `70`, que divide a coluna com eles. O ponto só vale como
@@ -4827,7 +4827,7 @@ numa variável só. Essa colisão é o `cabecalho_repetido` do `perfil`.
 
 ### `def _ler_virgula_decimal(quadro, separador)`
 
-*linha 435*
+*linha 436*
 
 Converte, no lugar, as colunas de texto que são inteiras números com vírgula
 decimal, e devolve os nomes delas. Ver o fim da docstring do módulo.
@@ -4839,13 +4839,13 @@ ter pelo menos uma vírgula, e todo valor preenchido precisa casar com
 
 ### `def _numero_pt_br(texto)`
 
-*linha 473*
+*linha 474*
 
 ### Leitura por formato
 
 ### `def _ler_xlsx(caminho, aba)`
 
-*linha 480*
+*linha 481*
 
 Lê uma planilha. Sem `--aba`, lê a primeira e diz quais ficaram de fora.
 
@@ -4864,11 +4864,11 @@ documentada. O que interessa a quem acabou de receber o arquivo do cliente é
 sempre a mesma frase, e não o nome da exceção. O `try` cobre só as duas
 chamadas de leitura, para que bug daqui de dentro continue subindo inteiro.
 
-- *linha 511* — `except AbaInexistenteError:` — noqa: BLE001 - ver a justificativa acima
+- *linha 512* — `except AbaInexistenteError:` — noqa: BLE001 - ver a justificativa acima
 
 ### `def _ler_csv(caminho)`
 
-*linha 517*
+*linha 518*
 
 Lê um `.csv` descobrindo a codificação e o separador.
 
@@ -4885,18 +4885,18 @@ reclamar: tentada antes, aceitaria um arquivo UTF-8 e devolveria "JosÃ©".
 
 #### `def cortar(campos)`
 
-*linha 547*
+*linha 548*
 
-- *linha 555* — `sep=separador,` — o único que aceita uma função no `on_bad_lines`
+- *linha 556* — `sep=separador,` — o único que aceita uma função no `on_bad_lines`
 
-*linha 557*
+*linha 558*
 
 > Sem isto, uma linha com mais campos do que o cabeçalho faz o
 > `pandas` promover a primeira coluna a índice — e a tabela inteira
 > anda uma casa para a esquerda sem que nada avise. Melhor perder o
 > campo sobrando, que fica avisado, do que deslocar tudo em silêncio.
 
-*linha 562*
+*linha 563*
 
 > A linha com campo a mais é cortada na largura do cabeçalho, e não
 > recusada. Até o pandas 3.0 o `index_col=False` cortava sozinho, com um
@@ -4904,11 +4904,11 @@ reclamar: tentada antes, aceitaria um arquivo UTF-8 e devolveria "JosÃ©".
 > digitado num campo de texto travava o banco do cliente com a mensagem
 > de arquivo corrompido. Cortar aqui não depende da versão.
 
-- *linha 582* — `"Download interromp` — noqa: BLE001 - mesma justificativa do `.xlsx`
+- *linha 583* — `"Download interromp` — noqa: BLE001 - mesma justificativa do `.xlsx`
 
 ### `def _decodificar(bruto)`
 
-*linha 593*
+*linha 594*
 
 Descobre a codificação da amostra. Devolve o nome e o texto decodificado.
 
@@ -4923,11 +4923,11 @@ Recuar até a última linha inteira remove a única fonte de falso negativo
 sem enfraquecer o teste: um `.csv` é feito de linhas, e nenhum caractere
 atravessa um `\n`.
 
-- *linha 615* — `for nome` — `strict` de propósito: o erro é o que descarta o palpite.
+- *linha 616* — `for nome` — `strict` de propósito: o erro é o que descarta o palpite.
 
 ### `def _confirmar_no_arquivo_inteiro(conteudo, codificacao)`
 
-*linha 623*
+*linha 624*
 
 Confirma no arquivo inteiro a codificação que a amostra escolheu.
 
@@ -4943,7 +4943,7 @@ UTF-8; `latin-1` aceita qualquer byte.
 
 ### `def _ate_a_ultima_linha(bruto)`
 
-*linha 648*
+*linha 649*
 
 O prefixo cortado no último `\n`, ou ele inteiro se não houver nenhum.
 
@@ -4953,7 +4953,7 @@ encurtar até zero seria pior do que arriscar o corte.
 
 ### `def _separador(amostra)`
 
-*linha 660*
+*linha 661*
 
 Descobre o separador pela primeira linha não vazia.
 
@@ -4973,21 +4973,21 @@ coluna, e é assim que ele é lido.
 
 ### `def _item_da_versao(itens, versao)`
 
-*linha 702*
+*linha 703*
 
 ### `def _mensagem_sem_versao(nao_registrados)`
 
-*linha 709*
+*linha 710*
 
 O projeto existe e o banco não. Duas situações diferentes, dois caminhos.
 
 ### `def _mensagem_formato(caminho)`
 
-*linha 729*
+*linha 730*
 
 ### `def formato_de_data(textos, proporcao)`
 
-*linha 751*
+*linha 752*
 
 Descobre se uma coluna de texto é uma data escrita à mão, e em que formato.
 
@@ -5002,7 +5002,65 @@ exigência é que **um único** formato explique a coluna quase toda. Coluna com
 dois formatos misturados não é convertida por ninguém: é devolvida como
 indecidível, que é o que ela é.
 
-*No módulo, linha 784:*
+*No módulo, linha 785:*
+
+> O ano de dois dígitos, e a data depois de hoje
+>
+> O `%d/%m/%y` continua no `FORMATOS_DATA`: sem ele, `21/01/45` vira «formato não
+> reconhecido», e o cliente não entende por quê. O que ele não pode mais é virar
+> um nascimento em 2045 sem aviso — o `strptime` lê `00` a `68` como 2000 a 2068 e
+> `69` a `99` como 1969 a 1999, e nada no arquivo diz que o século está certo. A
+> regra mora aqui, ao lado do `formato_de_data`, pelo motivo do comentário do
+> `FORMATOS_DATA`: o perfil, que denuncia a coluna, e a descritiva, que a converte,
+> têm de dar a mesma resposta para a mesma coluna.
+
+### `class DiagnosticoDeDatas`
+
+*linha 799*
+
+O que as datas convertidas de uma coluna afirmam, e o que elas só supõem.
+
+`dois_digitos` diz que o século foi escolhido pelo leitor, e não escrito por
+ninguém. `no_futuro` conta as datas depois da referência, e
+`exemplos_no_futuro` traz até cinco delas, distintas e como foram escritas — é
+o que o cliente procura na planilha.
+
+#### `def seculo_impossivel(self)`
+
+*linha 816*
+
+O ano de dois dígitos que cai depois da referência.
+
+É a única combinação que se recusa: o século lido não pode ser o certo, e
+nenhum outro dá para afirmar. Sem data no futuro o século continua um
+palpite — provável, e por isso convertido com aviso. E a data futura de
+quatro dígitos pode ser legítima, como a data prevista de um retorno.
+
+### `def diagnosticar_datas(valores, convertidas, formato, referencia)`
+
+*linha 828*
+
+Diagnostica as datas de uma coluna contra a data de referência.
+
+`valores` e `convertidas` são a mesma coluna, linha a linha: antes e depois da
+conversão. `formato` é o que o `formato_de_data` achou, ou `None` para a coluna
+que já era data no arquivo. A referência entra como argumento, e nunca como
+`date.today()` aqui dentro: é a data da rodada, a mesma que o manifesto e o
+`perfil.md` registram, e é o que deixa o teste afirmar com o relógio parado.
+
+Uma data igual à referência não está no futuro; a do dia seguinte está.
+
+### `def _data_como_escrita(valor)`
+
+*linha 865*
+
+*linha 866*
+
+> A célula de data de verdade não tem um texto escrito por alguém: sai como a
+
+- *linha 867* — `def` — data se lê, e não como `2045-01-21 00:00:00`.
+
+*No módulo, linha 873:*
 
 > Como um valor do banco se escreve como texto
 >
@@ -5014,13 +5072,13 @@ indecidível, que é o que ela é.
 > propunha `1.0|2.0`, a dica mandava escrever `1.0=Feminino`, e a descritiva, que
 > escreve `1`, saía com `Feminino 0` e `1 15` na mesma tabela.
 
-*No módulo, linha 795:*
+*No módulo, linha 884:*
 
 > As casas de sempre, e o teto das que uma variável de escala pequena pode ganhar.
 
 ### `def casas_do_resumo(resumo, minimo)`
 
-*linha 800*
+*linha 889*
 
 Quantas casas decimais mostram uma variável numérica: as `minimo` de sempre, ou
 mais quando a escala dela é pequena demais para elas.
@@ -5044,16 +5102,16 @@ isso a conta é por variável, e não por número.
 
 #### `def modulo(chave)`
 
-*linha 825*
+*linha 914*
 
-*linha 833*
+*linha 922*
 
 > Um desvio de 1e-17 numa coluna de valores iguais é resto de ponto flutuante, e
 > não escala: contado, ele pediria doze casas para mostrar `0,3`.
 
 ### `def texto_de_numero(valor, casas)`
 
-*linha 851*
+*linha 940*
 
 Número no formato brasileiro, sem separador de milhar e sem zero à toa.
 
@@ -5063,7 +5121,7 @@ impede o `0,5` da tabela de virar `0.5` no dicionário.
 
 ### `def serie_de_texto(serie)`
 
-*linha 871*
+*linha 960*
 
 Os valores preenchidos como texto, do jeito que eles devem aparecer na tabela.
 
@@ -5082,7 +5140,7 @@ imprime quando a coluna de código tem uma célula vazia. Desceu para cá na
 
 ### `def _mensagem_ilegivel(caminho, erro)`
 
-*linha 907*
+*linha 996*
 
 ## `flatcap/dicionario.py`
 

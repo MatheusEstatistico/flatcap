@@ -742,6 +742,32 @@ def para_caracterizar() -> pd.DataFrame:
     )
 
 
+# O ano de dois dígitos: três dos cinco anos depois de 03/12/2026, e lidos como 2045,
+# 2052 e 2060. Os outros dois, `71` e `88`, caem no século certo por sorte.
+NASCIMENTOS_EM_DOIS_DIGITOS = ["21/01/45", "03/07/52", "11/09/60", "15/02/71", "08/12/88"]
+COLETAS_EM_DOIS_DIGITOS = ["21/01/25", "15/03/25", "02/10/26"]
+
+
+def com_ano_de_dois_digitos(linhas: int = 60) -> pd.DataFrame:
+    """
+    `nascimento` com o ano em dois dígitos e parte dele no futuro; `data_coleta`
+    também em dois dígitos, mas toda no passado.
+
+    O banco do achado 2 da auditoria de 02/12, com as 60 linhas do defeito
+    reproduzido: o `strptime` lê `00` a `68` como 2000 a 2068, e o relatório saía
+    com nascimentos em 2045. A `data_coleta` é o outro lado da regra: nenhuma data
+    no futuro, e o século continua sendo um palpite.
+    """
+    return pd.DataFrame(
+        {
+            "id_paciente": list(range(1, linhas + 1)),
+            "sexo": _repetir(["Feminino", "Masculino"], linhas),
+            "nascimento": _repetir(NASCIMENTOS_EM_DOIS_DIGITOS, linhas),
+            "data_coleta": _repetir(COLETAS_EM_DOIS_DIGITOS, linhas),
+        }
+    )
+
+
 def minusculo(linhas: int = 3) -> pd.DataFrame:
     """
     Um banco de três linhas: abaixo do mínimo em que proporção quer dizer algo.

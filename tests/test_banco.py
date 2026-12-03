@@ -12,6 +12,8 @@ renomeado.
 
 from __future__ import annotations
 
+from datetime import date
+
 import pandas as pd
 import pytest
 
@@ -28,6 +30,7 @@ from flatcap.banco import (
     abrir,
     abrir_arquivo,
     casas_do_resumo,
+    diagnosticar_datas,
     formato_de_data,
     versao_vigente,
 )
@@ -503,3 +506,80 @@ class TestFormatoDeData:
 
     def test_a_lista_de_formatos_e_publica(self):
         assert "%d/%m/%Y" in FORMATOS_DATA
+
+
+# ── O ano de dois dígitos e a data depois de hoje ───────────────────────────
+
+REFERENCIA = date(2026, 12, 3)
+
+
+def _diagnostico(valores: list, formato: str | None = "%d/%m/%y"):
+    serie = pd.Series(valores, dtype="object")
+    convertidas = (
+        pd.to_datetime(serie) if formato is None
+        else pd.to_datetime(serie, format=formato, errors="coerce")
+    )
+    return diagnosticar_datas(serie, convertidas, formato, REFERENCIA)
+
+
+class TestDiagnosticoDeDatas:
+    """
+    A regra que o perfil e a descritiva chamam. Os anos esperados estão escritos à
+    mão: `45` é 2045 e `71` é 1971 porque o `strptime` corta em 68.
+    """
+
+    def test_o_ano_de_dois_digitos_no_futuro_e_seculo_impossivel(self):
+        diagnostico = _diagnostico(bancos.NASCIMENTOS_EM_DOIS_DIGITOS)
+        assert diagnostico.dois_digitos
+        assert diagnostico.primeira == date(1971, 2, 15)
+        assert diagnostico.ultima == date(2060, 9, 11)
+        assert diagnostico.no_futuro == 3
+        assert diagnostico.exemplos_no_futuro == ("21/01/45", "03/07/52", "11/09/60")
+        assert diagnostico.seculo_impossivel
+
+    def test_o_ano_de_dois_digitos_no_passado_e_so_palpite(self):
+        diagnostico = _diagnostico(bancos.COLETAS_EM_DOIS_DIGITOS)
+        assert diagnostico.dois_digitos
+        assert (diagnostico.primeira, diagnostico.ultima) == (date(2025, 1, 21), date(2026, 10, 2))
+        assert diagnostico.no_futuro == 0
+        assert diagnostico.exemplos_no_futuro == ()
+        assert not diagnostico.seculo_impossivel
+
+    def test_a_fronteira_do_seculo_e_a_da_referencia(self):
+        """
+        `68` é 2068 e `69` é 1969. A data igual à referência não é futuro.
+        """
+        diagnostico = _diagnostico(["31/12/68", "01/01/69", "03/12/26", "04/12/26"])
+        assert diagnostico.primeira == date(1969, 1, 1)
+        assert diagnostico.ultima == date(2068, 12, 31)
+        assert diagnostico.no_futuro == 2
+        assert diagnostico.exemplos_no_futuro == ("31/12/68", "04/12/26")
+
+    def test_a_data_de_quatro_digitos_no_futuro_nao_e_seculo_impossivel(self):
+        diagnostico = _diagnostico(["21/01/2045", "10/10/2020"], "%d/%m/%Y")
+        assert not diagnostico.dois_digitos
+        assert diagnostico.no_futuro == 1
+        assert diagnostico.exemplos_no_futuro == ("21/01/2045",)
+        assert not diagnostico.seculo_impossivel
+
+    def test_a_celula_de_data_de_verdade_sai_como_se_le(self):
+        """
+        A data que já veio do `.xlsx` não tem texto escrito por ninguém: o exemplo
+        sai `21/01/2045`, e não `2045-01-21 00:00:00`.
+        """
+        diagnostico = _diagnostico([pd.Timestamp(2045, 1, 21), pd.Timestamp(2020, 10, 10)], None)
+        assert not diagnostico.dois_digitos
+        assert diagnostico.exemplos_no_futuro == ("21/01/2045",)
+
+    def test_os_exemplos_sao_cinco_distintos_como_foram_escritos(self):
+        futuras = [f"0{dia}/01/45" for dia in range(1, 8)]
+        diagnostico = _diagnostico(futuras + futuras + [None, "01/01/99"])
+        assert diagnostico.no_futuro == 14
+        assert diagnostico.exemplos_no_futuro == (
+            "01/01/45", "02/01/45", "03/01/45", "04/01/45", "05/01/45"
+        )
+
+    def test_sem_nenhuma_data_valida(self):
+        diagnostico = _diagnostico(["sem data", None])
+        assert (diagnostico.primeira, diagnostico.ultima, diagnostico.no_futuro) == (None, None, 0)
+        assert diagnostico.dois_digitos

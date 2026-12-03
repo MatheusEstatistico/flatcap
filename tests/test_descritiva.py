@@ -21,6 +21,7 @@ percentual precisam ser distinguíveis sem consultar ninguém.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
 import pandas as pd
 import pytest
@@ -444,6 +445,27 @@ class TestData:
         quadro["data_coleta"] = ["01/01/2020", "02/01/2021", "01/06/2024", "02/06/2026"]
         descritiva = descrita(quadro, (Linha(variavel="data_coleta", tipo=DATA),))
         assert descritiva.variaveis[0].detalhes["passo"] == "ano"
+
+
+# A data da rodada dos testes do ano de dois dígitos: `45`, `52` e `60` caem depois dela.
+RODADA_DE_DEZEMBRO = datetime(2026, 12, 3, 10, 0)
+
+
+class TestAnoDeDoisDigitos:
+    def test_o_nascimento_em_dois_digitos_vira_2060(self):
+        """
+        O DEFEITO do achado 2 da auditoria de 02/12, reproduzido: `11/09/60` vira um
+        nascimento em 2060, e a descritiva o afirma sem aviso nenhum.
+        """
+        descritiva = descrever(
+            banco_em_memoria(bancos.com_ano_de_dois_digitos()),
+            ficha_em_memoria(),
+            (Linha(variavel="nascimento", tipo=DATA),),
+            RODADA_DE_DEZEMBRO,
+        )
+        periodo = _linhas_da_tabela(_tabela(descritiva, "data_nascimento.csv"))
+        assert periodo["primeira data"][1] == "15/02/1971"
+        assert periodo["última data"][1] == "11/09/2060"
 
 
 # ── O manifesto e a escrita ─────────────────────────────────────────────────
