@@ -1,6 +1,7 @@
 # O que o sdist leva além do pacote. Sem isto o setuptools leva só os
 # tests/test_*.py, e a suíte do sdist não roda: faltam o conftest.py, os
-# ajudantes e os fixtures.
+# ajudantes e os fixtures — e o `tools/ritual.py`, que o `test_ritual.py` importa.
 graft tests
+graft tools
 graft docs
 include CHANGELOG.md CONTRIBUTING.md SECURITY.md CITATION.cff .env.example
