@@ -48,3 +48,4 @@ tests/fixtures/** -text
 # Fora do zip do código-fonte que o GitHub monta (git archive): a configuração das
 # ferramentas do repositório.
 .pre-commit-config.yaml export-ignore
+.github export-ignore
