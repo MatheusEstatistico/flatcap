@@ -7196,7 +7196,7 @@ página justificada lê como um cartaz.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1893 linhas.*
+*1965 linhas.*
 
 A descritiva — o passo 2a do fluxo, o que se repete em todos os projetos.
 
@@ -7285,7 +7285,7 @@ calculadas e não recalcula nada. Não conhece o formato do manifesto — quem c
 escolhe qual arquivo é o banco: isso é do `banco.py` desde a Fase 4, e é o que
 garante que a descritiva e o relatório falem da mesma versão.
 
-*No módulo, linha 147:*
+*No módulo, linha 149:*
 
 > Nada nesta fase sorteia coisa nenhuma — uma descritiva é contagem, e contagem
 > não tem aleatoriedade. A semente existe declarada e registrada no manifesto
@@ -7300,24 +7300,24 @@ garante que a descritiva e o relatório falem da mesma versão.
 
 ### `LIMITE_BARRAS`
 
-*linha 158*
+*linha 160*
 
 > Regras de apresentação. Todas com nome, aqui em cima, pelo mesmo motivo da Fase
 > 4: número solto no meio de uma função é decisão que ninguém consegue rever.
 
-- *linha 160* — `LIMITE_BARRAS = 15` — acima disso o gráfico junta a cauda em "Outras"
+- *linha 162* — `LIMITE_BARRAS = 15` — acima disso o gráfico junta a cauda em "Outras"
 
-- *linha 161* — `LIMITE_COLUNAS_TEMPO = 30` — acima disso a distribuição no tempo sai sem gráfico
+- *linha 163* — `LIMITE_COLUNAS_TEMPO = 30` — acima disso a distribuição no tempo sai sem gráfico
 
-- *linha 162* — `MESES_PARA_MENSAL = 24` — período até 24 meses é contado por mês; acima, por ano
+- *linha 164* — `MESES_PARA_MENSAL = 24` — período até 24 meses é contado por mês; acima, por ano
 
-- *linha 163* — `MINIMO_PARA_FAIXAS = 4` — abaixo disso, quartil não descreve nada
+- *linha 165* — `MINIMO_PARA_FAIXAS = 4` — abaixo disso, quartil não descreve nada
 
-- *linha 164* — `CASAS_RESUMO = 2` — casas das estatísticas; mais na escala pequena (casas_do_resumo)
+- *linha 166* — `CASAS_RESUMO = 2` — casas das estatísticas; mais na escala pequena (casas_do_resumo)
 
 ### `class DescritivaError(RuntimeError)`
 
-*linha 182*
+*linha 184*
 
 Falha ao gerar a descritiva, já traduzida para o usuário.
 
@@ -7332,13 +7332,13 @@ recusas abaixo são o conteúdo da decisão.
 
 ### `class DicionarioAusenteError(DescritivaError)`
 
-*linha 197*
+*linha 199*
 
 O projeto não tem `dicionario.csv`. A descritiva não tem o que obedecer.
 
 ### `class DicionarioDesatualizadoError(DescritivaError)`
 
-*linha 203*
+*linha 205*
 
 O banco tem colunas que o dicionário desconhece.
 
@@ -7348,7 +7348,7 @@ nela denuncia a metade que ficou de fora.
 
 ### `class VariavelIncompativelError(DescritivaError)`
 
-*linha 213*
+*linha 215*
 
 O dicionário promete um tipo que a coluna não tem.
 
@@ -7358,13 +7358,13 @@ a primeira é o jeito mais lento possível de arrumar um banco.
 
 ### `class NadaParaAnalisarError(DescritivaError)`
 
-*linha 223*
+*linha 225*
 
 Nenhuma variável do dicionário entra na descritiva.
 
 ### O que sai no disco
 
-*No módulo, linha 232:*
+*No módulo, linha 234:*
 
 > `Tabela` e `Grafico` moram no `manifesto.py` desde a Fase 7, e são reexportados
 > daqui — `from .descritiva import Tabela` continua funcionando.
@@ -7379,17 +7379,17 @@ Nenhuma variável do dicionário entra na descritiva.
 
 ### `class VariavelDescrita`
 
-*linha 245*
+*linha 247*
 
 Uma variável do dicionário, já descrita: as tabelas e os gráficos que ela gera.
 
 #### `def preenchidos(self)`
 
-*linha 262*
+*linha 264*
 
 ### `class ForaDaDescritiva`
 
-*linha 267*
+*linha 269*
 
 Uma variável do dicionário que não gerou artefato, e por quê.
 
@@ -7398,55 +7398,55 @@ reparou que ela existia" são coisas diferentes, e só a primeira é uma decisã
 
 ### `class Descritiva`
 
-*linha 281*
+*linha 283*
 
 O banco inteiro descrito. É daqui que saem os arquivos e o terminal.
 
 #### `def raiz(self)`
 
-*linha 294*
+*linha 296*
 
 #### `def linhas(self)`
 
-*linha 298*
+*linha 300*
 
 #### `def tabelas(self)`
 
-*linha 302*
+*linha 304*
 
 #### `def graficos(self)`
 
-*linha 306*
+*linha 308*
 
 #### `def por_tipo(self, tipo)`
 
-*linha 309*
+*linha 311*
 
 ### `class PlanoDescritiva`
 
-*linha 314*
+*linha 316*
 
 Tudo o que o `descritiva` faria, decidido e ainda não escrito.
 
 #### `def raiz(self)`
 
-*linha 327*
+*linha 329*
 
 #### `def tabelas(self)`
 
-*linha 331*
+*linha 333*
 
 #### `def graficos(self)`
 
-*linha 335*
+*linha 337*
 
 #### `def arquivos(self)`
 
-*linha 339*
+*linha 341*
 
 ### `class ResultadoDescritiva`
 
-*linha 345*
+*linha 347*
 
 O que a execução de fato escreveu.
 
@@ -7454,7 +7454,7 @@ O que a execução de fato escreveu.
 
 ### `def preparar_descritiva(raiz, aba, conferir, com_graficos, agora)`
 
-*linha 358*
+*linha 360*
 
 Abre o banco, lê o dicionário, calcula tudo e monta o plano. Não escreve nada.
 
@@ -7472,7 +7472,7 @@ Raises:
     FichaError, BancoError, DicionarioInvalidoError e as quatro recusas
     declaradas acima.
 
-*linha 389*
+*linha 391*
 
 > `pasta_da_analise` e não a concatenação à mão: a mesma pergunta é feita
 > pela normalidade e pelo relatório, e é o `projeto.py` que responde por
@@ -7481,14 +7481,14 @@ Raises:
 
 ### `def executar_descritiva(plano)`
 
-*linha 406*
+*linha 408*
 
 Escreve o plano no disco. Não decide mais nada: quem escreve, na ordem, e desfaz
 o que escreveu se falhar no meio, é o `descritiva.escrever_rodada`.
 
 ### `def descrever(banco, ficha, linhas_do_dicionario, quando)`
 
-*linha 424*
+*linha 426*
 
 Descreve o banco obedecendo ao dicionário. Função pura.
 
@@ -7500,19 +7500,24 @@ Raises:
 
     VariavelIncompativelError, NadaParaAnalisarError
 
-- *linha 457* — `if serie is None:` — pragma: no cover - `_recusar_incompativeis` já barrou
+*linha 444*
+
+> A data da rodada, a mesma do `gerado_em` do manifesto, é a referência das datas:
+> é contra ela que um ano de dois dígitos cai no futuro.
+
+- *linha 462* — `if serie is None:` — pragma: no cover - `_recusar_incompativeis` já barrou
 
 ### Uma variável
 
-### `def _descrever_variavel(linha, serie, slug, total)`
+### `def _descrever_variavel(linha, serie, slug, total, referencia)`
 
-*linha 492*
+*linha 497*
 
 Despacha para o tipo declarado no dicionário. Devolve `None` para coluna vazia.
 
 ### `def _descrever_categorica(linha, serie, slug, total, faltantes)`
 
-*linha 509*
+*linha 514*
 
 Frequência absoluta e relativa, com e sem faltantes, mais o gráfico de barras.
 
@@ -7528,7 +7533,7 @@ versão em que aquela categoria não apareceu. E valor que está no banco e não
 foi declarado entra no fim, com aviso — é assim que um `"Sim "` com espaço se
 denuncia sozinho.
 
-*linha 561*
+*linha 566*
 
 > O código conta, o rótulo imprime.
 >
@@ -7541,7 +7546,7 @@ denuncia sozinho.
 > rótulo. São duas coisas diferentes, e reaproveitar o nome fazia o miolo da
 > função mais importante do módulo depender de qual das duas era a da linha.
 
-*linha 580*
+*linha 585*
 
 > Dois códigos com o mesmo rótulo viram **uma linha só, somada**. Não é
 > tolerância a erro de digitação: é a promessa que o cabeçalho deste módulo
@@ -7552,7 +7557,7 @@ denuncia sozinho.
 > O aviso abaixo é o que impede o agrupamento acidental de passar: ele nomeia
 > quais códigos foram somados em qual rótulo, e aparece na tela e no manifesto.
 
-*linha 669*
+*linha 674*
 
 > O mapa vai para o manifesto de propósito: é ele que responde, seis
 > meses depois, de onde saiu a palavra «Feminino» em uma tabela cuja
@@ -7560,7 +7565,7 @@ denuncia sozinho.
 
 ### `def _descrever_numerica(linha, serie, slug, total, faltantes)`
 
-*linha 681*
+*linha 686*
 
 Resumo, tabela por faixas e histograma.
 
@@ -7570,31 +7575,31 @@ escreve sobre uma numérica, e tê-los aqui é o que impede a Fase 6 de reabrir 
 banco para recalcular — que é a porta pela qual o relatório passa a discordar
 da tabela.
 
-*linha 698*
+*linha 703*
 
 > As casas da variável, e não as duas de sempre: numa concentração na casa de
 > 0,003, duas casas faziam o resumo inteiro sair `0`. Ver `banco.casas_do_resumo`.
 
-*linha 729*
+*linha 734*
 
 > O corte escrito no dicionário sai como foi escrito: `0,00255` impresso com
 > as casas da variável seria um corte que ninguém pediu.
 
-*linha 742*
+*linha 747*
 
 > Os do dicionário vão inteiros: o relatório os compara com o dicionário
 > de hoje, e `0,00255` gravado como `0.0026` era um "dicionário mudou" falso.
 
-### `def _descrever_data(linha, serie, slug, total, faltantes)`
+### `def _descrever_data(linha, serie, slug, total, faltantes, referencia)`
 
-*linha 792*
+*linha 797*
 
 O período (de quando a quando) e como os casos se distribuem dentro dele.
 
 Devolve `None` quando não sobrou nenhuma data válida, como a coluna vazia:
 sem data não há período a descrever.
 
-*linha 804*
+*linha 809*
 
 > Sem nenhuma data válida não há período: `minimo` e `maximo` saem `NaT`
 > e `(maximo - minimo).days` estoura. Hoje é inalcançável — a recusa de
@@ -7603,11 +7608,17 @@ sem data não há período a descrever.
 > módulo, não desta função. `None` a manda para a lista `fora`, que é
 > onde as colunas sem valor já são registradas.
 
+*linha 832*
+
+> O ano de dois dígitos que chega aqui não tem data no futuro — com ela, a
+> coluna já foi recusada. O século é provável e continua sendo palpite: vai
+> para a tela, para o manifesto e para a nota da tabela do período.
+
 ### Faixas
 
 ### `def _cortes_das_faixas(linha, valores)`
 
-*linha 921*
+*linha 941*
 
 Os cortes que valem para esta variável, e de onde eles vieram.
 
@@ -7627,7 +7638,7 @@ decisão de tratá-la como tal é sua, no dicionário.
 
 ### `def _tabela_de_faixas(linha, slug, valores, cortes, origem, total, faltantes, casas)`
 
-*linha 967*
+*linha 987*
 
 Conta os casos em cada faixa, com uma convenção só e escrita no arquivo.
 
@@ -7642,7 +7653,7 @@ erro que ninguém confere.
 
 ### `def _histograma(valores)`
 
-*linha 1064*
+*linha 1084*
 
 As classes do histograma, calculadas aqui e não no `graficos.py`.
 
@@ -7660,7 +7671,7 @@ os dois com os mesmos cortes é publicar a mesma informação duas vezes.
 
 ### `def _grafico_de_barras(linha, slug, pares, preenchidos, faltantes)`
 
-*linha 1112*
+*linha 1132*
 
 O gráfico da categórica: uma barra por categoria, na ordem da tabela.
 
@@ -7676,11 +7687,11 @@ linha da tabela.
 
 ### `def montar_manifesto(descritiva, linhas, com_graficos)`
 
-*linha 1161*
+*linha 1181*
 
 Traduz a descritiva para o índice que a Fase 6 vai ler.
 
-*linha 1182*
+*linha 1202*
 
 > Uma seção da descritiva usa exatamente uma coluna, e é por isso que
 > o campo parecia redundante até existir a segunda análise. Ele é
@@ -7688,13 +7699,13 @@ Traduz a descritiva para o índice que a Fase 6 vai ler.
 > "quais colunas esta rodada usou?" a **toda** rodada — e uma pergunta
 > que só algumas respondem é uma pergunta que não se pode fazer.
 
-*linha 1197*
+*linha 1217*
 
 > Cliente **e** projeto. Desde a 1.1.0 `raiz.name` é `Projeto 006`,
 > e o manifesto é o recibo da rodada: um recibo que não diz de quem
 > é o trabalho não serve para conferir coisa nenhuma depois.
 
-*linha 1225*
+*linha 1245*
 
 > Mesmo campo, mesmo esquema que o manifesto da normalidade. Dois
 > blocos `dicionario` com chaves diferentes obrigariam quem lê os
@@ -7703,11 +7714,11 @@ Traduz a descritiva para o índice que a Fase 6 vai ler.
 
 ### `def _artefatos(variavel, com_graficos)`
 
-*linha 1250*
+*linha 1270*
 
 ### `def _ambiente(com_graficos)`
 
-*linha 1273*
+*linha 1293*
 
 As versões que produziram estes números.
 
@@ -7727,7 +7738,7 @@ Escrita aqui, a pergunta «mudou a máquina ou mudou o código?» tem resposta.
 
 ### `def conferir_dicionario(raiz, banco, ausente, desatualizado, analise)`
 
-*linha 1310*
+*linha 1330*
 
 Lê o `dicionario.csv` e confere que ele descreve **este** banco.
 
@@ -7751,22 +7762,22 @@ O `analise` entra só no texto, e entra porque a frase muda de dono: "a
 descritiva não tem o que obedecer" é a mesma informação que "a normalidade não
 tem o que obedecer", e nenhuma das duas deve dizer o nome da outra.
 
-*linha 1355*
+*linha 1375*
 
 > Entre aspas quando o nome tem espaço nas pontas ou quebra de linha: `Idade `
 > impresso solto é indistinguível de `Idade`, e a diferença é a recusa inteira.
 
 ### `_dicionario_do_projeto`
 
-*linha 1374*
+*linha 1394*
 
 > O nome privado que o resto deste módulo usa. Mesma manobra do
 > `perfil._formato_de_data`: a função mudou de visibilidade, e nenhum chamador
 > interno mudou de linha.
 
-### `def recusar_incompativeis(quadro, analisaveis, erro)`
+### `def recusar_incompativeis(quadro, analisaveis, erro, referencia)`
 
-*linha 1380*
+*linha 1400*
 
 Recusa o comando inteiro quando o dicionário promete um tipo que a coluna não tem.
 
@@ -7795,23 +7806,33 @@ normalidade só usa as `numerica`, então uma coluna `data` com dois formatos
 misturados — que recusa a descritiva — não bloqueia um teste que nunca a
 abriria. A regra é a mesma; o escopo é de quem chama.
 
+**A data com o ano em dois dígitos e com alguma data no futuro** também é
+recusada aqui, junto das outras, para a lista sair inteira de uma vez: `21/01/45`
+lido como 2045 é um século que não pode ser o certo, e nenhum outro dá para
+afirmar. A `referencia` é a data da rodada; só a descritiva a passa, porque é a
+única que converte datas — sem ela, o século não é conferido.
+
+### `def _motivo_do_seculo(diagnostico)`
+
+*linha 1492*
+
 ### `def _mensagem_incompativel(problemas)`
 
-*linha 1454*
+*linha 1502*
 
 ### `def _mensagem_nada_a_analisar(linhas)`
 
-*linha 1483*
+*linha 1531*
 
 ### `def _motivo_de_fora(linha)`
 
-*linha 1496*
+*linha 1544*
 
 ### Arquivamento
 
 ### `def arquivamento(raiz, pasta, quando, analise)`
 
-*linha 1505*
+*linha 1553*
 
 Onde a rodada anterior vai parar, se houver uma.
 
@@ -7833,7 +7854,7 @@ da análise na frente da data.
 
 ### `def escrever_rodada(raiz, pasta, arquivamento, tabelas, graficos, texto_manifesto, acao, quando)`
 
-*linha 1542*
+*linha 1590*
 
 Escreve uma rodada de análise no disco, e a desfaz se falhar no meio. Devolve o
 que foi criado, o arquivamento feito e os avisos.
@@ -7854,20 +7875,20 @@ rodada anterior arquivada em troca de nada. O erro continua subindo inteiro. O
 contrário, então os arquivos saem primeiro e a pasta sai vazia — e só sai se foi
 este comando que a criou.
 
-*linha 1595*
+*linha 1643*
 
 > O `matplotlib` entra aqui dentro, e não no topo: ele custa perto de meio
 > segundo para carregar, e `--sem-graficos` não deve pagar por ele.
 
 ### `def _acao_do_historico(plano)`
 
-*linha 1624*
+*linha 1672*
 
 ### Leitura da série
 
 ### `def _coluna(quadro, nome)`
 
-*linha 1644*
+*linha 1692*
 
 A coluna do banco pelo nome, ou `None`.
 
@@ -7878,15 +7899,15 @@ descreve.
 
 ### `def _e_numerica(serie)`
 
-*linha 1659*
+*linha 1707*
 
 ### `def _e_data(serie)`
 
-*linha 1665*
+*linha 1713*
 
 ### `_serie_de_texto`
 
-*linha 1669*
+*linha 1717*
 
 > A `serie_de_texto` desceu para o `banco.py` na 1.13.1, para o perfil propor as
 > categorias com a mesma escrita das análises. Ela continua importável daqui —
@@ -7895,16 +7916,31 @@ descreve.
 
 ### `def _como_data(serie)`
 
-*linha 1676*
+*linha 1724*
 
 A coluna como data. Devolve a série, o formato usado e quantos não converteram.
 
 Já passou por `_recusar_incompativeis`, então ou a coluna é data no arquivo
 (`formato = None`), ou existe um formato único que explica quase toda ela.
 
+### `def _lido_em_dois_digitos(diagnostico)`
+
+*linha 1741*
+
+### `def _aviso_de_data_no_futuro(variavel, diagnostico)`
+
+*linha 1746*
+
+A data depois de hoje, venha de onde vier: aviso, e não recusa.
+
+Ela pode ser legítima — a data prevista de um retorno —, e por isso não se
+recusa. Mas pode ser o ano escrito errado, ou o Excel que leu `45` como 2045 e
+guardou uma data de verdade com o século errado, e aí nada mais no arquivo
+denuncia: só o cliente sabe.
+
 ### `def resumo_numerico(valores)`
 
-*linha 1693*
+*linha 1765*
 
 Mínimo, quartis, mediana, máximo, média e desvio padrão de uma coluna já sem os
 faltantes.
@@ -7916,7 +7952,7 @@ seguinte, `26,4` — a manobra do `numero` e do `percentual`.
 
 ### `def _contar_periodos(datas, passo)`
 
-*linha 1717*
+*linha 1789*
 
 Conta os casos por mês ou por ano, sem buracos.
 
@@ -7928,7 +7964,7 @@ esconde justamente o que se queria ver.
 
 ### `def numero(valor, casas)`
 
-*linha 1744*
+*linha 1816*
 
 Número no formato brasileiro, sem separador de milhar.
 
@@ -7944,7 +7980,7 @@ desceu para lá e escreve os números com ela.
 
 ### `def percentual(parte, total)`
 
-*linha 1764*
+*linha 1836*
 
 Percentual com casas fixas: `5,0` e `100,0`, nunca `5` e `100`.
 
@@ -7960,34 +7996,34 @@ seguinte.
 
 ### `def _arredondar(valor)`
 
-*linha 1789*
+*linha 1861*
 
 O número do manifesto: quatro casas, ou quatro algarismos significativos quando
 ele é menor que 0,1 — com quatro casas, o desvio de 0,00062 era gravado `0.0006`.
 
 ### `def _casas_escritas(textos)`
 
-*linha 1804*
+*linha 1876*
 
 As casas do corte mais preciso que o dicionário escreveu: `0,00255` tem cinco.
 
 ### `def _data(valor)`
 
-*linha 1815*
+*linha 1887*
 
-- *linha 1818* — `except (ValueError, TypeError):` — pragma: no cover - já validado antes
+- *linha 1890* — `except (ValueError, TypeError):` — pragma: no cover - já validado antes
 
 ### `def _integridade(confere)`
 
-*linha 1822*
+*linha 1894*
 
 ### `def _subtitulo(preenchidos, faltantes)`
 
-*linha 1830*
+*linha 1902*
 
 ### `def _distintos(valores, quantos)`
 
-*linha 1837*
+*linha 1909*
 
 Alguns valores diferentes, na ordem em que aparecem.
 
@@ -7997,11 +8033,11 @@ existe justamente para mostrar a mistura.
 
 ### `def _encurtar(texto, limite)`
 
-*linha 1855*
+*linha 1927*
 
 ### `def slug(nome, usados)`
 
-*linha 1860*
+*linha 1932*
 
 O pedaço do nome do arquivo que vem da variável.
 

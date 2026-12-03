@@ -28,6 +28,7 @@ import pytest
 
 import bancos
 from conftest import AGORA, banco_em_memoria, ficha_em_memoria
+from flatcap.banco import diagnosticar_datas
 from flatcap.descritiva import (
     FAIXAS_DICIONARIO,
     FAIXAS_QUARTIS,
@@ -44,6 +45,7 @@ from flatcap.descritiva import (
 )
 from flatcap.dicionario import CATEGORICA, DATA, IGNORAR, NUMERICA, Linha
 from flatcap.manifesto import ARQUIVO_MANIFESTO
+from flatcap.perfil import executar_perfil, perfilar, preparar_perfil
 from flatcap.projeto import PASTA_ANALISES, PASTA_ANTIGAS, PASTA_DESCRITIVA
 
 
@@ -451,21 +453,135 @@ class TestData:
 RODADA_DE_DEZEMBRO = datetime(2026, 12, 3, 10, 0)
 
 
+NASCIMENTO = Linha(variavel="nascimento", tipo=DATA)
+COLETA = Linha(variavel="data_coleta", tipo=DATA)
+FUTURO_DO_NASCIMENTO = (
+    "  nascimento — tem o ano com dois dígitos, e 36 datas cairiam depois de hoje (lida "
+    "de 15/02/1971 a 11/09/2060): o século não pode ser o certo. Peça ao cliente o ano "
+    "com quatro dígitos\n"
+    "      valores: 21/01/45 · 03/07/52 · 11/09/60\n"
+)
+
+
+def _em_dezembro(quadro, *linhas):
+    return descrever(banco_em_memoria(quadro), ficha_em_memoria(), linhas, RODADA_DE_DEZEMBRO)
+
+
 class TestAnoDeDoisDigitos:
-    def test_o_nascimento_em_dois_digitos_vira_2060(self):
+    """
+    O achado 2 da auditoria de 02/12. A regra é a do `banco.diagnosticar_datas`: o
+    ano de dois dígitos com data no futuro é recusado; sem data no futuro, convertido
+    com aviso; a data futura de quatro dígitos, de onde vier, é só aviso.
+    """
+
+    def test_o_nascimento_no_futuro_e_recusado_e_nao_vira_2060(self):
         """
-        O DEFEITO do achado 2 da auditoria de 02/12, reproduzido: `11/09/60` vira um
-        nascimento em 2060, e a descritiva o afirma sem aviso nenhum.
+        REGRESSÃO da 1.24.7: `11/09/60` saía como um nascimento em 2060 — última data
+        `11/09/2060`, uma tabela por ano de 1971 a 2060 —, e nada avisava.
         """
-        descritiva = descrever(
-            banco_em_memoria(bancos.com_ano_de_dois_digitos()),
-            ficha_em_memoria(),
-            (Linha(variavel="nascimento", tipo=DATA),),
-            RODADA_DE_DEZEMBRO,
+        with pytest.raises(VariavelIncompativelError) as erro:
+            _em_dezembro(bancos.com_ano_de_dois_digitos(), NASCIMENTO)
+        texto = str(erro.value)
+        assert FUTURO_DO_NASCIMENTO in texto
+        # As três saídas de toda recusa de tipo, na mesma ordem.
+        saidas = [texto.index(s) for s in ("dados adicionar", "`categorica`", "`ignorar`")]
+        assert saidas == sorted(saidas)
+
+    def test_a_recusa_vem_junto_das_outras_recusas_de_tipo(self):
+        quadro = bancos.com_ano_de_dois_digitos()
+        quadro["imc"] = ["25,3", "não sei"] * 30
+        with pytest.raises(VariavelIncompativelError) as erro:
+            _em_dezembro(quadro, NASCIMENTO, Linha(variavel="imc", tipo=NUMERICA))
+        texto = str(erro.value)
+        assert texto.startswith("2 variável(is) do dicionário não batem com a coluna do banco.")
+        assert FUTURO_DO_NASCIMENTO in texto
+        assert "  imc — está marcada `numerica` e chegou como texto" in texto
+
+    def test_a_recusa_nao_escreve_nada(self, projeto_com_banco):
+        raiz = projeto_com_banco(bancos.com_ano_de_dois_digitos())
+        executar_perfil(preparar_perfil(raiz, agora=RODADA_DE_DEZEMBRO))
+        antes = sorted(caminho.relative_to(raiz) for caminho in raiz.rglob("*"))
+        with pytest.raises(VariavelIncompativelError):
+            preparar_descritiva(raiz, agora=RODADA_DE_DEZEMBRO)
+        assert sorted(caminho.relative_to(raiz) for caminho in raiz.rglob("*")) == antes
+
+    def test_sem_data_no_futuro_converte_e_avisa_na_tela_no_manifesto_e_na_nota(self):
+        descritiva = _em_dezembro(bancos.com_ano_de_dois_digitos(), COLETA)
+        aviso = (
+            "`data_coleta`: ano escrito com dois dígitos; lido de 2025 a 2026. Peça ao "
+            "cliente o ano com quatro dígitos."
         )
-        periodo = _linhas_da_tabela(_tabela(descritiva, "data_nascimento.csv"))
-        assert periodo["primeira data"][1] == "15/02/1971"
-        assert periodo["última data"][1] == "11/09/2060"
+        assert aviso in descritiva.avisos
+        manifesto = montar_manifesto(descritiva, (COLETA,), True)
+        assert aviso in manifesto.itens[0].avisos
+        periodo = _tabela(descritiva, "periodo_data_coleta.csv")
+        assert "# ano escrito com dois dígitos; lido de 2025 a 2026." in periodo.texto()
+
+    def test_a_fronteira_do_seculo_e_a_data_da_rodada(self):
+        """
+        `69` é 1969 e a data da própria rodada não é futuro: a coluna é convertida.
+        `68` é 2068, que é futuro: a coluna é recusada.
+        """
+        datas = Linha(variavel="retorno", tipo=DATA)
+        convertida = _em_dezembro(pd.DataFrame({"retorno": ["01/01/69", "03/12/26"] * 12}), datas)
+        assert "lido de 1969 a 2026" in " ".join(convertida.avisos)
+        with pytest.raises(VariavelIncompativelError) as erro:
+            _em_dezembro(pd.DataFrame({"retorno": ["31/12/68", "01/01/69"] * 12}), datas)
+        assert "12 datas cairiam depois de hoje" in str(erro.value)
+
+    def test_a_data_de_quatro_digitos_no_futuro_e_so_aviso(self):
+        quadro = pd.DataFrame({"retorno": ["21/01/2045", "10/10/2020"] * 12})
+        descritiva = _em_dezembro(quadro, Linha(variavel="retorno", tipo=DATA))
+        assert descritiva.avisos == (
+            "`retorno`: 12 datas caem depois de hoje (21/01/2045). Pode ser a data "
+            "prevista de um retorno, ou o ano escrito errado — no `.xlsx`, o Excel também "
+            "lê `45` como 2045. Confira com o cliente.",
+        )
+
+    def test_a_data_de_verdade_do_xlsx_no_futuro_e_so_aviso(self, projeto_com_banco):
+        """
+        O Excel também converte `45` em 2045 e guarda a data de verdade, com o século
+        errado. Do arquivo não dá para saber: só o cliente sabe.
+        """
+        quadro = pd.DataFrame(
+            {
+                "id_paciente": list(range(1, 25)),
+                "nascimento": [pd.Timestamp(2045, 1, 21), pd.Timestamp(1980, 5, 2)] * 12,
+            }
+        )
+        raiz = projeto_com_banco(quadro, nome="00_redcap_2026-09-01_banco.xlsx")
+        executar_perfil(preparar_perfil(raiz, agora=RODADA_DE_DEZEMBRO))
+        avisos = preparar_descritiva(raiz, agora=RODADA_DE_DEZEMBRO).descritiva.avisos
+        assert any(
+            aviso.startswith("`nascimento`: 12 datas caem depois de hoje (21/01/2045).")
+            for aviso in avisos
+        )
+
+    def test_o_perfil_e_a_descritiva_dao_o_mesmo_diagnostico(self, monkeypatch):
+        """
+        A regra mora no `banco.py`, e os dois comandos a chamam: o que o perfil diz
+        da coluna é o que a descritiva faz com ela.
+        """
+        import flatcap.descritiva as modulo_descritiva
+        import flatcap.perfil as modulo_perfil
+
+        vistos: dict[str, set] = {"perfil": set(), "descritiva": set()}
+
+        def espiar(lado):
+            def diagnosticar(*argumentos):
+                diagnostico = diagnosticar_datas(*argumentos)
+                vistos[lado].add(diagnostico)
+                return diagnostico
+
+            return diagnosticar
+
+        monkeypatch.setattr(modulo_perfil, "diagnosticar_datas", espiar("perfil"))
+        monkeypatch.setattr(modulo_descritiva, "diagnosticar_datas", espiar("descritiva"))
+        quadro = bancos.com_ano_de_dois_digitos()[["data_coleta"]]
+        perfilar(banco_em_memoria(quadro), ficha_em_memoria(), RODADA_DE_DEZEMBRO)
+        _em_dezembro(quadro, COLETA)
+        assert len(vistos["perfil"]) == 1
+        assert vistos["descritiva"] == vistos["perfil"]
 
 
 # ── O manifesto e a escrita ─────────────────────────────────────────────────

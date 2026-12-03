@@ -97,7 +97,7 @@ import sys
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -106,8 +106,10 @@ import pandas as pd
 from . import __version__
 from .banco import (
     Banco,
+    DiagnosticoDeDatas,
     abrir,
     casas_do_resumo,
+    diagnosticar_datas,
     formato_de_data,
     serie_de_texto,
     texto_de_numero,
@@ -439,9 +441,12 @@ def descrever(
     """
     quadro = banco.quadro
     total = int(quadro.shape[0])
+    # A data da rodada, a mesma do `gerado_em` do manifesto, é a referência das datas:
+    # é contra ela que um ano de dois dígitos cai no futuro.
+    quando = quando or datetime.now()
 
     analisaveis = [linha for linha in linhas_do_dicionario if linha.analisavel]
-    _recusar_incompativeis(quadro, analisaveis)
+    _recusar_incompativeis(quadro, analisaveis, referencia=quando.date())
 
     fora: list[ForaDaDescritiva] = [
         ForaDaDescritiva(linha.variavel, linha.tipo, _motivo_de_fora(linha))
@@ -458,7 +463,7 @@ def descrever(
             continue
 
         slug = _slug(linha.variavel, usados)
-        descrita = _descrever_variavel(linha, serie, slug, total)
+        descrita = _descrever_variavel(linha, serie, slug, total, quando.date())
         if descrita is None:
             fora.append(
                 ForaDaDescritiva(
@@ -482,7 +487,7 @@ def descrever(
         variaveis=tuple(variaveis),
         fora=tuple(fora),
         avisos=tuple(avisos),
-        quando=quando or datetime.now(),
+        quando=quando,
     )
 
 
@@ -490,7 +495,7 @@ def descrever(
 
 
 def _descrever_variavel(
-    linha: Linha, serie: pd.Series, slug: str, total: int
+    linha: Linha, serie: pd.Series, slug: str, total: int, referencia: date
 ) -> VariavelDescrita | None:
     """
     Despacha para o tipo declarado no dicionário. Devolve `None` para coluna vazia.
@@ -503,7 +508,7 @@ def _descrever_variavel(
         return _descrever_categorica(linha, serie, slug, total, faltantes)
     if linha.tipo == NUMERICA:
         return _descrever_numerica(linha, serie, slug, total, faltantes)
-    return _descrever_data(linha, serie, slug, total, faltantes)
+    return _descrever_data(linha, serie, slug, total, faltantes, referencia)
 
 
 def _descrever_categorica(
@@ -790,7 +795,7 @@ def _descrever_numerica(
 
 
 def _descrever_data(
-    linha: Linha, serie: pd.Series, slug: str, total: int, faltantes: int
+    linha: Linha, serie: pd.Series, slug: str, total: int, faltantes: int, referencia: date
 ) -> VariavelDescrita | None:
     """
     O período (de quando a quando) e como os casos se distribuem dentro dele.
@@ -823,6 +828,20 @@ def _descrever_data(
             f"`{formato}` e entraram como faltantes. O formato foi deduzido da própria "
             "coluna; confira no `perfil.md` se há mais de um formato misturado."
         )
+
+    # O ano de dois dígitos que chega aqui não tem data no futuro — com ela, a
+    # coluna já foi recusada. O século é provável e continua sendo palpite: vai
+    # para a tela, para o manifesto e para a nota da tabela do período.
+    diagnostico = diagnosticar_datas(serie, datas, formato, referencia)
+    nota_do_seculo = ()
+    if diagnostico.dois_digitos:
+        lido = _lido_em_dois_digitos(diagnostico)
+        nota_do_seculo = (f"{lido}.",)
+        avisos.append(
+            f"`{linha.variavel}`: {lido}. Peça ao cliente o ano com quatro dígitos."
+        )
+    if diagnostico.no_futuro:
+        avisos.append(_aviso_de_data_no_futuro(linha.variavel, diagnostico))
 
     faltantes_efetivos = total - preenchidos
 
@@ -866,6 +885,7 @@ def _descrever_data(
             f"denominador: {preenchidos} válidos.",
             "períodos sem nenhum caso aparecem com n = 0, para que o vazio seja "
             "visível.",
+            *nota_do_seculo,
         ),
     )
 
@@ -1381,6 +1401,7 @@ def recusar_incompativeis(
     quadro: pd.DataFrame,
     analisaveis: Sequence[Linha],
     erro: type[Exception] = VariavelIncompativelError,
+    referencia: date | None = None,
 ) -> None:
     """
     Recusa o comando inteiro quando o dicionário promete um tipo que a coluna não tem.
@@ -1409,6 +1430,12 @@ def recusar_incompativeis(
     normalidade só usa as `numerica`, então uma coluna `data` com dois formatos
     misturados — que recusa a descritiva — não bloqueia um teste que nunca a
     abriria. A regra é a mesma; o escopo é de quem chama.
+
+    **A data com o ano em dois dígitos e com alguma data no futuro** também é
+    recusada aqui, junto das outras, para a lista sair inteira de uma vez: `21/01/45`
+    lido como 2045 é um século que não pode ser o certo, e nenhum outro dá para
+    afirmar. A `referencia` é a data da rodada; só a descritiva a passa, porque é a
+    única que converte datas — sem ela, o século não é conferido.
     """
     problemas: list[tuple[str, str, list[str]]] = []
 
@@ -1443,12 +1470,33 @@ def recusar_incompativeis(
                         _distintos(textos),
                     )
                 )
+            elif referencia is not None:
+                datas, formato, _ = _como_data(serie)
+                diagnostico = diagnosticar_datas(serie, datas, formato, referencia)
+                if diagnostico.seculo_impossivel:
+                    problemas.append(
+                        (
+                            linha.variavel,
+                            _motivo_do_seculo(diagnostico),
+                            list(diagnostico.exemplos_no_futuro),
+                        )
+                    )
 
     if problemas:
         raise erro(_mensagem_incompativel(problemas))
 
 
 _recusar_incompativeis = recusar_incompativeis
+
+
+def _motivo_do_seculo(diagnostico: DiagnosticoDeDatas) -> str:
+    quantas = diagnostico.no_futuro
+    contagem = "1 data cairia" if quantas == 1 else f"{quantas} datas cairiam"
+    return (
+        f"tem o ano com dois dígitos, e {contagem} depois de hoje (lida de "
+        f"{diagnostico.primeira:%d/%m/%Y} a {diagnostico.ultima:%d/%m/%Y}): o século não "
+        "pode ser o certo. Peça ao cliente o ano com quatro dígitos"
+    )
 
 
 def _mensagem_incompativel(problemas: list[tuple[str, str, list[str]]]) -> str:
@@ -1688,6 +1736,30 @@ def _como_data(serie: pd.Series) -> tuple[pd.Series, str | None, int]:
     convertidas = pd.to_datetime(serie, format=formato, errors="coerce")
     nao_convertidos = int(serie.notna().sum() - convertidas.notna().sum())
     return convertidas, formato, nao_convertidos
+
+
+def _lido_em_dois_digitos(diagnostico: DiagnosticoDeDatas) -> str:
+    primeira, ultima = diagnostico.primeira, diagnostico.ultima
+    return f"ano escrito com dois dígitos; lido de {primeira.year} a {ultima.year}"
+
+
+def _aviso_de_data_no_futuro(variavel: str, diagnostico: DiagnosticoDeDatas) -> str:
+    """
+    A data depois de hoje, venha de onde vier: aviso, e não recusa.
+
+    Ela pode ser legítima — a data prevista de um retorno —, e por isso não se
+    recusa. Mas pode ser o ano escrito errado, ou o Excel que leu `45` como 2045 e
+    guardou uma data de verdade com o século errado, e aí nada mais no arquivo
+    denuncia: só o cliente sabe.
+    """
+    quantas = diagnostico.no_futuro
+    contagem = "1 data cai" if quantas == 1 else f"{quantas} datas caem"
+    exemplos = " · ".join(diagnostico.exemplos_no_futuro)
+    return (
+        f"`{variavel}`: {contagem} depois de hoje ({exemplos}). Pode ser a data prevista "
+        "de um retorno, ou o ano escrito errado — no `.xlsx`, o Excel também lê `45` "
+        "como 2045. Confira com o cliente."
+    )
 
 
 def resumo_numerico(valores: pd.Series) -> dict[str, float]:
