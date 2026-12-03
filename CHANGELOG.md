@@ -7,6 +7,18 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.24.8] — em preparação
+
+### Acrescentado
+- `python tools/ritual.py`: o ritual de cada mudança num comando — `ruff`, a documentação em
+  dia, `git diff --check`, a suíte offline e a ponta a ponta —, rodando todos mesmo quando um
+  falha e dizendo no fim quais falharam. `--rapido` pula a ponta a ponta; `--so` roda só os
+  passos nomeados.
+- A conferência automática, `.github/workflows/conferir.yml`: o mesmo ritual em cada pull
+  request para o `main` e em cada push nele, com a suíte no Ubuntu e no Windows, no Python 3.11
+  e no 3.14, e a montagem e a instalação do pacote. Só confere: não abre nem comenta nada, não
+  publica versão nem pacote, não cria etiqueta e não usa segredo.
+
 ## [1.24.7] — o tamanho em verde
 
 ### Mudado

@@ -621,11 +621,14 @@ por dia, não paga pelo `pandas`.
 ## 9. Os testes
 
 ```bash
+python tools/ritual.py            # ruff, documentação, diff, pytest e e2e, nessa ordem
+python tools/ritual.py --rapido   # sem a ponta a ponta
+ruff check src tests tools
+python tools/gerar_doc.py --conferir   # este documento em dia com os comentários do código
+git diff --check                  # espaço sobrando e marcador de conflito no que mudou
 pytest              # a suíte offline — alguns minutos: os gráficos são desenhados a 300 DPI
 pytest -m e2e       # a ponta a ponta: o flatcap como subprocesso contra um REDCap falso
 pytest -m ""        # as duas
-ruff check src tests tools
-python tools/gerar_doc.py --conferir   # este documento em dia com os comentários do código
 ```
 
 - **Um módulo em `src/flatcap/` pede um `test_` de mesmo nome** em `tests/`.
@@ -639,10 +642,14 @@ python tools/gerar_doc.py --conferir   # este documento em dia com os comentári
 - Os testes `test_o_que_so_se_ve_*` não testam nada: lembram que um `.docx` e um `.png` se
   conferem abrindo.
 
-O repositório não tem integração contínua: essas conferências rodam na máquina de quem muda o
-código, antes do commit, e são elas que mantêm o `main` de pé. O **pre-commit**
-(`.pre-commit-config.yaml`) roda o `ruff`, as conferências de arquivo, o `gitleaks` e um gancho
-que barra banco, relatório e `.env` mesmo com `git add -f`.
+Essas conferências rodam na máquina de quem muda o código, antes do commit, e de novo na
+**CI** (`.github/workflows/conferir.yml`), em cada pull request para o `main` e em cada push
+nele: o mesmo `tools/ritual.py`, com a suíte no Ubuntu e no Windows, no Python 3.11 e no 3.14,
+e a montagem do pacote. A CI só confere e marca ✓ ou ✗ — não abre nem comenta nada, não
+publica versão nem pacote, não cria etiqueta e não usa segredo —, e é ela que pega a edição
+feita pelo navegador do GitHub. O **pre-commit** (`.pre-commit-config.yaml`) roda o `ruff`, as
+conferências de arquivo, o `gitleaks` e um gancho que barra banco, relatório e `.env` mesmo
+com `git add -f`.
 
 O ritual completo de uma mudança está no [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
@@ -661,8 +668,8 @@ uma versão:
    suba o `__version__` no `__init__.py`, e o número no topo deste documento.
 2. Escreva a seção da versão no docstring do `__init__.py` (o porquê) e no `CHANGELOG.md` (o
    quê, em uma linha por mudança).
-3. Rode `python tools/gerar_doc.py` e o ritual do [`CONTRIBUTING.md`](../CONTRIBUTING.md), faça
-   o commit e abra o pull request para o `main`.
+3. Rode `python tools/gerar_doc.py` e o ritual do [`CONTRIBUTING.md`](../CONTRIBUTING.md)
+   (`python tools/ritual.py`), faça o commit e abra o pull request para o `main`.
 4. Depois do merge, ponha a etiqueta da versão no merge commit — anotada, com o título da seção
    dela — e envie-a:
 

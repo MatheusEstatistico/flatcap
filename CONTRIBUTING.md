@@ -28,17 +28,31 @@ pre-commit install
 Na ordem, antes de pedir a revisão:
 
 1. `git diff` — releia o que mudou, inteiro.
-2. `pytest` — a suíte offline. Leva alguns minutos: os gráficos são desenhados a 300 DPI.
-3. `pytest -m e2e` — a ponta a ponta: o `flatcap` como subprocesso contra um REDCap falso.
-4. `ruff check src tests tools` e `python tools/gerar_doc.py --conferir` — sem nenhum achado.
-5. **Gere um relatório de um projeto de teste e abra o `.docx` no Word**, e os `.png` que a
+2. `python tools/ritual.py` — as conferências, num comando e nesta ordem: `ruff check src
+   tests tools`, `python tools/gerar_doc.py --conferir`, `git diff --check` (espaço sobrando e
+   marcador de conflito no que mudou), a suíte offline (`pytest`, alguns minutos: os gráficos
+   são desenhados a 300 DPI) e a ponta a ponta (`pytest -m e2e`: o `flatcap` como subprocesso
+   contra um REDCap falso). Ele roda todos os passos mesmo quando um falha, e diz no fim quais
+   falharam. No dia a dia, `--rapido` pula a ponta a ponta, e `--so ruff,doc` roda só os
+   passos nomeados; antes de pedir a revisão, o ritual inteiro.
+3. **Gere um relatório de um projeto de teste e abra o `.docx` no Word**, e os `.png` que a
    mudança tocar. Quatro dos cinco defeitos de formatação da Fase 6 não teriam sido pegos por
    asserção nenhuma — os testes `test_o_que_so_se_ve_*` estão lá para lembrar.
-6. Só então o commit, com uma mensagem que diga o porquê, e não só o quê.
+4. Só então o commit, com uma mensagem que diga o porquê, e não só o quê.
 
-O `pre-commit` roda o `ruff` e as conferências de arquivo em cada commit. Os passos 2 a 4 rodam
-só na sua máquina — o repositório não tem integração contínua —, e são eles que mantêm o
-`main` de pé.
+O `pre-commit` roda o `ruff` e as conferências de arquivo em cada commit.
+
+## A conferência automática
+
+Cada pull request para o `main`, e cada push nele, roda o
+[`conferir.yml`](.github/workflows/conferir.yml), que chama o mesmo `tools/ritual.py` da sua
+máquina: o `ruff`, a documentação e o `git diff --check` do que o pull request mudou; a suíte
+offline no Ubuntu e no Windows, no Python 3.11 e no 3.14; a ponta a ponta; e a montagem do
+pacote, instalado num ambiente novo. **A edição pelo navegador do GitHub também passa por
+ela**, porque ela roda no pull request — e é justamente onde o `pre-commit` não roda.
+
+Ela só confere, e marca ✓ ou ✗: não abre pull request nem issue, não comenta, não publica
+versão nem pacote, não cria etiqueta e não usa segredo nenhum.
 
 ## As regras da casa
 

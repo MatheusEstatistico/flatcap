@@ -1,5 +1,7 @@
 # FlatCap
 
+[![conferir](https://github.com/MatheusEstatistico/flatcap/actions/workflows/conferir.yml/badge.svg?branch=main)](https://github.com/MatheusEstatistico/flatcap/actions/workflows/conferir.yml)
+
 Ferramenta de linha de comando para o fluxo de trabalho de um serviço de assessoria
 estatística que recebe as solicitações pelo REDCap:
 
@@ -71,7 +73,8 @@ pip install -e ".[dev]"
 pre-commit install
 ```
 
-O ritual de cada mudança está no [`CONTRIBUTING.md`](CONTRIBUTING.md).
+O ritual de cada mudança — `python tools/ritual.py`, o mesmo que a CI roda em cada pull
+request — está no [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Configuração
 
