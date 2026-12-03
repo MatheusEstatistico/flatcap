@@ -550,6 +550,19 @@ def preparar_relatorio(
     alertas: list[Alerta] = []
     avisos: list[str] = []
 
+    # Os avisos que cada análise deu na tela dela, e que o manifesto guardou. O
+    # relatório é o último comando antes de o documento sair, e um aviso sobre os
+    # números — o ano escrito com dois dígitos, a data no futuro — não pode ter
+    # ficado só na tela de um comando que rodou dias antes. Só no terminal, como os
+    # outros avisos daqui; o que se repete entre as rodadas, como os do banco, sai
+    # uma vez, com o nome da primeira análise que o deu.
+    vistos: set[str] = set()
+    for rodada in rodadas:
+        for aviso in rodada.manifesto.avisos:
+            if aviso not in vistos:
+                vistos.add(aviso)
+                avisos.append(f"{rodada.analise}: {aviso}")
+
     if ausentes:
         quais = ", ".join(f"`{nome}`" for nome in ausentes[:6])
         resto = f" e mais {len(ausentes) - 6}" if len(ausentes) > 6 else ""

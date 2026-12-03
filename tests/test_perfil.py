@@ -14,13 +14,16 @@ em vermelho sem motivo custa a confiança no documento.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pandas as pd
 import pytest
 
 import bancos
+from conftest import AGORA
 from flatcap.banco import Banco, Leitura
 from flatcap.descritiva import _descrever_categorica
-from flatcap.dicionario import CATEGORICA, DATA, IGNORAR, NUMERICA, Linha
+from flatcap.dicionario import CATEGORICA, DATA, IGNORAR, NUMERICA, Linha, fundir
 from flatcap.ficha import Ficha, Versao
 from flatcap.perfil import (
     ARQUIVO_PERFIL,
@@ -33,6 +36,8 @@ from flatcap.perfil import (
     preparar_perfil,
     texto_do_perfil,
 )
+
+HOJE = AGORA.date()
 
 # ── Ajudantes ───────────────────────────────────────────────────────────────
 
@@ -76,6 +81,10 @@ def perfilado(tmp_path):
         return perfilar(_banco(quadro, tmp_path, confere), _ficha(tmp_path))
 
     return perfilar_quadro
+
+
+def _achado(perfil, codigo: str, variavel: str):
+    return next(a for a in perfil.achados if a.codigo == codigo and a.variavel == variavel)
 
 
 # ── Como o leitor entendeu cada coluna ──────────────────────────────────────
@@ -147,7 +156,7 @@ class TestTipoLido:
         assert _coluna(perfil, "fumante").tipo_lido == "lógico"
 
 
-# ── Os dezesseis detectores ─────────────────────────────────────────────────
+# ── Os dezessete detectores ─────────────────────────────────────────────────
 
 
 class TestDetectoresCorrigir:
@@ -208,6 +217,73 @@ class TestDetectoresCorrigir:
         indecidível — e é a Fase 5 que a recusa.
         """
         assert "data_como_texto" not in _codigos(perfilado(bancos.com_datas_misturadas()))
+
+    def test_o_ano_de_dois_digitos_no_futuro_conta_as_datas_e_da_os_exemplos(self, tmp_path):
+        """
+        O achado 2 da auditoria de 02/12: `21/01/45` era só «datas escritas como
+        texto», e a descritiva o convertia em 2045 sem aviso. Contagem e intervalo
+        escritos à mão: 12 linhas de cada um dos cinco anos, e `45`, `52` e `60`
+        depois de 03/12/2026.
+        """
+        perfil = perfilar(
+            _banco(bancos.com_ano_de_dois_digitos(), tmp_path),
+            _ficha(tmp_path),
+            datetime(2026, 12, 3, 10, 0),
+        )
+        achado = _achado(perfil, "ano_com_dois_digitos", "nascimento")
+        assert achado.gravidade == CORRIGIR
+        assert achado.titulo == "ano com dois dígitos: 36 datas caem depois de hoje"
+        assert achado.detalhe == (
+            "A coluna `nascimento` tem o ano com dois dígitos (`21/01/45`). O FlatCap "
+            "leu de 15/02/1971 a 11/09/2060: 36 datas caem depois de hoje. Peça ao "
+            "cliente o ano com quatro dígitos."
+        )
+        assert achado.exemplos == ("21/01/45", "03/07/52", "11/09/60")
+
+        texto = texto_do_perfil(perfil, fundir((), ()))
+        corrigir = texto[texto.index("### Corrigir antes de começar") :]
+        corrigir = corrigir[: corrigir.index("\n## ")]
+        assert "**nascimento** — ano com dois dígitos: 36 datas caem depois de hoje" in corrigir
+
+    def test_o_ano_de_dois_digitos_sem_futuro_continua_sendo_acusado(self, tmp_path):
+        """
+        Sem data no futuro, o século de `21/01/25` é provável e mesmo assim é um
+        palpite: o achado sai, com o intervalo lido e sem a frase do futuro.
+        """
+        perfil = perfilar(
+            _banco(bancos.com_ano_de_dois_digitos(), tmp_path),
+            _ficha(tmp_path),
+            datetime(2026, 12, 3, 10, 0),
+        )
+        achado = _achado(perfil, "ano_com_dois_digitos", "data_coleta")
+        assert achado.gravidade == CORRIGIR
+        assert achado.titulo == "ano com dois dígitos: o século é um palpite"
+        assert achado.detalhe == (
+            "A coluna `data_coleta` tem o ano com dois dígitos (`21/01/25`). O FlatCap "
+            "leu de 21/01/2025 a 02/10/2026, e o século é um palpite. Peça ao cliente o "
+            "ano com quatro dígitos."
+        )
+        assert achado.exemplos == ("21/01/25", "15/03/25", "02/10/26")
+
+    def test_o_ano_de_dois_digitos_substitui_o_data_como_texto(self, perfilado):
+        """
+        A mesma coluna duas vezes na lista faz a reunião discutir duas vezes a mesma
+        coluna. A de quatro dígitos continua com o `data_como_texto`.
+        """
+        quadro = bancos.com_ano_de_dois_digitos()
+        quadro["data_alta"] = ["21/01/2025"] * len(quadro)
+        perfil = perfilado(quadro)
+        de_texto = {a.variavel for a in perfil.achados if a.codigo == "data_como_texto"}
+        assert de_texto == {"data_alta"}
+
+    def test_a_data_igual_a_do_perfil_nao_e_futuro(self, tmp_path):
+        quadro = bancos.completo()
+        quadro["retorno"] = ["31/12/68", "01/01/69", "03/12/26"] * (len(quadro) // 3)
+        perfil = perfilar(_banco(quadro, tmp_path), _ficha(tmp_path), datetime(2026, 12, 3, 23))
+        achado = _achado(perfil, "ano_com_dois_digitos", "retorno")
+        assert achado.titulo == "ano com dois dígitos: 8 datas caem depois de hoje"
+        assert "leu de 01/01/1969 a 31/12/2068" in achado.detalhe
+        assert achado.exemplos == ("31/12/68",)
 
     def test_tipos_misturados_nomeia_as_naturezas_e_da_exemplo_de_cada(self, perfilado):
         perfil = perfilado(bancos.com_tipos_misturados())
@@ -712,13 +788,13 @@ class TestCodigoComCelulaVazia:
         return pd.Series([1, 2, 1, None] * 10, dtype="float64")
 
     def test_as_categorias_saem_como_a_analise_escreve(self):
-        coluna = _perfilar_coluna(self._serie(), "sexo", 1, 40)
+        coluna = _perfilar_coluna(self._serie(), "sexo", 1, 40, HOJE)
 
         assert dict(coluna.categorias) == {"1": 20, "2": 10}
         assert coluna.categorias_sugeridas == ("1", "2")
 
     def test_a_dica_ensina_o_codigo_que_a_tabela_encontra(self):
-        coluna = _perfilar_coluna(self._serie(), "sexo", 1, 40)
+        coluna = _perfilar_coluna(self._serie(), "sexo", 1, 40, HOJE)
         achado = next(a for a in coluna.achados if a.codigo == "categoria_sem_rotulo")
 
         assert "1=Feminino" in achado.detalhe
@@ -730,7 +806,7 @@ class TestCodigoComCelulaVazia:
         manda, conta todos os casos na descritiva e não gera aviso nenhum.
         """
         serie = self._serie()
-        codigos = _perfilar_coluna(serie, "sexo", 1, 40).categorias_sugeridas
+        codigos = _perfilar_coluna(serie, "sexo", 1, 40, HOJE).categorias_sugeridas
         linha = Linha(
             variavel="sexo",
             rotulo="Sexo",
@@ -746,11 +822,11 @@ class TestCodigoComCelulaVazia:
         assert (contagem["Feminino"], contagem["Masculino"]) == ("20", "10")
 
     def test_o_decimal_sai_com_virgula_como_na_tabela(self):
-        coluna = _perfilar_coluna(pd.Series([0.5, 1.5, 0.5, None] * 10), "escala", 1, 40)
+        coluna = _perfilar_coluna(pd.Series([0.5, 1.5, 0.5, None] * 10), "escala", 1, 40, HOJE)
 
         assert [valor for valor, _ in coluna.categorias] == ["0,5", "1,5"]
 
     def test_o_logico_sai_como_sim_e_nao(self):
-        coluna = _perfilar_coluna(pd.Series([True, False, True] * 10), "fumante", 1, 30)
+        coluna = _perfilar_coluna(pd.Series([True, False, True] * 10), "fumante", 1, 30, HOJE)
 
         assert [valor for valor, _ in coluna.categorias] == ["Sim", "Não"]

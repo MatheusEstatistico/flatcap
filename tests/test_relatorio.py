@@ -623,6 +623,48 @@ class TestAlertas:
         assert "dicionario_mudou" not in _codigos(preparar_relatorio(raiz, agora=QUANDO))
 
 
+class TestAvisosDasRodadas:
+    """
+    Os avisos que cada análise deu na tela dela chegam ao terminal do relatório, que é
+    o último comando antes de o documento sair. Só ao terminal: nada disso entra no
+    `.docx`.
+    """
+
+    def test_o_aviso_do_ano_de_dois_digitos_chega_ao_relatorio(self, projeto_com_rodada):
+        dezembro = datetime(2026, 12, 3, 10, 0)
+        quadro = bancos.com_ano_de_dois_digitos()[["id_paciente", "sexo", "data_coleta"]]
+        raiz = projeto_com_rodada(quadro, agora=dezembro)
+        assert (
+            "descritiva: `data_coleta`: ano escrito com dois dígitos; lido de 2025 a 2026. "
+            "Peça ao cliente o ano com quatro dígitos."
+        ) in preparar_relatorio(raiz, agora=dezembro).relatorio.avisos
+
+    def test_o_aviso_que_se_repete_entre_as_rodadas_sai_uma_vez(self, projeto_com_banco):
+        """
+        O aviso do banco vai para o manifesto de toda rodada que o leu: sete cópias do
+        mesmo aviso esconderiam o que é de cada análise.
+        """
+        from conftest import acrescentar_a_ficha
+        from flatcap.caracterizacao import executar_caracterizacao, preparar_caracterizacao
+        from flatcap.descritiva import executar_descritiva, preparar_descritiva
+        from flatcap.perfil import executar_perfil, preparar_perfil
+
+        raiz = projeto_com_banco()
+        # Salvo por cima depois do registro: o `banco.py` avisa, e cada rodada guarda.
+        banco = next((raiz / PASTA_DADOS).glob("00_redcap_*"))
+        banco.write_bytes(banco.read_bytes() + b"\n")
+        executar_perfil(preparar_perfil(raiz, agora=QUANDO))
+        executar_descritiva(preparar_descritiva(raiz, agora=QUANDO))
+        acrescentar_a_ficha(raiz, CARACTERIZACAO)
+        executar_caracterizacao(preparar_caracterizacao(raiz, agora=QUANDO))
+
+        avisos = preparar_relatorio(raiz, agora=QUANDO, conferir=False).relatorio.avisos
+        alterado = [aviso for aviso in avisos if "conteúdo diferente do que foi" in aviso]
+        assert len(alterado) == 1
+        # Com o nome da primeira rodada na ordem do documento: a Tabela 1 abre.
+        assert alterado[0].startswith("caracterizacao: O arquivo `00_redcap_")
+
+
 # ── Nome, lugar e arquivamento ──────────────────────────────────────────────
 
 

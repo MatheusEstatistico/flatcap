@@ -66,7 +66,7 @@ import math
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -75,9 +75,11 @@ from . import __version__
 from .banco import (
     CASAS_DECIMAIS,
     Banco,
+    DiagnosticoDeDatas,
     Leitura,
     abrir,
     casas_do_resumo,
+    diagnosticar_datas,
     formato_de_data,
     serie_de_texto,
 )
@@ -475,12 +477,13 @@ def perfilar(banco: Banco, ficha: Ficha, quando: datetime | None = None) -> Perf
     """
     quadro = banco.quadro
     linhas = int(quadro.shape[0])
+    quando = quando or datetime.now()
 
     # `quadro.iloc[:, i]` e não `quadro[nome]`: nome repetido devolveria um
     # `DataFrame` no lugar de uma coluna, e o perfil quebraria justamente no banco
     # que mais precisa de diagnóstico.
     colunas = tuple(
-        _perfilar_coluna(quadro.iloc[:, posicao - 1], nome, posicao, linhas)
+        _perfilar_coluna(quadro.iloc[:, posicao - 1], nome, posicao, linhas, quando.date())
         for posicao, nome in enumerate(quadro.columns, start=1)
     )
 
@@ -501,14 +504,20 @@ def perfilar(banco: Banco, ficha: Ficha, quando: datetime | None = None) -> Perf
         duplicadas=duplicadas,
         achados=tuple(sorted(achados, key=lambda a: (a.peso, a.variavel or ""))),
         avisos=banco.avisos,
-        quando=quando or datetime.now(),
+        quando=quando,
     )
 
 
 # Perfil de uma coluna
 
 
-def _perfilar_coluna(serie: pd.Series, nome: object, posicao: int, linhas: int) -> Coluna:
+def _perfilar_coluna(
+    serie: pd.Series, nome: object, posicao: int, linhas: int, referencia: date
+) -> Coluna:
+    """
+    Mede uma coluna. A referência é a data do perfil: é contra ela que uma data
+    escrita com o ano em dois dígitos cai, ou não, no futuro.
+    """
     nome = str(nome)
     preenchidos = serie.dropna()
     faltantes = linhas - int(preenchidos.shape[0])
@@ -524,7 +533,7 @@ def _perfilar_coluna(serie: pd.Series, nome: object, posicao: int, linhas: int) 
         achados += _achados_numericos(nome, preenchidos)
     else:
         achados += _achados_mistos(nome, serie)
-        achados += _achados_textuais(nome, textos)
+        achados += _achados_textuais(nome, textos, referencia)
 
     if unicos and unicos <= LIMITE_CATEGORIAS:
         categorias = _contagem(preenchidos)
@@ -785,7 +794,7 @@ def _achados_numericos(nome: str, preenchidos: pd.Series) -> tuple[Achado, ...]:
     return tuple(achados)
 
 
-def _achados_textuais(nome: str, textos: list[str]) -> tuple[Achado, ...]:
+def _achados_textuais(nome: str, textos: list[str], referencia: date) -> tuple[Achado, ...]:
     """
     Os detectores do roteiro que se aplicam a coluna de texto, mais os que
     aparecem sempre junto com eles.
@@ -842,20 +851,31 @@ def _achados_textuais(nome: str, textos: list[str]) -> tuple[Achado, ...]:
 
     formato, quantas = _formato_de_data(textos)
     if formato is not None:
-        achados.append(
-            Achado(
-                codigo="data_como_texto",
-                gravidade=CORRIGIR,
-                variavel=nome,
-                titulo=f"datas escritas como texto ({formato})",
-                detalhe=(
-                    f"{quantas} de {len(textos)} valores são datas no formato `{formato}`, "
-                    "mas a coluna é texto. Ordenar, calcular idade ou agrupar por mês "
-                    "exige data de verdade — no Excel, formatar a coluna como Data resolve."
-                ),
-                exemplos=tuple(textos[:LIMITE_EXEMPLOS]),
-            )
+        valores = pd.Series(textos, dtype="object")
+        diagnostico = diagnosticar_datas(
+            valores, pd.to_datetime(valores, format=formato, errors="coerce"), formato, referencia
         )
+        # O ano de dois dígitos substitui o `data_como_texto` da mesma coluna: os
+        # dois na lista fariam a reunião discutir duas vezes a mesma coluna, e o do
+        # século é o que muda o número do documento.
+        if diagnostico.dois_digitos:
+            achados.append(_achado_do_ano_com_dois_digitos(nome, textos, diagnostico))
+        else:
+            achados.append(
+                Achado(
+                    codigo="data_como_texto",
+                    gravidade=CORRIGIR,
+                    variavel=nome,
+                    titulo=f"datas escritas como texto ({formato})",
+                    detalhe=(
+                        f"{quantas} de {len(textos)} valores são datas no formato "
+                        f"`{formato}`, mas a coluna é texto. Ordenar, calcular idade ou "
+                        "agrupar por mês exige data de verdade — no Excel, formatar a "
+                        "coluna como Data resolve."
+                    ),
+                    exemplos=tuple(textos[:LIMITE_EXEMPLOS]),
+                )
+            )
 
     variacoes = _variacoes_de_grafia(textos)
     if variacoes:
@@ -930,6 +950,46 @@ def _achados_textuais(nome: str, textos: list[str]) -> tuple[Achado, ...]:
         )
 
     return tuple(achados)
+
+
+def _achado_do_ano_com_dois_digitos(
+    nome: str, textos: list[str], diagnostico: DiagnosticoDeDatas
+) -> Achado:
+    """
+    A data escrita com o ano em dois dígitos: o século que o leitor escolheu.
+
+    `CORRIGIR` mesmo quando nenhuma data cai no futuro: `21/01/25` é provavelmente
+    2025, e nada no arquivo o confirma. Com data no futuro, o achado conta quantas,
+    e os exemplos são elas, como foram escritas — é o que o cliente procura. A
+    contagem e o intervalo vêm do `banco.diagnosticar_datas`, a mesma regra que a
+    descritiva chama: os dois comandos não podem discordar sobre a mesma coluna.
+    """
+    exemplos = diagnostico.exemplos_no_futuro or tuple(dict.fromkeys(textos))[:LIMITE_EXEMPLOS]
+    lido = (
+        f"O FlatCap leu de {diagnostico.primeira:%d/%m/%Y} a {diagnostico.ultima:%d/%m/%Y}"
+    )
+    if diagnostico.no_futuro:
+        depois = _depois_de_hoje(diagnostico.no_futuro)
+        titulo = f"ano com dois dígitos: {depois}"
+        lido += f": {depois}."
+    else:
+        titulo = "ano com dois dígitos: o século é um palpite"
+        lido += ", e o século é um palpite."
+    return Achado(
+        codigo="ano_com_dois_digitos",
+        gravidade=CORRIGIR,
+        variavel=nome,
+        titulo=titulo,
+        detalhe=(
+            f"A coluna `{nome}` tem o ano com dois dígitos (`{exemplos[0]}`). {lido} "
+            "Peça ao cliente o ano com quatro dígitos."
+        ),
+        exemplos=exemplos,
+    )
+
+
+def _depois_de_hoje(quantas: int) -> str:
+    return "1 data cai depois de hoje" if quantas == 1 else f"{quantas} datas caem depois de hoje"
 
 
 def _achados_de_preenchimento(

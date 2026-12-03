@@ -76,6 +76,7 @@ import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -779,6 +780,94 @@ def formato_de_data(
         if quantas / len(textos) >= proporcao:
             return formato, quantas
     return None, 0
+
+
+# O ano de dois dígitos, e a data depois de hoje
+#
+# O `%d/%m/%y` continua no `FORMATOS_DATA`: sem ele, `21/01/45` vira «formato não
+# reconhecido», e o cliente não entende por quê. O que ele não pode mais é virar
+# um nascimento em 2045 sem aviso — o `strptime` lê `00` a `68` como 2000 a 2068 e
+# `69` a `99` como 1969 a 1999, e nada no arquivo diz que o século está certo. A
+# regra mora aqui, ao lado do `formato_de_data`, pelo motivo do comentário do
+# `FORMATOS_DATA`: o perfil, que denuncia a coluna, e a descritiva, que a converte,
+# têm de dar a mesma resposta para a mesma coluna.
+
+LIMITE_EXEMPLOS_DE_DATA = 5
+
+
+@dataclass(frozen=True)
+class DiagnosticoDeDatas:
+    """
+    O que as datas convertidas de uma coluna afirmam, e o que elas só supõem.
+
+    `dois_digitos` diz que o século foi escolhido pelo leitor, e não escrito por
+    ninguém. `no_futuro` conta as datas depois da referência, e
+    `exemplos_no_futuro` traz até cinco delas, distintas e como foram escritas — é
+    o que o cliente procura na planilha.
+    """
+
+    dois_digitos: bool
+    primeira: date | None
+    ultima: date | None
+    no_futuro: int
+    exemplos_no_futuro: tuple[str, ...] = ()
+
+    @property
+    def seculo_impossivel(self) -> bool:
+        """
+        O ano de dois dígitos que cai depois da referência.
+
+        É a única combinação que se recusa: o século lido não pode ser o certo, e
+        nenhum outro dá para afirmar. Sem data no futuro o século continua um
+        palpite — provável, e por isso convertido com aviso. E a data futura de
+        quatro dígitos pode ser legítima, como a data prevista de um retorno.
+        """
+        return self.dois_digitos and self.no_futuro > 0
+
+
+def diagnosticar_datas(
+    valores: pd.Series, convertidas: pd.Series, formato: str | None, referencia: date
+) -> DiagnosticoDeDatas:
+    """
+    Diagnostica as datas de uma coluna contra a data de referência.
+
+    `valores` e `convertidas` são a mesma coluna, linha a linha: antes e depois da
+    conversão. `formato` é o que o `formato_de_data` achou, ou `None` para a coluna
+    que já era data no arquivo. A referência entra como argumento, e nunca como
+    `date.today()` aqui dentro: é a data da rodada, a mesma que o manifesto e o
+    `perfil.md` registram, e é o que deixa o teste afirmar com o relógio parado.
+
+    Uma data igual à referência não está no futuro; a do dia seguinte está.
+    """
+    dois_digitos = formato is not None and "%y" in formato
+    validas = convertidas.dropna()
+    if validas.empty:
+        return DiagnosticoDeDatas(dois_digitos, None, None, 0)
+
+    futuras = convertidas.dt.normalize() > pd.Timestamp(referencia)
+    exemplos: list[str] = []
+    for valor in valores[futuras]:
+        texto = _data_como_escrita(valor)
+        if texto not in exemplos:
+            exemplos.append(texto)
+        if len(exemplos) == LIMITE_EXEMPLOS_DE_DATA:
+            break
+
+    return DiagnosticoDeDatas(
+        dois_digitos=dois_digitos,
+        primeira=validas.min().date(),
+        ultima=validas.max().date(),
+        no_futuro=int(futuras.sum()),
+        exemplos_no_futuro=tuple(exemplos),
+    )
+
+
+def _data_como_escrita(valor: object) -> str:
+    # A célula de data de verdade não tem um texto escrito por alguém: sai como a
+    # data se lê, e não como `2045-01-21 00:00:00`.
+    if isinstance(valor, (datetime, date)):
+        return valor.strftime("%d/%m/%Y")
+    return str(valor)
 
 
 # Como um valor do banco se escreve como texto
