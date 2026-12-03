@@ -27,6 +27,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from conftest import AGORA
 from flatcap.descritiva import _descrever_categorica
 from flatcap.dicionario import (
     CATEGORICA,
@@ -38,6 +39,8 @@ from flatcap.dicionario import (
     texto_do_dicionario,
 )
 from flatcap.perfil import CONFIRMAR, _perfilar_coluna
+
+HOJE = AGORA.date()
 
 CABECALHO = "variavel;rotulo;tipo;categorias_ordem;faixas;no_banco\n"
 
@@ -260,7 +263,7 @@ def test_o_perfil_aponta_a_coluna_de_codigo_sem_rotulo():
     É o que faz a sintaxe ser descoberta. Sem este achado, `1=Feminino` fica
     documentado no cabeçalho do arquivo e ninguém repara que existe.
     """
-    coluna = _perfilar_coluna(pd.Series([1, 2] * 20), "sexo", 1, 40)
+    coluna = _perfilar_coluna(pd.Series([1, 2] * 20), "sexo", 1, 40, HOJE)
     achado = next(a for a in coluna.achados if a.codigo == "categoria_sem_rotulo")
 
     assert coluna.sugestao == CATEGORICA
@@ -274,13 +277,13 @@ def test_a_ordem_continua_sendo_proposta_para_a_coluna_de_codigo():
     apaga o `1` da coluna. Se entrasse, a ordem deixaria de ser proposta
     justamente nas colunas que mais precisam dela.
     """
-    coluna = _perfilar_coluna(pd.Series([1, 2] * 20), "sexo", 1, 40)
+    coluna = _perfilar_coluna(pd.Series([1, 2] * 20), "sexo", 1, 40, HOJE)
 
     assert coluna.categorias_sugeridas == ("1", "2")
 
 
 def test_coluna_de_texto_nao_ganha_o_achado():
-    coluna = _perfilar_coluna(pd.Series(["Feminino", "Masculino"] * 20), "sexo", 1, 40)
+    coluna = _perfilar_coluna(pd.Series(["Feminino", "Masculino"] * 20), "sexo", 1, 40, HOJE)
 
     assert coluna.sugestao == CATEGORICA
     assert not any(a.codigo == "categoria_sem_rotulo" for a in coluna.achados)
@@ -291,7 +294,7 @@ def test_coluna_numerica_de_verdade_nao_ganha_o_achado():
     O achado é da coluna que o perfil vai tratar como categórica. Uma idade
     continua sendo numérica e não tem código para rotular.
     """
-    coluna = _perfilar_coluna(pd.Series(range(30, 70)), "idade", 1, 40)
+    coluna = _perfilar_coluna(pd.Series(range(30, 70)), "idade", 1, 40, HOJE)
 
     assert coluna.sugestao == NUMERICA
     assert not any(a.codigo == "categoria_sem_rotulo" for a in coluna.achados)

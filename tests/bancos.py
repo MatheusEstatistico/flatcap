@@ -10,7 +10,7 @@ ficam para trás.
 
 ## A regra dos bancos daqui
 
-**Eles são feios de propósito.** Um banco limpo não exercita nada: os dezesseis
+**Eles são feios de propósito.** Um banco limpo não exercita nada: os dezessete
 detectores da Fase 4 existem porque o arquivo que o cliente manda tem vírgula
 decimal, quatro grafias de "Feminino", uma observação escrita no meio de uma
 coluna de número e um `999` que quer dizer "não sei". Um fixture bem-comportado

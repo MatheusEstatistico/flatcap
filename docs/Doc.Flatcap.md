@@ -5649,7 +5649,7 @@ listas são separadas por `|`.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1746 linhas.*
+*1806 linhas.*
 
 O perfil do banco — o que você leva para a reunião.
 
@@ -5711,19 +5711,19 @@ diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 
 ### `CORRIGIR`
 
-*linha 105*
+*linha 107*
 
 > Gravidade de um achado. Não é "erro/aviso": é o que fazer com ele na reunião.
 
-- *linha 106* — `CORRIGIR = "corrigir"` — o banco precisa mudar antes de a análise começar
+- *linha 108* — `CORRIGIR = "corrigir"` — o banco precisa mudar antes de a análise começar
 
-- *linha 107* — `CONFIRMAR = "confirmar"` — é decisão do cliente, e ele precisa ser perguntado
+- *linha 109* — `CONFIRMAR = "confirmar"` — é decisão do cliente, e ele precisa ser perguntado
 
-- *linha 108* — `NOTA = "nota"` — fica registrado, não exige conversa
+- *linha 110* — `NOTA = "nota"` — fica registrado, não exige conversa
 
 ### `CODIGOS_VOLATEIS`
 
-*linha 112*
+*linha 114*
 
 > Os achados cujos valores **vão deixar de existir** quando o banco for
 > corrigido. É um eixo diferente da gravidade, e confundir os dois foi um
@@ -5739,7 +5739,7 @@ diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 
 ### `CODIGOS_ESTAVEIS`
 
-*linha 131*
+*linha 133*
 
 > O outro lado da trava: os achados de `CONFIRMAR` cujos valores **continuam**
 > existindo depois de o cliente decidir.
@@ -5758,7 +5758,7 @@ diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 
 ### `def codigo_classificado(codigo)`
 
-*linha 157*
+*linha 159*
 
 Este detector já foi classificado em volátil ou estável?
 
@@ -5769,28 +5769,28 @@ coluna que ele denuncia.
 
 ### `PROPORCAO_PARA_AFIRMAR`
 
-*linha 174*
+*linha 176*
 
 > Limiares. Todos aqui em cima, com nome, porque um número solto no meio de uma
 > função é uma decisão que ninguém consegue rever depois.
 
-- *linha 176* — `PROPORCAO_PARA_AFIRMAR = 0.9` — "esta coluna é número/data escrito como texto"
+- *linha 178* — `PROPORCAO_PARA_AFIRMAR = 0.9` — "esta coluna é número/data escrito como texto"
 
-- *linha 177* — `LIMITE_CATEGORIAS = 25` — acima disso, a lista de valores não vai por extenso
+- *linha 179* — `LIMITE_CATEGORIAS = 25` — acima disso, a lista de valores não vai por extenso
 
-- *linha 179* — `LIMITE_UNICOS_CODIGO = 10` — numérica inteira com até 10 valores: candidata a código
+- *linha 181* — `LIMITE_UNICOS_CODIGO = 10` — numérica inteira com até 10 valores: candidata a código
 
-- *linha 180* — `LIMITE_VALOR_CODIGO = 20` — ...e valores pequenos: código é 0/1, 1/2, 1 a 5
+- *linha 182* — `LIMITE_VALOR_CODIGO = 20` — ...e valores pequenos: código é 0/1, 1/2, 1 a 5
 
-- *linha 181* — `LIMITE_FALTANTES = 0.20` — a partir daqui, faltante vira assunto de reunião
+- *linha 183* — `LIMITE_FALTANTES = 0.20` — a partir daqui, faltante vira assunto de reunião
 
-- *linha 182* — `PROPORCAO_TEXTO_LIVRE = 0.90` — quase todo valor diferente: texto livre ou identificador
+- *linha 184* — `PROPORCAO_TEXTO_LIVRE = 0.90` — quase todo valor diferente: texto livre ou identificador
 
-- *linha 183* — `MINIMO_PARA_HEURISTICA = 20` — abaixo disso, proporção não quer dizer nada
+- *linha 185* — `MINIMO_PARA_HEURISTICA = 20` — abaixo disso, proporção não quer dizer nada
 
 ### `_formato_de_data`
 
-*linha 228*
+*linha 230*
 
 > A lista de formatos de data e a detecção passaram para `banco.py` na Fase 5: o
 > detector `data_como_texto` daqui e a conversão que a descritiva faz precisam dar
@@ -5799,25 +5799,25 @@ coluna que ele denuncia.
 
 ### `_NUMERO_PTBR`
 
-*linha 234*
+*linha 236*
 
 > `1.234,56` e `1234,56` — o jeito brasileiro.
 
 ### `_NUMERO_EN`
 
-*linha 236*
+*linha 238*
 
 > `1,234.56` e `1234.56` — o jeito que sai de ferramenta em inglês.
 
 ### `_CONTROLE`
 
-*linha 240*
+*linha 242*
 
 > Controle C0 e DEL; tabulação e quebra de linha ficam de fora, são texto legível.
 
 ### `class Achado`
 
-*linha 247*
+*linha 249*
 
 Uma coisa observada no banco que exige atenção.
 
@@ -5826,67 +5826,67 @@ procurar; "a coluna sexo tem F, f, Feminino e feminino " faz ele achar.
 
 #### `def peso(self)`
 
-*linha 263*
+*linha 265*
 
 ### `class Coluna`
 
-*linha 268*
+*linha 270*
 
 Uma variável do banco, já medida.
 
 #### `def preenchidos(self)`
 
-*linha 289*
+*linha 291*
 
 #### `def proporcao_faltante(self)`
 
-*linha 293*
+*linha 295*
 
 #### `def resumo_numerico(self)`
 
-*linha 297*
+*linha 299*
 
 #### `def como_sugestao(self)`
 
-*linha 300*
+*linha 302*
 
 ### `class Perfil`
 
-*linha 310*
+*linha 312*
 
 O banco inteiro, medido. É daqui que saem o `perfil.md` e o terminal.
 
 #### `def raiz(self)`
 
-*linha 328*
+*linha 330*
 
 #### `def total_colunas(self)`
 
-*linha 332*
+*linha 334*
 
 #### `def tamanho_legivel(self)`
 
-*linha 336*
+*linha 338*
 
 #### `def por_gravidade(self, gravidade)`
 
-*linha 339*
+*linha 341*
 
 #### `def a_corrigir(self)`
 
-*linha 343*
+*linha 345*
 
 #### `def a_confirmar(self)`
 
-*linha 347*
+*linha 349*
 
 #### `def limpo(self)`
 
-*linha 351*
+*linha 353*
 
 ### `class PlanoPerfil`
 
-*linha 356*
+*linha 358*
 
 Tudo o que o `perfil` faria, decidido e ainda não escrito.
 
@@ -5896,15 +5896,15 @@ exatamente o que seria gravado, e não uma aproximação.
 
 #### `def raiz(self)`
 
-*linha 374*
+*linha 376*
 
 #### `def dicionario_existia(self)`
 
-*linha 378*
+*linha 380*
 
 ### `class ResultadoPerfil`
 
-*linha 383*
+*linha 385*
 
 O que a execução de fato escreveu.
 
@@ -5912,7 +5912,7 @@ O que a execução de fato escreveu.
 
 ### `def preparar_perfil(raiz, aba, conferir, agora)`
 
-*linha 395*
+*linha 397*
 
 Abre a versão vigente do banco, diagnostica e monta os dois arquivos.
 
@@ -5932,7 +5932,7 @@ Raises:
 
 ### `def executar_perfil(plano)`
 
-*linha 439*
+*linha 441*
 
 Escreve o `dicionario.csv` e o `perfil.md`. Não decide mais nada.
 
@@ -5944,7 +5944,7 @@ de uma falha no meio resolve, em vez de agravar.
 
 ### `def perfilar(banco, ficha, quando)`
 
-*linha 468*
+*linha 470*
 
 Mede o banco. Função pura: recebe o quadro aberto, devolve o diagnóstico.
 
@@ -5952,7 +5952,7 @@ Separada de `preparar_perfil` porque é o miolo testável — dá para jogar um
 `DataFrame` montado à mão aqui dentro e afirmar sobre os achados, sem pasta de
 projeto, sem ficha e sem disco.
 
-*linha 479*
+*linha 482*
 
 > `quadro.iloc[:, i]` e não `quadro[nome]`: nome repetido devolveria um
 > `DataFrame` no lugar de uma coluna, e o perfil quebraria justamente no banco
@@ -5960,11 +5960,14 @@ projeto, sem ficha e sem disco.
 
 ### Perfil de uma coluna
 
-### `def _perfilar_coluna(serie, nome, posicao, linhas)`
+### `def _perfilar_coluna(serie, nome, posicao, linhas, referencia)`
 
-*linha 511*
+*linha 514*
 
-*linha 537*
+Mede uma coluna. A referência é a data do perfil: é contra ela que uma data
+escrita com o ano em dois dígitos cai, ou não, no futuro.
+
+*linha 546*
 
 > A coluna que precisa de rótulo, e o momento em que se descobre que ela
 > precisa.
@@ -5994,7 +5997,7 @@ projeto, sem ficha e sem disco.
 
 ### `def _achados_gerais(quadro, colunas, duplicadas, linhas, ajustados)`
 
-*linha 620*
+*linha 629*
 
 O que se vê olhando o banco inteiro, e não uma coluna de cada vez.
 
@@ -6002,37 +6005,59 @@ O que se vê olhando o banco inteiro, e não uma coluna de cada vez.
 o quadro já chega com o nome novo, e é por aqui que o antigo continua aparecendo
 no checklist.
 
-*linha 687*
+*linha 696*
 
 > Os que o leitor limpou, com o nome de antes e o de agora; e os que ficaram como
 > vieram porque a limpeza os faria colidir com outra coluna.
 
 ### `def _achados_numericos(nome, preenchidos)`
 
-*linha 755*
+*linha 764*
 
 O código de faltante disfarçado de número — 99, 999 — é o achado clássico.
 
-### `def _achados_textuais(nome, textos)`
+### `def _achados_textuais(nome, textos, referencia)`
 
-*linha 788*
+*linha 797*
 
 Os detectores do roteiro que se aplicam a coluna de texto, mais os que
 aparecem sempre junto com eles.
 
-*linha 803*
+*linha 812*
 
 > Num `.csv` separado por `;` a vírgula já é lida como decimal (`banco.py`),
 > coluna inteira ou nada. Se a coluna chegou aqui como texto, o motivo
 > costuma ser o valor que não é número, e é ele que precisa aparecer.
 
+*linha 858*
+
+> O ano de dois dígitos substitui o `data_como_texto` da mesma coluna: os
+> dois na lista fariam a reunião discutir duas vezes a mesma coluna, e o do
+> século é o que muda o número do documento.
+
+### `def _achado_do_ano_com_dois_digitos(nome, textos, diagnostico)`
+
+*linha 955*
+
+A data escrita com o ano em dois dígitos: o século que o leitor escolheu.
+
+`CORRIGIR` mesmo quando nenhuma data cai no futuro: `21/01/25` é provavelmente
+2025, e nada no arquivo o confirma. Com data no futuro, o achado conta quantas,
+e os exemplos são elas, como foram escritas — é o que o cliente procura. A
+contagem e o intervalo vêm do `banco.diagnosticar_datas`, a mesma regra que a
+descritiva chama: os dois comandos não podem discordar sobre a mesma coluna.
+
+### `def _depois_de_hoje(quantas)`
+
+*linha 991*
+
 ### `def _achados_de_preenchimento(nome, faltantes, linhas, unicos)`
 
-*linha 935*
+*linha 995*
 
 ### `def _achados_mistos(nome, serie)`
 
-*linha 988*
+*linha 1048*
 
 Tipos misturados na mesma coluna: número e texto convivendo.
 
@@ -6046,7 +6071,7 @@ das duas versões e erra na outra, em silêncio.
 
 ### `def _sugerir(nome, serie, textos, unicos, faltantes, linhas)`
 
-*linha 1046*
+*linha 1106*
 
 A sugestão que vai para o `dicionario.csv`, e o motivo dela.
 
@@ -6054,11 +6079,11 @@ A ordem das regras é a decisão: a primeira que casa vence. O motivo viaja
 junto porque uma sugestão sem justificativa não dá para conferir — e conferir
 é literalmente o que se pede que você faça com este arquivo.
 
-*linha 1072*
+*linha 1132*
 
 > Antes do ramo numérico: `record_id` é número, e saía `numerica` com média e Shapiro-Wilk.
 
-*linha 1077*
+*linha 1137*
 
 > Três testes, e os dois últimos são o que segura o palpite. Só "poucos
 > valores distintos" classificaria como código toda coluna numérica de um
@@ -6068,7 +6093,7 @@ junto porque uma sugestão sem justificativa não dá para conferir — e confer
 
 ### `def _categorias_sugeridas(tipo, categorias, unicos, achados)`
 
-*linha 1121*
+*linha 1181*
 
 A ordem proposta para `categorias_ordem`: da mais frequente para a menos.
 
@@ -6096,34 +6121,34 @@ Fica em branco quando algum valor contém `|`, que é o separador da lista.
 
 ### `def _e_numerica(serie)`
 
-*linha 1165*
+*linha 1225*
 
 ### `def _e_data(serie)`
 
-*linha 1171*
+*linha 1231*
 
 ### `def _e_booleana(serie)`
 
-*linha 1175*
+*linha 1235*
 
 ### `def _tipos_de(serie)`
 
-*linha 1179*
+*linha 1239*
 
 Quantos tipos de Python convivem na coluna. Um só, quase sempre.
 
 ### `def _tipo_lido(serie)`
 
-*linha 1188*
+*linha 1248*
 
 Como o leitor entendeu a coluna, em português, para a tabela do perfil.
 
-*linha 1193*
+*linha 1253*
 
 > Coluna sem nenhum valor chega como `float64` por convenção do pandas, e
 > anunciá-la como "decimal" seria descrever a convenção, não o banco.
 
-*linha 1202*
+*linha 1262*
 
 > `_tipos_de` e não `serie.dtype == object`: o dtype responde "como o pandas
 > guardou isto", e a pergunta é "quantas naturezas convivem aqui". No pandas
@@ -6134,17 +6159,17 @@ Como o leitor entendeu a coluna, em português, para a tabela do perfil.
 
 ### `def _so_inteiros(preenchidos)`
 
-*linha 1213*
+*linha 1273*
 
 ### `def _textos(preenchidos)`
 
-*linha 1224*
+*linha 1284*
 
 Os valores como texto, sem tirar espaço: o espaço sobrando é um dos achados.
 
 ### `def _exemplos(preenchidos)`
 
-*linha 1233*
+*linha 1293*
 
 Alguns valores para reconhecer a coluna.
 
@@ -6155,7 +6180,7 @@ documento que vai para a mesa da reunião custa uma pergunta.
 
 ### `def _contagem(preenchidos)`
 
-*linha 1254*
+*linha 1314*
 
 Valores e quantas vezes cada um aparece, do mais frequente para o menos.
 
@@ -6172,35 +6197,35 @@ tabela nunca encontrava.
 
 ### `def _resumo_numerico(preenchidos)`
 
-*linha 1274*
+*linha 1334*
 
-- *linha 1279* — `except (TypeError, ValueError):` — pragma: no cover - dtype numérico sempre converte
+- *linha 1339* — `except (TypeError, ValueError):` — pragma: no cover - dtype numérico sempre converte
 
 ### Auxiliares de texto
 
 ### `def _e_numero(texto)`
 
-*linha 1295*
+*linha 1355*
 
 ### `def _variacoes_de_grafia(textos)`
 
-*linha 1302*
+*linha 1362*
 
 Agrupa valores que só diferem em acento, caixa ou espaço.
 
 ### `def _chave(texto)`
 
-*linha 1318*
+*linha 1378*
 
 A forma canônica de um texto: sem acento, sem caixa, sem espaço sobrando.
 
 ### `def _parece_identificador(nome)`
 
-*linha 1327*
+*linha 1387*
 
 ### `def _nomes_repetidos(nomes)`
 
-*linha 1332*
+*linha 1392*
 
 Nomes de coluna que colidem, das duas formas em que isso acontece.
 
@@ -6211,15 +6236,15 @@ são nomes diferentes para o `pandas` e a mesma variável para o cliente.
 
 ### `def _encurtar(texto, limite)`
 
-*linha 1362*
+*linha 1422*
 
 ### `def _porcentagem(fracao)`
 
-*linha 1367*
+*linha 1427*
 
 ### `def _numero(valor, casas)`
 
-*linha 1371*
+*linha 1431*
 
 Número no formato brasileiro, sem zero à toa: `52,5` e não `52,50`.
 
@@ -6231,15 +6256,15 @@ dela é pequena. Até a 1.14.0 eram sempre duas, e uma concentração na casa de
 
 ### `def texto_do_perfil(perfil, fusao)`
 
-*linha 1393*
+*linha 1453*
 
 Monta o `perfil.md` inteiro. Sem tocar no disco, para o `--sim` mostrá-lo.
 
 ### `def _md_cabecalho(perfil)`
 
-*linha 1409*
+*linha 1469*
 
-*linha 1411*
+*linha 1471*
 
 > `rotulo_do_projeto` e não `raiz.name`: desde a 1.1.0 o nome da pasta é
 > `Projeto 006`, que não identifica ninguém — e este título encabeça o
@@ -6247,18 +6272,18 @@ Monta o `perfil.md` inteiro. Sem tocar no disco, para o `--sim` mostrá-lo.
 
 ### `def _md_avisos(perfil)`
 
-*linha 1455*
+*linha 1515*
 
 ### `def _md_checklist(perfil)`
 
-*linha 1465*
+*linha 1525*
 
 A parte que existe para ser lida em voz alta na reunião.
 
 Vem antes das tabelas de propósito: é o que exige decisão. As tabelas são
 consulta, e consulta se procura quando precisa.
 
-*linha 1495*
+*linha 1555*
 
 > Mais folgado do que na tabela: aqui o exemplo é o que faz o
 > cliente encontrar o valor na planilha, e cortado pela metade
@@ -6266,11 +6291,11 @@ consulta, e consulta se procura quando precisa.
 
 ### `def _md_variaveis(perfil)`
 
-*linha 1505*
+*linha 1565*
 
 ### `def _md_categoricas(perfil, fusao)`
 
-*linha 1543*
+*linha 1603*
 
 Os valores observados de cada categórica, que é o que se olha para preencher
 `categorias_ordem`.
@@ -6283,17 +6308,17 @@ vira ler a tabela em voz alta. Enquanto ele não responde, a coluna não existe
 
 ### `def _md_numericas(perfil)`
 
-*linha 1612*
+*linha 1672*
 
 O resumo de cada numérica, que é o que se olha para decidir as faixas.
 
 ### `def _md_dicionario(perfil, fusao)`
 
-*linha 1645*
+*linha 1705*
 
 ### `def _celula(texto)`
 
-*linha 1695*
+*linha 1755*
 
 Um valor do banco dentro de uma célula de tabela markdown.
 
@@ -6303,7 +6328,7 @@ toma com colchete e o `rich`.
 
 ### `def _geracao_anterior(caminho)`
 
-*linha 1706*
+*linha 1766*
 
 Quando o `perfil.md` que está no disco foi gerado.
 
@@ -6313,7 +6338,7 @@ com as suas anotações da reunião, é outra.
 
 ### `def _acao_do_historico(plano)`
 
-*linha 1731*
+*linha 1791*
 
 ## `flatcap/manifesto.py`
 
