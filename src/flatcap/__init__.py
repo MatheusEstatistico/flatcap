@@ -1043,6 +1043,42 @@ parágrafo final encolhido são só do documento que termina na tabela da amostr
 rótulo da célula; o desta é dito pelo relatório da amostra, que sabe que a resposta é a
 última linha: um campo novo da `TabelaLida`, `ultima_em_destaque`. Ele não vem do `.csv`
 nem do manifesto, e nas outras tabelas fica desligado — o relatório das análises não muda.
+
+## 1.24.8 — em preparação
+
+**O ano de dois dígitos não vira o século errado em silêncio.** Uma data escrita `21/01/45`
+era lida como 2045: o `strptime` leva `00` a `68` para 2000 a 2068 e `69` a `99` para 1969 a
+1999, e nada no arquivo diz que o século está certo. Um banco de 60 linhas saiu com
+nascimentos em 2045, 2052 e 2060 no `.docx`: o perfil acusava só «datas escritas como texto»,
+a descritiva convertia sem aviso, e a tabela do período ia de 1971 a 2060, quase toda de
+zeros. É o pior tipo de defeito do FlatCap — um número errado no documento entregue, sem
+nenhum aviso.
+
+**A regra mora no `banco.py`**, no `diagnosticar_datas`, ao lado do `formato_de_data`, e o
+perfil e a descritiva a chamam: os dois têm de dar a mesma resposta para a mesma coluna, que é
+o argumento do `FORMATOS_DATA`. Ela devolve um `DiagnosticoDeDatas` — se o ano tem dois
+dígitos, o intervalo lido, quantas datas caem depois da referência e até cinco delas, como
+foram escritas. A referência é a data da rodada, passada como argumento, e nunca lida do
+relógio lá dentro. O `%d/%m/%y` continua aceito na leitura: sem ele, a coluna viraria
+«formato não reconhecido», e o cliente não entenderia por quê.
+
+**A recusa só vale quando o século é impossível.** A regra da Fase 5 é converter a data
+escrita como texto quando dá para afirmar o que ela é, e recusar quando não dá. Com alguma
+data depois da rodada, o século lido não pode ser o certo, e nenhum outro dá para afirmar: a
+descritiva recusa a coluna, junto das outras recusas de tipo, com as três saídas de sempre.
+Sem data no futuro, o século é provável, mas não afirmado: a descritiva converte, e o aviso
+«ano escrito com dois dígitos; lido de 2025 a 2026» vai para a tela, para o manifesto e para
+a nota do `.csv` do período. Nos dois casos o perfil acusa a coluna em «Corrigir antes de
+começar» (`ano_com_dois_digitos`, que substitui o `data_como_texto` dela), porque nos dois o
+século é palpite. A data futura escrita com quatro dígitos, ou guardada como data num `.xlsx`
+— onde o próprio Excel pode ter lido `45` como 2045 —, é aviso, e não recusa: ela pode ser
+legítima, como a data prevista de um retorno.
+
+**O relatório mostra os avisos das rodadas.** O aviso da descritiva ficava na tela dela e no
+manifesto, e ninguém o lia de volta: o `relatorio`, o último comando antes de o documento
+sair, imprimia só os avisos dele. Agora ele imprime também os de cada rodada, com o nome da
+análise na frente, como o `--resumo` do lote, e o que se repete entre as rodadas — os avisos
+do banco vão para toda rodada que o leu — sai uma vez. Só no terminal: o documento não muda.
 """
 
 __version__ = "1.24.7"

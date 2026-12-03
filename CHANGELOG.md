@@ -19,6 +19,20 @@ com as decisões e os defeitos que elas evitam — está no docstring de
   e no 3.14, e a montagem e a instalação do pacote. Só confere: não abre nem comenta nada, não
   publica versão nem pacote, não cria etiqueta e não usa segredo.
 
+### Mudado
+- O `relatorio` mostra no terminal os avisos de cada rodada, com o nome da análise na frente;
+  o que se repete entre as rodadas, como os do banco, sai uma vez. Nada disso entra no `.docx`.
+
+### Corrigido
+- A data com o ano em dois dígitos não vira mais o século errado em silêncio: `21/01/45` era
+  lido como 2045 e ia para a tabela do período e para o `.docx`. O perfil acusa a coluna em
+  «Corrigir antes de começar» (`ano_com_dois_digitos`), com o intervalo lido e quantas datas
+  caem depois de hoje; a descritiva a recusa quando alguma data cai no futuro, junto das outras
+  recusas de tipo, e a converte com aviso — na tela, no manifesto e na nota do `.csv` do
+  período — quando nenhuma cai.
+- A coluna `data` com datas depois da data da rodada, escrita com quatro dígitos ou guardada
+  como data num `.xlsx`, sai com aviso na descritiva, com a contagem e os exemplos.
+
 ## [1.24.7] — o tamanho em verde
 
 ### Mudado
