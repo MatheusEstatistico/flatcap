@@ -209,6 +209,8 @@ class TestLeituraDeCsv:
         caminho.write_text(
             'id;Idade ;"Peso\n(kg)"; sexo;pressão sistólica\n1;30;70,5;F;120\n',
             encoding="utf-8",
+            # Sem `newline`, o Windows grava `\r\n` também dentro do `"Peso\n(kg)"`.
+            newline="\n",
         )
         quadro, leitura = abrir_arquivo(caminho)
         assert list(quadro.columns) == ["id", "Idade", "Peso (kg)", "sexo", "pressão sistólica"]

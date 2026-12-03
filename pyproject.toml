@@ -57,6 +57,7 @@ dev = [
   "pytest>=8.0",
   "ruff>=0.6",
   "build",
+  "twine",
   "pre-commit",
 ]
 
@@ -92,12 +93,13 @@ extend-immutable-calls = ["typer.Argument", "typer.Option"]
 
 [tool.ruff.lint.isort]
 # Os ajudantes da pasta tests/ são módulos da casa, não bibliotecas de fora.
-known-first-party = ["flatcap", "conftest", "servidor_falso", "bancos"]
+known-first-party = ["flatcap", "conftest", "servidor_falso", "bancos", "ritual"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Os testes importam o pacote de src/ e os ajudantes (`bancos`, `servidor_falso`) direto.
-pythonpath = ["src", "tests"]
+# Os testes importam o pacote de src/, os ajudantes (`bancos`, `servidor_falso`) e o
+# `tools/ritual.py` direto.
+pythonpath = ["src", "tests", "tools"]
 markers = [
     "e2e: sobe um REDCap falso em HTTP e roda o flatcap como subprocesso.",
 ]

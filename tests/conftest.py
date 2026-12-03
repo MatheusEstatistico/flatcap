@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -66,6 +67,19 @@ OBJETIVOS = "Objetivo geral: descrever o perfil dos pacientes atendidos."
 
 
 # ── Ambiente ────────────────────────────────────────────────────────────────
+
+
+def pytest_configure(config):
+    """
+    A suíte não herda as variáveis que forçam cor. Com qualquer uma delas, o `typer` e
+    o `rich` pintam a saída como num terminal, e a ajuda chega com `--sim` partido pelas
+    sequências de cor; o GitHub Actions define a primeira.
+
+    Aqui, e não no `ambiente_limpo`: o `rich` lê o `FORCE_COLOR` ao criar o `Console`
+    do `cli.py`, quando o módulo de teste o importa, antes de qualquer fixture.
+    """
+    for chave in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS"):
+        os.environ.pop(chave, None)
 
 
 @pytest.fixture(autouse=True)

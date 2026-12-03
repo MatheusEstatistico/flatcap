@@ -159,7 +159,9 @@ class TestRoot:
         assert "não é uma pasta" in str(erro.value)
 
     def test_o_til_e_expandido(self, tmp_path, monkeypatch, root):
+        # O `~` é o `HOME` no POSIX e o `USERPROFILE` no Windows, que ignora o `HOME`.
         monkeypatch.setenv("HOME", str(root.parent))
+        monkeypatch.setenv("USERPROFILE", str(root.parent))
         caminho = _env(
             tmp_path, REDCAP_API_URL="https://x/redcap/api/", REDCAP_TOKEN="0" * 32,
             FLATCAP_ROOT=f"~/{root.name}",

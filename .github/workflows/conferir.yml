@@ -1,0 +1,112 @@
+# A conferência do FlatCap: roda o ritual do CONTRIBUTING.md em cada pull request para o
+# `main` e em cada push no `main`, e marca ✓ ou ✗. Roda o mesmo `tools/ritual.py` da sua
+# máquina, e por isso a máquina e a CI não divergem. A edição pelo navegador do GitHub,
+# onde o pre-commit não roda, também passa por aqui, porque roda no pull request.
+#
+# O que este workflow NÃO faz, pela decisão de 10/10 de que nenhum bot interage com o
+# repositório: não abre pull request nem issue, não comenta, não publica versão nem pacote,
+# não cria etiqueta e não usa segredo nenhum. O token só lê (`contents: read`), e nem ele
+# fica gravado no clone (`persist-credentials: false`). Sem Dependabot.
+#
+# O que roda:
+#   estatico       ruff, a documentação em dia e o `git diff --check` do que o PR mudou
+#   testes         a suíte offline no Ubuntu e no Windows, no Python 3.11 e no 3.14
+#   ponta-a-ponta  o `flatcap` como subprocesso contra o REDCap falso
+#   pacote         monta o sdist e o wheel, confere-os e instala o wheel num venv novo;
+#                  não publica nem guarda nada
+
+name: conferir
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo pull request cancela a rodada velha; no `main`, toda rodada vai até
+# o fim, para que cada merge tenha a sua marca.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  estatico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # O commit de cima e o pai: no PR, o merge commit e o `main` contra o qual ele
+          # é conferido.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      # A cópia do checkout é igual ao HEAD: o `diff` compara com o pai, e não com ele.
+      - run: python tools/ritual.py --so ruff,doc,diff --contra HEAD~1
+
+  testes:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: python tools/ritual.py --so pytest
+
+  ponta-a-ponta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: python tools/ritual.py --so e2e
+
+  pacote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      # Só o que monta e confere o pacote: o FlatCap não é instalado antes de ser montado.
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: o wheel instala num venv novo e o flatcap abre
+        run: |
+          python -m venv "$RUNNER_TEMP/limpo"
+          "$RUNNER_TEMP/limpo/bin/pip" install dist/*.whl
+          "$RUNNER_TEMP/limpo/bin/flatcap" --version
+          "$RUNNER_TEMP/limpo/bin/flatcap" --help
