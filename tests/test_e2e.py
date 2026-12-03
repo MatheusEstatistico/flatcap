@@ -228,6 +228,66 @@ class TestFluxoCompleto:
                 assert celulas[categoria] == percentual, categoria
 
 
+    def test_o_ano_de_dois_digitos_do_perfil_ao_docx(self, tmp_path):
+        """
+        O achado 2 da auditoria de 02/12, de ponta a ponta: com `21/01/45` no banco, o
+        perfil acusa, a descritiva recusa sem escrever nada, e — com o nascimento
+        marcado `ignorar` — o documento sai sem nenhum ano depois de hoje, e o aviso da
+        `data_coleta` chega ao terminal do relatório.
+
+        O relógio é o de verdade, porque o `flatcap` roda em outro processo: `45`,
+        `52` e `60` estão no futuro até 2045, e a `data_coleta` acaba em 02/10/2026.
+        """
+        from docx import Document
+
+        anexo = bancos.csv_do_r(tmp_path / "banco.csv", bancos.com_ano_de_dois_digitos())
+        with servidor_falso.subir(
+            registros=REGISTROS, anexos={"40": ("banco.csv", anexo.read_bytes())}
+        ) as api:
+            env = api.env(tmp_path)
+            raiz = tmp_path / "FlatCapRoot" / "00740 - Ana Cláudia Menezes" / "Projeto 040"
+            assert flatcap("novo", "40", "--sim", env=env).returncode == 0
+
+            assert flatcap("perfil", "40", "--sim", env=env).returncode == 0
+            perfil = (raiz / "perfil.md").read_text(encoding="utf-8")
+            assert "**nascimento** — ano com dois dígitos:" in perfil
+            assert "**data_coleta** — ano com dois dígitos: o século é um palpite" in perfil
+
+            recusa = flatcap("descritiva", "40", "--sim", env=env)
+            assert recusa.returncode == 1
+            saida = " ".join((recusa.stdout + recusa.stderr).replace("│", " ").split())
+            assert "nascimento — tem o ano com dois dígitos" in saida
+            assert not (raiz / "3. Análises" / "descritiva").exists()
+
+            # A saída do meio da recusa: o nascimento fica de fora da descritiva.
+            dicionario = raiz / "dicionario.csv"
+            linhas = dicionario.read_text(encoding="utf-8-sig").splitlines()
+            for i, linha in enumerate(linhas):
+                campos = linha.split(";")
+                if campos[0] == "nascimento":
+                    campos[2], campos[3] = "ignorar", ""
+                    linhas[i] = ";".join(campos)
+            dicionario.write_text(
+                "\n".join(linhas) + "\n", encoding="utf-8-sig", newline="\n"
+            )
+            assert flatcap("descritiva", "40", "--sim", env=env).returncode == 0
+
+            relatorio = flatcap("relatorio", "40", "--sim", env=env)
+            assert relatorio.returncode == 0
+            assert (
+                "descritiva: `data_coleta`: ano escrito com dois dígitos; lido de 2025 a "
+                "2026. Peça ao cliente o ano com quatro dígitos."
+            ) in " ".join(relatorio.stderr.split())
+
+        documento = Document(str(next(raiz.glob("Relatorio_*.docx"))))
+        texto = " ".join(
+            [paragrafo.text for paragrafo in documento.paragraphs]
+            + [celula.text for tabela in documento.tables for celula in tabela._cells]
+        )
+        assert "2026" in texto
+        for ano in ("2045", "2052", "2060"):
+            assert ano not in texto
+
     def test_o_cruzamento_do_docx_e_o_do_csv(self, tmp_path, anexo):
         """
         A decisão de arquitetura nº 3 conferida para a terceira análise: a tabela

@@ -16836,7 +16836,7 @@ Depois do primeiro «pelo teste», os outros ficam «pelo de Mann-Whitney».
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1655 linhas.*
+*1668 linhas.*
 
 O relatório — o passo final do fluxo, e o que a Fase 6 automatiza.
 
@@ -17258,26 +17258,35 @@ Raises:
     TabelaIlegivelError: um `.csv` da rodada não abre.
     ModeloAusenteError: o `--template` indicado não existe.
 
-*linha 575*
+*linha 553*
+
+> Os avisos que cada análise deu na tela dela, e que o manifesto guardou. O
+> relatório é o último comando antes de o documento sair, e um aviso sobre os
+> números — o ano escrito com dois dígitos, a data no futuro — não pode ter
+> ficado só na tela de um comando que rodou dias antes. Só no terminal, como os
+> outros avisos daqui; o que se repete entre as rodadas, como os do banco, sai
+> uma vez, com o nome da primeira análise que o deu.
+
+*linha 588*
 
 > Análise combinada na reunião e ainda não rodada. Aviso de terminal, e não
 > `Alerta`: quem precisa saber é você, agora, antes de enviar — e o que está
 > escrito no documento continua verdadeiro sem ela. Pôr isto dentro do
 > `.docx` seria contar ao cliente uma combinação que é sua com ele.
 
-*linha 587*
+*linha 600*
 
 > Por último de propósito: os quatro alertas acima falam da validade dos
 > números, e este fala do acabamento do documento. Um alerta de dado errado
 > não deve ficar abaixo de um alerta de texto por preencher.
 
-*linha 594*
+*linha 607*
 
 > A metodologia sai das rodadas, e não da ficha: o que ela afirma é o que os
 > manifestos registraram. Análise com rodada e sem frase é aviso de terminal —
 > o parágrafo sai sem ela, e quem precisa saber disso antes de enviar é você.
 
-*linha 612*
+*linha 625*
 
 > O texto entra no `Relatorio` como dado, e o `documento.py` não lê
 > constante nenhuma. É o que mantém a divisão da fase — e é o que fez
@@ -17287,7 +17296,7 @@ Raises:
 
 ### `def executar_relatorio(plano)`
 
-*linha 635*
+*linha 648*
 
 Escreve o documento no disco. Não decide mais nada.
 
@@ -17308,7 +17317,7 @@ O `documento.py` entra aqui dentro, e não no topo do arquivo, pelo mesmo
 motivo que o `matplotlib` entra dentro do `executar_descritiva`: a simulação
 não desenha documento nenhum e não deve pagar pelo `python-docx`.
 
-*linha 688*
+*linha 701*
 
 > `Exception`, como no `executar_*` de cada análise, e não só `OSError` e
 > `RelatorioError`: até a 1.13.0 um `.png` ilegível estourava o `python-docx`
@@ -17317,7 +17326,7 @@ não desenha documento nenhum e não deve pagar pelo `python-docx`.
 
 ### `def _marcar_pronto(raiz, avisos, passos)`
 
-*linha 704*
+*linha 717*
 
 Passa a ficha para `pronto`, depois de o documento estar no disco. Devolve se
 passou.
@@ -17328,7 +17337,7 @@ simulação e a execução — vira aviso, com o que escrever à mão, e o relat
 É a regra do somente-leitura do `flatcap novo`: perder a marca é aceitável,
 perder o produto por causa dela não.
 
-*linha 717*
+*linha 730*
 
 > `newline=""` para o desfazer devolver o arquivo como estava, até o `\r\n` de
 > uma ficha editada no Windows.
@@ -17337,7 +17346,7 @@ perder o produto por causa dela não.
 
 ### `def nome_do_relatorio(matricula, quando)`
 
-*linha 736*
+*linha 749*
 
 Monta `Relatorio_00742_2026-09-20.docx`, como o roteiro pede.
 
@@ -17347,7 +17356,7 @@ caminho.
 
 ### `def relatorios_na_pasta(raiz)`
 
-*linha 749*
+*linha 762*
 
 Os relatórios que já estão na raiz do projeto, em ordem.
 
@@ -17356,11 +17365,11 @@ um desvio deliberado do apêndice A do roteiro, já registrado no `projeto.py`:
 o relatório é o produto que se entrega, e ele fica onde a mão alcança
 primeiro ao abrir a pasta.
 
-- *linha 768* — `and not arquivo.name.startswith("~$")` — o lixo que o Word deixa aberto
+- *linha 781* — `and not arquivo.name.startswith("~$")` — o lixo que o Word deixa aberto
 
 ### `def _arquivamentos(raiz)`
 
-*linha 773*
+*linha 786*
 
 O que sai da raiz e vai para `2. Versões antigas/`.
 
@@ -17380,7 +17389,7 @@ dizer está na docstring, que é onde se diz.
 
 ### `def localizar_template(raiz, template)`
 
-*linha 806*
+*linha 819*
 
 Qual `.docx` empresta os estilos, e nesta ordem.
 
@@ -17409,7 +17418,7 @@ Pública desde a 1.15.0, com o apelido privado de antes: o relatório da amostra
 procura o modelo pelos mesmos degraus, e dois caminhos de busca é como um dos
 dois relatórios sai sem o logotipo.
 
-*linha 846*
+*linha 859*
 
 > O terceiro degrau só existe quando há um terceiro nível acima: numa raiz
 > de teste montada direto em `tmp_path`, `parent.parent` sairia da árvore.
@@ -17418,7 +17427,7 @@ dois relatórios sai sem o logotipo.
 
 ### `def _rodadas(raiz, ficha)`
 
-*linha 863*
+*linha 876*
 
 As rodadas de `3. Análises/`, na ordem do documento.
 
@@ -17438,7 +17447,7 @@ Raises:
 
 ### `def _ordenar(rodadas, analises_da_ficha)`
 
-*linha 911*
+*linha 924*
 
 A ordem das seções do documento: a ficha primeiro, o padrão depois.
 
@@ -17460,7 +17469,7 @@ documento, e não uma seção entre as outras.
 
 ### `def _secoes_do_documento(rodadas)`
 
-*linha 950*
+*linha 963*
 
 As seções de todas as rodadas, na ordem delas — e, depois da Tabela 1, a primeira
 seção das outras marcada para começar em página nova.
@@ -17471,7 +17480,7 @@ depois da primeira página quando não havia Tabela 1.
 
 ### `def _manifesto_principal(rodadas)`
 
-*linha 967*
+*linha 980*
 
 O manifesto que responde pelo documento quando a pergunta é uma só.
 
@@ -17484,7 +17493,7 @@ primeira rodada da ordem — que é a que o documento apresenta primeiro.
 
 ### `def _variaveis_de_fora(rodadas)`
 
-*linha 984*
+*linha 997*
 
 As variáveis do dicionário que **nenhuma** rodada descreveu.
 
@@ -17496,11 +17505,11 @@ aparece em rodada nenhuma.
 
 ### `def _mensagem_sem_rodada(raiz)`
 
-*linha 1011*
+*linha 1024*
 
 ### `def _analises_em_texto(analises)`
 
-*linha 1022*
+*linha 1035*
 
 `["descritiva", "normalidade"]` → «`descritiva` e `normalidade`».
 
@@ -17510,7 +17519,7 @@ manifesto é escrito por quem escreveu a análise.
 
 ### `def _secoes(pasta, manifesto)`
 
-*linha 1036*
+*linha 1049*
 
 Uma seção por variável do manifesto, na ordem dele.
 
@@ -17521,7 +17530,7 @@ reversível em um comando que não roda.
 
 ### `def ler_tabela(caminho, especie, titulo)`
 
-*linha 1092*
+*linha 1105*
 
 Lê um `.csv` de uma análise sem o `pandas` e sem converter valor nenhum.
 
@@ -17539,7 +17548,7 @@ que está no arquivo. Aqui o texto atravessa intacto.
 
 ### `def tabela_do_texto(texto, especie, titulo, caminho)`
 
-*linha 1122*
+*linha 1135*
 
 O miolo do `ler_tabela`: o texto de um `.csv` de análise, já lido, virando tabela.
 
@@ -17552,14 +17561,14 @@ tabela não têm como dizer números diferentes.
 O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM que o
 `manifesto.Tabela.texto` escreve é tirado aqui, como o `utf-8-sig` o tira na leitura.
 
-*linha 1140*
+*linha 1153*
 
 > Os comentários são só os do começo, como no `dicionario.csv`: depois do
 > cabeçalho das colunas, uma linha começada por `#` é uma categoria — o `#N/D`
 > que o Excel deixa numa célula com erro de fórmula. Até a 1.13.0 ela saía da
 > tabela do documento e virava nota, e o `Total` deixava de somar.
 
-*linha 1162*
+*linha 1175*
 
 > O primeiro comentário é o título do arquivo; o título do manifesto é o
 > mesmo texto e tem precedência, para que o documento e o índice não possam
@@ -17569,7 +17578,7 @@ O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM 
 
 ### `_MARCADOR`
 
-*linha 1186*
+*linha 1199*
 
 > O que ocupa o lugar de um campo que veio em branco.
 >
@@ -17585,7 +17594,7 @@ O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM 
 
 ### `def montar_abertura(ficha, texto_padrao)`
 
-*linha 1203*
+*linha 1216*
 
 Os parágrafos da primeira página: o texto fixo, a finalidade, os objetivos.
 
@@ -17606,7 +17615,7 @@ estiver escrito na constante hoje.
 
 ### `def _paragrafos(texto)`
 
-*linha 1235*
+*linha 1248*
 
 Cada quebra de linha do campo `notes` vira um parágrafo do documento.
 
@@ -17620,7 +17629,7 @@ linha aqui".
 
 ### `def conferir_texto(ficha)`
 
-*linha 1251*
+*linha 1264*
 
 Quais campos da primeira página vieram em branco.
 
@@ -17634,7 +17643,7 @@ abre com a mesma primeira página, e o campo em branco precisa do mesmo aviso l�
 
 ### `def _conferir_banco(raiz, ficha, rodadas, conferir)`
 
-*linha 1292*
+*linha 1305*
 
 As rodadas ainda descrevem a versão vigente do banco?
 
@@ -17657,11 +17666,11 @@ versões diferentes são dois — que é a informação que interessa, porque a�
 documento está misturando números de dois bancos e as análises que ele nomeia
 são as que precisam ser refeitas.
 
-- *linha 1358* — `except OSError:` — pragma: no cover - o disco já foi lido várias vezes até aqui
+- *linha 1371* — `except OSError:` — pragma: no cover - o disco já foi lido várias vezes até aqui
 
 ### `def _conferir_dicionario(raiz, rodadas)`
 
-*linha 1396*
+*linha 1409*
 
 O `dicionario.csv` de hoje é o que dirigiu as rodadas?
 
@@ -17695,13 +17704,13 @@ Perguntar a pergunta a todas as rodadas faria toda categórica do dicionário
 ser dada como «entrou depois» em um projeto que só rodou a normalidade —
 um alerta dentro do documento do cliente, sobre nada.
 
-- *linha 1434* — `except Exception as erro:` — noqa: BLE001 - ver a justificativa acima
+- *linha 1447* — `except Exception as erro:` — noqa: BLE001 - ver a justificativa acima
 
-*linha 1456*
+*linha 1469*
 
 > Quais colunas do banco cada rodada tocou, e qual rodada tocou primeiro.
 
-*linha 1462*
+*linha 1475*
 
 > Os itens que **são** uma variável. O tipo, o rótulo, as faixas e as categorias só existem
 > para eles: uma seção que fala de doze colunas não tem um tipo do
@@ -17709,7 +17718,7 @@ um alerta dentro do documento do cliente, sobre nada.
 
 ### `def _faixas_mudaram(faixas, detalhes)`
 
-*linha 1540*
+*linha 1553*
 
 Compara os cortes do dicionário com os que a rodada usou.
 
@@ -17717,11 +17726,11 @@ O manifesto guarda `origem` (`dicionario` ou `quartis`) e os `cortes` já
 arredondados. As três formas de divergir são: faixas preenchidas depois de a
 rodada ter usado quartis, faixas apagadas, e cortes diferentes.
 
-- *linha 1564* — `except ValueError:` — pragma: no cover - o dicionario.py já validou na leitura
+- *linha 1577* — `except ValueError:` — pragma: no cover - o dicionario.py já validou na leitura
 
 ### `def _categorias_mudaram(linha, detalhes)`
 
-*linha 1575*
+*linha 1588*
 
 Compara o `categorias_ordem` do dicionário com o que a rodada usou.
 
@@ -17734,13 +17743,13 @@ antes de a chave existir não é comparado: ausência ali não é «sem rótulo�
 
 ### `def _mensagem_ilegivel(caminho, erro)`
 
-*linha 1599*
+*linha 1612*
 
 ### `def _acao_do_historico(plano, status_trocado)`
 
-*linha 1610*
+*linha 1623*
 
-*linha 1627*
+*linha 1640*
 
 > A mesma frase do `flatcap status <id> --pronto`: quem lê o histórico procura uma.
 
