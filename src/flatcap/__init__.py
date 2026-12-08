@@ -1079,6 +1079,48 @@ manifesto, e ninguém o lia de volta: o `relatorio`, o último comando antes de 
 sair, imprimia só os avisos dele. Agora ele imprime também os de cada rodada, com o nome da
 análise na frente, como o `--resumo` do lote, e o que se repete entre as rodadas — os avisos
 do banco vão para toda rodada que o leu — sai uma vez. Só no terminal: o documento não muda.
+
+## Versão a decidir — os pós-testes
+
+**Com três grupos ou mais, a comparação passa a dizer quais diferem.** A ANOVA, o
+Kruskal-Wallis, a ANOVA de medidas repetidas e o Friedman saíam com um p só, e a nota da
+tabela avisava que o pós-teste não estava no FlatCap: a primeira pergunta de quem lê
+«p < 0,001» entre três escolaridades — «entre quais?» — era respondida fora dele. Agora,
+quando o teste global rejeita, os pares saem numa tabela própria, uma por item, logo depois
+da tabela do delineamento, no `.csv` e no documento.
+
+**O pós-teste é o mesmo teste de dois grupos, par a par, com o p ajustado por Holm** — o
+`pairwise.t.test` e o `pairwise.wilcox.test` do R —, e é o do teste que rodou, nunca uma regra
+própria: depois da ANOVA de Welch, o t de Welch; da clássica, o t com o DP combinado de todos
+os grupos; do Kruskal-Wallis, o Mann-Whitney; da ANOVA de medidas repetidas, o t pareado; do
+Friedman, o Wilcoxon pareado. O registro é o `comparacao.POS_TESTE`, e trocar um pós-teste é
+trocar uma linha dele.
+
+**Por que não o Tukey, o Games-Howell e o Dunn**, que eram a primeira proposta. A
+distribuição da amplitude studentizada do `scipy` discorda do `ptukey` do R no sétimo
+algarismo da cauda, e a régua da casa é o R até 10⁻¹²: o Tukey e o Games-Howell pediriam a
+transcrição do `ptukey.c` e do `qtukey.c`. O Games-Howell e o Dunn só têm referência em
+pacotes do R, e o Dunn não estima nada na unidade da variável. O mesmo teste par a par usa a
+aritmética já conferida, toda referência roda no R base, e a tabela do pós-teste tem as
+colunas da tabela de dois grupos: a diferença de médias, a de locação ou a pseudomediana das
+diferenças, com o IC 95%. **O preço é o intervalo**: é o de cada par, sem ajuste, enquanto o
+p é ajustado, e a nota diz que o p ajustado é o que decide.
+
+**O ajuste mora num lugar só, público**: o `hipoteses.ajustar_p`, o `p.adjust` do R com Holm
+e Benjamini-Hochberg, conferido até o último bit. O pós-teste é o primeiro a usá-lo; a
+correlação e a associação podem ser as próximas.
+
+**Sem a rejeição global, nenhuma tabela**, e a nota da tabela principal diz por quê; com
+dois grupos, nada. Não há chave na ficha para desligar o pós-teste nem para pedi-lo sem a
+rejeição: o item entre grupos é uma lista, sem lugar para ela, e pedir os pares sem a
+rejeição é a pesca que o portão impede. **A Tabela 1 não muda**: a caracterização chama o
+`comparar_grupos` sem `pos_teste=True`, e nem calcula os pares. Um projeto sem três grupos
+sai com as mesmas tabelas, byte a byte; o que muda nele é o texto do
+`regras.comparacoes_multiplas` do manifesto, que passa a dizer o Holm dos pós-testes.
+
+**A metodologia ganha uma frase** quando algum pós-teste saiu, com os testes dos pares que
+rodaram e o Holm, e a do nível de significância passa a dizer «fora dos pós-testes, não houve
+correção para comparações múltiplas».
 """
 
 __version__ = "1.24.7"

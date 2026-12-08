@@ -128,7 +128,7 @@ grupos diferem.
 **Entre três grupos ou mais, pela mesma razão, a ANOVA de Welch** — o padrão do
 `oneway.test` do R —, e a clássica, de Fisher, quando está escrita no item:
 `[imc, escolaridade, anova]`, com o mesmo aviso das variâncias do t de Student. A
-ANOVA diz se as médias diferem, e não quais: o pós-teste ainda não está no FlatCap.
+ANOVA diz se as médias diferem, e não quais: quais, o pós-teste diz — ver abaixo.
 
 **No pareado, o t pareado e o Wilcoxon pareado** — o `t.test` e o `wilcox.test` do R
 com `paired = TRUE`, que são os de uma amostra sobre as diferenças, contra zero. A
@@ -239,8 +239,45 @@ zero — já é o tamanho do efeito, na unidade que o cliente entende.
 
 **Não roda o Levene**, pela razão do Welch, acima.
 
-**Não corrige para comparações múltiplas.** Cada comparação é um teste, e isso está
-escrito nas notas e no terminal.
+**Não corrige para comparações múltiplas entre os itens.** Cada comparação é um teste,
+e isso está escrito nas notas e no terminal. A exceção são os pares de um pós-teste,
+abaixo.
+
+**Não tem chave na ficha para o pós-teste.** O item entre grupos é uma lista, e não tem
+onde morar uma chave — o `metodo:` só existe porque o das medidas é um dicionário. E
+pedir os pares sem a rejeição global é a pesca que o portão existe para impedir. Fica
+para quando alguém pedir.
+
+## O pós-teste
+
+Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. Quando
+ele rejeita (p < 0,05), os pares saem numa tabela própria, uma por item, logo depois da
+tabela do delineamento — e por isso logo depois dela no documento:
+
+    pos_teste_nota_por_escolaridade.csv
+    par                       n         diferença (IC 95%)      p ajustado
+    Fundamental × Médio       20 e 20   -1,00 (-1,82 a -0,18)        0,036
+    Fundamental × Superior    20 e 20   -2,00 (-3,23 a -0,77)        0,008
+    Médio × Superior          20 e 20   -1,00 (-2,32 a 0,32)         0,133
+
+**O pós-teste é o do teste que rodou**, e não o de uma regra própria — o da regra dos
+pressupostos ou o escrito no item, pelo `POS_TESTE`: o mesmo teste de dois grupos, par a
+par, com o p ajustado pelo método de Holm — o `pairwise.t.test` e o
+`pairwise.wilcox.test` do R —, e, depois da ANOVA clássica, o t com o DP combinado de
+todos os grupos, que é o pressuposto dela. Por que esses, e não o Tukey, o Games-Howell e
+o Dunn: ver o topo do `hipoteses.py`. O par é `A × B`, na ordem do dicionário (nas
+medidas, na da ficha), e a diferença é a do primeiro menos o segundo, como entre dois
+grupos — o R imprime a do segundo menos o primeiro.
+
+**O intervalo é o de cada par, sem ajuste**, e o p é ajustado: um par pode ter o
+intervalo sem o zero e o p ajustado acima de 0,05, e a nota diz que o p é o que decide.
+O ajuste de Holm é sobre os pares do item — a família é o item —, e um par sem teste
+(duas medidas que mudam o mesmo tanto em todo caso) sai com o motivo, fora da família.
+
+**Sem a rejeição global, nenhuma tabela**, e a nota da tabela principal diz por quê. Com
+dois grupos, nada: o teste já é o par. **A caracterização não tem pós-teste**: a Tabela 1
+tem um p por variável, e o `comparar_grupos` só calcula os pares quando o `comparar`
+daqui os pede.
 """
 
 from __future__ import annotations
@@ -252,6 +289,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -278,20 +316,24 @@ from .hipoteses import (
     ANOVA_DE_WELCH,
     CONFIANCA,
     FRIEDMAN,
+    HOLM,
     KRUSKAL_WALLIS,
     LIMITE_DO_EXATO,
     MANN_WHITNEY,
     MINIMO_STUDENT,
     MINIMO_T,
+    T_COMBINADO,
     T_DE_STUDENT,
     T_DE_WELCH,
     T_PAREADO,
     WILCOXON,
     WILCOXON_PAREADO,
+    Par,
     Resultado,
     anova_de_medidas_repetidas,
     anova_de_um_fator,
     anova_de_welch,
+    dois_a_dois,
     friedman,
     kruskal_wallis,
     mann_whitney,
@@ -301,6 +343,7 @@ from .hipoteses import (
     sem_variacao_entre_medidas,
     sem_variacao_nas_diferencas,
     sem_variacao_nos_grupos,
+    t_combinado_dois_a_dois,
     t_de_student,
     t_de_welch,
     t_pareado,
@@ -444,6 +487,24 @@ METODOS: dict[str, dict[str, str]] = {
     "tpareado": {PAREADO: T_PAREADO},
     "wilcoxonpareado": {PAREADO: WILCOXON_PAREADO},
 }
+
+# O pós-teste de cada teste global — o que roda par a par quando ele rejeita —, e a
+# aritmética dele. É o teste que rodou que decide, o da regra ou o escrito no item, e
+# nunca uma regra própria: `[renda, escolaridade, kruskal]` leva ao Mann-Whitney par a
+# par mesmo que a regra escolhesse a ANOVA. O par é o mesmo teste de dois grupos, com o
+# p ajustado por Holm — o `pairwise.*` do R —; depois da ANOVA clássica, o t com o DP
+# combinado de todos os grupos, que é o pressuposto dela. Trocar um pós-teste é trocar
+# uma linha.
+POS_TESTE: dict[str, tuple[str, Callable[[Sequence[Any]], tuple[Par, ...]]]] = {
+    ANOVA: (T_COMBINADO, t_combinado_dois_a_dois),
+    ANOVA_DE_WELCH: (T_DE_WELCH, partial(dois_a_dois, t_de_welch)),
+    KRUSKAL_WALLIS: (MANN_WHITNEY, partial(dois_a_dois, mann_whitney)),
+    ANOVA_DE_MEDIDAS_REPETIDAS: (T_PAREADO, partial(dois_a_dois, t_pareado)),
+    FRIEDMAN: (WILCOXON_PAREADO, partial(dois_a_dois, wilcoxon_pareado)),
+}
+# O ajuste dos pós-testes, e a espécie das tabelas deles no manifesto.
+AJUSTE_DO_POS_TESTE = HOLM
+ESPECIE_POS_TESTE = "pos_teste"
 
 # Os nomes por extenso, que valem na leitura e não se ensinam, e o nome curto que as
 # mensagens ensinam no lugar de cada um.
@@ -809,6 +870,11 @@ class VariavelComparada:
     # As casas decimais da variável, as do `resumo_<variável>.csv` da descritiva: as
     # duas de sempre, ou mais numa variável de escala pequena. Ver `_casas_da_coluna`.
     casas: int = CASAS_IC
+    # O pós-teste: os pares, na ordem dos grupos — ou das medidas —, e o teste de cada
+    # par. Vazios quando o teste global não rejeitou, com dois grupos, e na
+    # caracterização, que não o pede. Ver `POS_TESTE`.
+    pares: tuple[Par, ...] = ()
+    pos_teste: str = ""
 
     @property
     def faltantes(self) -> int:
@@ -880,6 +946,57 @@ class VariavelComparada:
         if self.resultado is not None:
             return self.resultado.metodo
         return f"não testado: {self.motivo}"
+
+    def _pos_teste_no_manifesto(self) -> dict[str, Any]:
+        """
+        O pós-teste no detalhe do item: o teste do par, o ajuste, o arquivo, e cada par
+        com os p em seis algarismos significativos — o sem ajuste e o ajustado.
+        """
+        rotulos = [grupo.rotulo for grupo in self.grupos]
+        return {
+            "teste": self.pos_teste,
+            "ajuste": AJUSTE_DO_POS_TESTE,
+            "arquivo": self.arquivo_do_pos_teste,
+            "pares": [_par_no_manifesto(par, rotulos) for par in self.pares],
+        }
+
+    @property
+    def arquivo_do_pos_teste(self) -> str:
+        """
+        `pos_teste_renda_por_escolaridade.csv`; nas medidas repetidas, as medidas na
+        ordem da ficha, `pos_teste_pas_0_pas_3_pas_6.csv`. O `Pedido.chave` já impede
+        dois itens com as mesmas variáveis, e por isso o nome não colide.
+        """
+        if self.medidas:
+            return f"pos_teste_{'_'.join(self.medidas)}.csv"
+        return f"pos_teste_{self.variavel}_por_{self.variavel_de_grupo}.csv"
+
+    @property
+    def frase_do_pos_teste(self) -> str:
+        """
+        O que aconteceu com o pós-teste, para a nota da tabela principal e para o
+        terminal — ou vazio, quando não há o que dizer: dois grupos, uma amostra, o
+        pareado, e o item sem teste global.
+        """
+        resultado = self.resultado
+        if self.delineamento not in (K_GRUPOS, REPETIDAS) or resultado is None:
+            return ""
+        teste = _com_artigo(resultado.metodo)
+        if self.pares:
+            testados = [par for par in self.pares if par.p_ajustado is not None]
+            abaixo = sum(1 for par in testados if par.p_ajustado < ALFA)
+            return (
+                f"{self.cabeca}: {teste} rejeitou a igualdade ({_p_na_frase(resultado.p)}); "
+                f"dos {len(self.pares)} pares, {abaixo} com p ajustado < {numero(ALFA)}, "
+                f"pelo {self.pos_teste} par a par, com o ajuste de {AJUSTE_DO_POS_TESTE} — "
+                f"em {self.arquivo_do_pos_teste}."
+            )
+        if resultado.p >= ALFA:
+            return (
+                f"{self.cabeca}: {teste} não rejeitou a igualdade "
+                f"({_p_na_frase(resultado.p)}), e o pós-teste não foi feito."
+            )
+        return ""
 
     @property
     def justificativa(self) -> str:
@@ -976,6 +1093,8 @@ class VariavelComparada:
             "calculo_do_p": resultado.calculo_do_p if resultado else None,
             "motivo": self.motivo or None,
         }
+        if self.pares:
+            comum["pos_teste"] = self._pos_teste_no_manifesto()
         if self.pareado:
             # O resumo e o Shapiro-Wilk das diferenças — o vetor do teste — vão juntos,
             # como os de uma medida: a média delas é a estimativa do t pareado, e a
@@ -1049,6 +1168,37 @@ class VariavelComparada:
             "shapiro": _shapiro_no_manifesto(self.normal),
             **comum,
         }
+
+
+def _par_no_manifesto(par: Par, rotulos: Sequence[str]) -> dict[str, Any]:
+    """Um par do pós-teste no manifesto: os números de que a linha da tabela saiu."""
+    resultado = par.resultado
+    return {
+        "par": [rotulos[par.primeiro], rotulos[par.segundo]],
+        "estatistica": (
+            {
+                "nome": resultado.nome_da_estatistica,
+                "valor": _arredondar(resultado.estatistica),
+                "gl": [_arredondar(gl) for gl in resultado.gl],
+            }
+            if resultado
+            else None
+        ),
+        "estimativa": (
+            {"nome": resultado.nome_da_estimativa, "valor": _arredondar(resultado.estimativa)}
+            if resultado
+            else None
+        ),
+        "ic_95": (
+            [_arredondar(intervalo[0]), _arredondar(intervalo[1])]
+            if (intervalo := _ic_da_tabela(resultado))
+            else None
+        ),
+        "p": _significativos(resultado.p) if resultado else None,
+        "p_ajustado": _significativos(par.p_ajustado),
+        "exato": resultado.exato if resultado else None,
+        "motivo": par.motivo or None,
+    }
 
 
 def casas_da_coluna(*colunas: pd.Series) -> int:
@@ -1331,7 +1481,7 @@ def comparar(
         if pergunta.grupos is None:
             comparadas.append(_comparar_uma_amostra(quadro, pergunta, total))
             continue
-        comparada, problema = _comparar_grupos(quadro, pergunta, total)
+        comparada, problema = _comparar_grupos(quadro, pergunta, total, pos_teste=True)
         if comparada is None:
             problemas.append(f"  {_pedido_de(pergunta).escrito} — {problema}")
         else:
@@ -1644,7 +1794,7 @@ def _menor_p_exato(metodo: str, tamanhos: Sequence[int]) -> float:
 
 
 def comparar_grupos(
-    quadro: pd.DataFrame, pergunta: Pergunta, total: int
+    quadro: pd.DataFrame, pergunta: Pergunta, total: int, *, pos_teste: bool = False
 ) -> tuple[VariavelComparada | None, str]:
     """
     Separa os grupos, mede o pressuposto em cada um, aplica a regra (ou obedece à
@@ -1665,6 +1815,11 @@ def comparar_grupos(
     Pública desde a 1.24.5, com o apelido privado que este módulo usa: cada linha
     numérica da caracterização é esta comparação, sem método escrito, e o p dela sai,
     letra por letra, o que o item `[imc, sexo]` da lista `comparacao:` daria.
+
+    `pos_teste` pede os pares quando há três grupos ou mais e o teste rejeita — ver
+    `POS_TESTE`. Só por palavra-chave, e desligado por padrão: o `comparar` deste módulo
+    o liga, e a caracterização, que chama sem ele, nem calcula os pares — a Tabela 1 tem
+    um p por variável, e não muda com o pós-teste.
     """
     linha = pergunta.linha
     de_grupo = pergunta.grupos
@@ -1759,6 +1914,9 @@ def comparar_grupos(
     calcular = _CALCULO[(delineamento, escolha.metodo)]
     vetores = [amostra.to_numpy() for amostra in amostras]
     resultado = calcular(vetores) if delineamento == K_GRUPOS else calcular(*vetores)
+    teste_dos_pares, pares = (
+        _pos_teste(resultado, vetores) if pos_teste and delineamento == K_GRUPOS else ("", ())
+    )
     avisos += _avisos_do_resultado(
         nome,
         resultado,
@@ -1771,10 +1929,25 @@ def comparar_grupos(
         escolha=escolha,
         resultado=resultado,
         avisos=tuple(avisos),
+        pares=pares,
+        pos_teste=teste_dos_pares,
     ), ""
 
 
 _comparar_grupos = comparar_grupos
+
+
+def _pos_teste(resultado: Resultado, vetores: Sequence[Any]) -> tuple[str, tuple[Par, ...]]:
+    """
+    O pós-teste do teste que rodou — o nome do teste do par e os pares —, ou nada,
+    quando ele não rejeitou: o p abaixo de `ALFA`, o mesmo da regra dos pressupostos e
+    das notas. Sem a rejeição global, os pares seriam a pesca que o teste global existe
+    para impedir.
+    """
+    if resultado.p >= ALFA:
+        return "", ()
+    teste, calcular = POS_TESTE[resultado.metodo]
+    return teste, calcular(vetores)
 
 
 def _delineamento_dos_grupos(quantos: int, de_grupo: Linha) -> str:
@@ -2381,12 +2554,16 @@ def _comparar_repetidas(
         )
 
     calcular = _CALCULO[(REPETIDAS, escolha.metodo)]
+    resultado = calcular(vetores)
+    teste_dos_pares, pares = _pos_teste(resultado, vetores)
     return VariavelComparada(
         **base,
         grupos=grupos,
         escolha=escolha,
-        resultado=calcular(vetores),
+        resultado=resultado,
         avisos=tuple(avisos),
+        pares=pares,
+        pos_teste=teste_dos_pares,
     )
 
 
@@ -2562,7 +2739,9 @@ def _disponivel(delineamento: str, teste: str) -> bool:
 def _tabelas(variaveis: tuple[VariavelComparada, ...], total: int) -> tuple[Tabela, ...]:
     """
     Uma tabela por delineamento que apareceu na ficha, na ordem de `DELINEAMENTOS`, e
-    os itens de cada uma na ordem da ficha.
+    os itens de cada uma na ordem da ficha. Logo depois da tabela dos k grupos e da das
+    medidas repetidas, a de cada pós-teste delas, uma por item, na ordem da ficha: é a
+    ordem dos artefatos no manifesto, e por isso a do documento.
     """
     montar = {
         UMA_AMOSTRA: _tabela_uma_amostra,
@@ -2576,7 +2755,129 @@ def _tabelas(variaveis: tuple[VariavelComparada, ...], total: int) -> tuple[Tabe
         itens = tuple(v for v in variaveis if v.delineamento == delineamento)
         if itens:
             tabelas.append(montar[delineamento](itens, total))
+            tabelas.extend(_tabela_do_pos_teste(item) for item in itens if item.pares)
     return tuple(tabelas)
+
+
+def _tabela_do_pos_teste(variavel: VariavelComparada) -> Tabela:
+    """
+    Os pares de um item, um por linha: `par`, `n`, a diferença com o IC 95% e o
+    `p ajustado`. A estatística e os graus de liberdade de cada par vão para as notas,
+    como na tabela principal.
+
+    O par é `A × B`, na ordem do dicionário — nas medidas repetidas, na da ficha —, e a
+    diferença é a do primeiro menos o segundo, como na tabela dos dois grupos. O
+    cabeçalho da diferença diz qual é, pelo teste do par: a diferença de médias no t, a
+    de locação no Mann-Whitney, a pseudomediana das diferenças no Wilcoxon pareado.
+    """
+    resultado = variavel.resultado
+    assert resultado is not None  # sem teste global, não há par
+    rotulos = [grupo.rotulo for grupo in variavel.grupos]
+    teste = variavel.pos_teste
+    testados = sum(1 for par in variavel.pares if par.p_ajustado is not None)
+
+    linhas = tuple(
+        (
+            f"{rotulos[par.primeiro]} × {rotulos[par.segundo]}",
+            str(variavel.validos)
+            if variavel.repetidas
+            else f"{variavel.grupos[par.primeiro].n} e {variavel.grupos[par.segundo].n}",
+            _diferenca(par.resultado, variavel.casas),
+            valor_p(par.p_ajustado),
+        )
+        for par in variavel.pares
+    )
+    if variavel.repetidas:
+        ordem = (
+            "um par de medidas por linha, na ordem da ficha; a diferença é a da primeira "
+            "medida menos a da segunda, caso a caso."
+        )
+        n = (
+            f"n: casos com todas as medidas do item, os mesmos do teste de "
+            f"{resultado.metodo}."
+        )
+    else:
+        ordem = (
+            "um par de grupos por linha, na ordem do dicionário; a diferença é a do "
+            "primeiro grupo menos a do segundo."
+        )
+        n = "n: os casos de cada grupo do par, com as duas respostas."
+    menor_p = numero(MENOR_P, 3)
+    notas = (
+        ordem,
+        f"pós-teste {_do(resultado.metodo)}, que rejeitou a igualdade "
+        f"({_p_na_frase(resultado.p)}): {_O_PAR[teste]}, e o p ajustado pelo método de "
+        f"{AJUSTE_DO_POS_TESTE} sobre os {testados} pares com teste — como o "
+        f"{_DO_R_DO_PAR[teste]} do R.",
+        _DIFERENCA_DO_PAR[teste],
+        "o IC 95% é o de cada par, sem ajuste, e o p é ajustado: um par pode ter o "
+        f"intervalo sem o zero e o p ajustado acima de {numero(ALFA)}. O p ajustado é o "
+        "que decide.",
+        n,
+        f"valor-p abaixo de {menor_p} sai como `< {menor_p}`; ele nunca é zero.",
+    ) + tuple(
+        f"{rotulos[par.primeiro]} × {rotulos[par.segundo]}: "
+        + (
+            f"{_estatistica_em_texto(par.resultado)}; {_p_na_frase(par.resultado.p)} sem "
+            "ajuste."
+            if par.resultado is not None
+            else f"sem teste — {par.motivo}."
+        )
+        for par in variavel.pares
+    )
+    return Tabela(
+        nome=variavel.arquivo_do_pos_teste,
+        especie=ESPECIE_POS_TESTE,
+        variavel="",
+        titulo=f"Pós-teste: {variavel.cabeca}",
+        colunas=("par", "n", _COLUNA_DO_PAR[teste], "p ajustado"),
+        linhas=linhas,
+        notas=notas,
+    )
+
+
+# O que cada teste do par é, nas notas da tabela do pós-teste: o par, a função do R, o
+# cabeçalho da diferença e o que ela é.
+_O_PAR: dict[str, str] = {
+    T_COMBINADO: "o t de cada par com o desvio padrão combinado de todos os grupos e os "
+    "N − k graus de liberdade da ANOVA",
+    T_DE_WELCH: "o t de Welch de cada par, cada grupo com a sua variância",
+    MANN_WHITNEY: "o Mann-Whitney de cada par, com o p exato ou aproximado pela mesma "
+    "escolha de quando ele roda sozinho",
+    T_PAREADO: "o t pareado de cada par de medidas",
+    WILCOXON_PAREADO: "o Wilcoxon pareado de cada par de medidas, com o p exato ou "
+    "aproximado pela mesma escolha de quando ele roda sozinho",
+}
+_DO_R_DO_PAR: dict[str, str] = {
+    T_COMBINADO: "pairwise.t.test",
+    T_DE_WELCH: "pairwise.t.test com pool.sd = FALSE",
+    MANN_WHITNEY: "pairwise.wilcox.test",
+    T_PAREADO: "pairwise.t.test com paired = TRUE",
+    WILCOXON_PAREADO: "pairwise.wilcox.test com paired = TRUE",
+}
+_COLUNA_DO_PAR: dict[str, str] = {
+    T_COMBINADO: COLUNA_DA_DIFERENCA,
+    T_DE_WELCH: COLUNA_DA_DIFERENCA,
+    MANN_WHITNEY: COLUNA_DA_DIFERENCA_DE_LOCACAO,
+    T_PAREADO: COLUNA_DA_DIFERENCA,
+    WILCOXON_PAREADO: COLUNA_DA_PSEUDOMEDIANA_DAS_DIFERENCAS,
+}
+_DIFERENCA_DO_PAR: dict[str, str] = {
+    T_COMBINADO: "diferença: a média do primeiro grupo menos a do segundo.",
+    T_DE_WELCH: "diferença: a média do primeiro grupo menos a do segundo.",
+    MANN_WHITNEY: "diferença de locação de Hodges-Lehmann: a mediana das diferenças entre "
+    "um valor do primeiro grupo e um do segundo, que não é a diferença das medianas.",
+    T_PAREADO: "diferença: a média das diferenças caso a caso, a primeira medida menos a "
+    "segunda.",
+    WILCOXON_PAREADO: "pseudomediana das diferenças de Hodges-Lehmann: o centro das "
+    "diferenças caso a caso, a primeira medida menos a segunda — não é a diferença das "
+    "medianas.",
+}
+
+
+def _do(teste: str) -> str:
+    """`do Kruskal-Wallis`, `da ANOVA de Welch`."""
+    return f"{'da' if teste.startswith('ANOVA') else 'do'} {teste}"
 
 
 def linhas_da_tabela(variavel: VariavelComparada) -> tuple[tuple[str, ...], ...]:
@@ -2928,14 +3229,15 @@ def _tabela_k_grupos(variaveis: tuple[VariavelComparada, ...], total: int) -> Ta
         f"o {de_postos} quando rejeita em algum, ou quando a normalidade não pode ser "
         f"verificada em algum. {_ainda_nao(K_GRUPOS)}A ANOVA clássica roda quando está "
         "escrita no item, e o método escrito na ficha tem precedência sobre a regra.",
-        "a ANOVA e o Kruskal-Wallis dizem se os grupos diferem, e não quais: a "
-        "comparação dois a dois — o pós-teste — ainda não está no FlatCap.",
+        "a ANOVA e o Kruskal-Wallis dizem se os grupos diferem, e não quais: quando "
+        f"rejeitam (p < {numero(ALFA)}), a comparação dois a dois — o pós-teste — sai numa "
+        f"tabela própria, com o p ajustado pelo método de {AJUSTE_DO_POS_TESTE}.",
         f"{COLUNA_DA_MEDIA} de cada grupo nas linhas da ANOVA e {COLUNA_DA_MEDIANA} nas "
         "do Kruskal-Wallis, calculados como no resumo da descritiva; n: casos com as "
         f"duas respostas, de {total} linhas do banco — os faltantes são por comparação.",
         f"valor-p abaixo de {menor_p} sai como `< {menor_p}`; ele nunca é zero.",
-        "cada comparação é um teste; não há correção para comparações múltiplas.",
-    ) + tuple(variavel.justificativa for variavel in variaveis)
+        _SEM_CORRECAO_COM_POS_TESTE,
+    ) + tuple(variavel.justificativa for variavel in variaveis) + _frases_do_pos_teste(variaveis)
 
     return Tabela(
         nome=ARQUIVO_K_GRUPOS,
@@ -3050,16 +3352,17 @@ def _tabela_repetidas(variaveis: tuple[VariavelComparada, ...], total: int) -> T
         f"verificada em alguma. {_ainda_nao(REPETIDAS)}O método escrito no item — "
         f"{_ou([f'{CHAVE_METODO}: {chave}' for chave in _metodos_de((REPETIDAS,))])} — "
         "tem precedência sobre a regra.",
-        "a ANOVA e o Friedman dizem se as medidas diferem, e não quais: a comparação dois "
-        "a dois — o pós-teste — ainda não está no FlatCap.",
+        "a ANOVA e o Friedman dizem se as medidas diferem, e não quais: quando rejeitam "
+        f"(p < {numero(ALFA)}), a comparação dois a dois — o pós-teste — sai numa tabela "
+        f"própria, com o p ajustado pelo método de {AJUSTE_DO_POS_TESTE}.",
         "n: casos com todas as medidas do item, de "
         f"{total} linhas do banco — um caso com uma medida faltando sai do item inteiro. "
         f"O resumo de cada medida — {COLUNA_DA_MEDIA} nas linhas da ANOVA, "
         f"{COLUNA_DA_MEDIANA} nas do Friedman — é sobre esses casos, calculado como no "
         "resumo da descritiva, e diferente dele quando alguma medida tem faltante.",
         f"valor-p abaixo de {menor_p} sai como `< {menor_p}`; ele nunca é zero.",
-        "cada comparação é um teste; não há correção para comparações múltiplas.",
-    ) + tuple(variavel.justificativa for variavel in variaveis)
+        _SEM_CORRECAO_COM_POS_TESTE,
+    ) + tuple(variavel.justificativa for variavel in variaveis) + _frases_do_pos_teste(variaveis)
 
     return Tabela(
         nome=ARQUIVO_REPETIDAS,
@@ -3070,6 +3373,19 @@ def _tabela_repetidas(variaveis: tuple[VariavelComparada, ...], total: int) -> T
         linhas=corpo,
         notas=notas,
     )
+
+
+# A nota das comparações múltiplas nas tabelas que têm pós-teste: entre os itens,
+# continua sem correção; entre os pares de um item, o ajuste é o do pós-teste.
+_SEM_CORRECAO_COM_POS_TESTE = (
+    "cada comparação é um teste; não há correção para comparações múltiplas entre os "
+    "itens — nos pós-testes, os p dos pares de cada item são ajustados."
+)
+
+
+def _frases_do_pos_teste(variaveis: Sequence[VariavelComparada]) -> tuple[str, ...]:
+    """As frases do pós-teste dos itens que têm o que dizer, na ordem da ficha."""
+    return tuple(frase for variavel in variaveis if (frase := variavel.frase_do_pos_teste))
 
 
 def _ainda_nao(delineamento: str) -> str:
@@ -4132,7 +4448,12 @@ def _regras() -> dict[str, Any]:
             "medidas repetidas, só os casos com todas as medidas do item"
         ),
         "hipotese": "bilateral",
-        "comparacoes_multiplas": "nenhuma correção",
+        # Começa com «nenhuma»: é o que a frase do nível de significância da metodologia
+        # procura para dizer «sem correção para comparações múltiplas».
+        "comparacoes_multiplas": (
+            f"nenhuma correção entre os itens; {AJUSTE_DO_POS_TESTE} entre os pares de "
+            "cada pós-teste"
+        ),
         "semente": SEMENTE,
     }
 

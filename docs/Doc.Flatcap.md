@@ -287,7 +287,7 @@ do projeto — esta só quando o cliente tem um projeto.
 | `flatcap cruzamento <id>` | não | `3. Análises/cruzamento/` | uma tabela cruzada por par da lista `cruzamento:` |
 | `flatcap associacao <id>` | não | `3. Análises/associacao/` | qui-quadrado ou Fisher, pela regra de Cochran |
 | `flatcap correlacao <id>` | não | `3. Análises/correlacao/` | Pearson, Spearman ou Kendall, pelos pressupostos |
-| `flatcap comparacao <id>` | não | `3. Análises/comparacao/` | testes t e ANOVAs, ou Wilcoxon, Mann-Whitney, Kruskal-Wallis e Friedman, pelos pressupostos: contra referência, entre grupos, entre medidas — duas, no pareado, ou mais |
+| `flatcap comparacao <id>` | não | `3. Análises/comparacao/` | testes t e ANOVAs, ou Wilcoxon, Mann-Whitney, Kruskal-Wallis e Friedman, pelos pressupostos: contra referência, entre grupos, entre medidas — duas, no pareado, ou mais; com três ou mais e o teste rejeitando, o pós-teste par a par, com Holm |
 | `flatcap regressao <id>` | não | `3. Análises/regressao/` | linear simples, linear múltipla ou logística, pelo tipo do desfecho, para os modelos da lista `regressao:` |
 | `flatcap caracterizacao <id>` | não | `3. Análises/caracterizacao/` | a Tabela 1: as variáveis da lista `caracterizacao:` por grupo, com o Total e o p |
 | `flatcap analisar <id>` | não | as pastas das análises | as análises da lista `analises:`, de uma vez |
@@ -411,7 +411,8 @@ correlacao:
 comparacao:
   - [imc, 25]                   # uma amostra, contra a referência
   - [imc, sexo]                 # dois grupos: o t de Welch ou, sem a normal, o Mann-Whitney
-  - [pas, escolaridade, anova]  # três grupos ou mais: a ANOVA clássica, escrita
+  - [pas, escolaridade, anova]  # três grupos ou mais: a ANOVA clássica, escrita — e,
+                                # se ela rejeitar, o pós-teste, com o p ajustado por Holm
   - pareado: [pas_0, pas_1]                  # as mesmas pessoas, duas vezes: o pareado
   - repetidas: [pas_0, pas_1, pas_2]         # a mesma medida, três vezes
     metodo: anova
@@ -795,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1084 linhas.*
+*1126 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -1875,6 +1876,48 @@ manifesto, e ninguém o lia de volta: o `relatorio`, o último comando antes de 
 sair, imprimia só os avisos dele. Agora ele imprime também os de cada rodada, com o nome da
 análise na frente, como o `--resumo` do lote, e o que se repete entre as rodadas — os avisos
 do banco vão para toda rodada que o leu — sai uma vez. Só no terminal: o documento não muda.
+
+### Versão a decidir — os pós-testes
+
+**Com três grupos ou mais, a comparação passa a dizer quais diferem.** A ANOVA, o
+Kruskal-Wallis, a ANOVA de medidas repetidas e o Friedman saíam com um p só, e a nota da
+tabela avisava que o pós-teste não estava no FlatCap: a primeira pergunta de quem lê
+«p < 0,001» entre três escolaridades — «entre quais?» — era respondida fora dele. Agora,
+quando o teste global rejeita, os pares saem numa tabela própria, uma por item, logo depois
+da tabela do delineamento, no `.csv` e no documento.
+
+**O pós-teste é o mesmo teste de dois grupos, par a par, com o p ajustado por Holm** — o
+`pairwise.t.test` e o `pairwise.wilcox.test` do R —, e é o do teste que rodou, nunca uma regra
+própria: depois da ANOVA de Welch, o t de Welch; da clássica, o t com o DP combinado de todos
+os grupos; do Kruskal-Wallis, o Mann-Whitney; da ANOVA de medidas repetidas, o t pareado; do
+Friedman, o Wilcoxon pareado. O registro é o `comparacao.POS_TESTE`, e trocar um pós-teste é
+trocar uma linha dele.
+
+**Por que não o Tukey, o Games-Howell e o Dunn**, que eram a primeira proposta. A
+distribuição da amplitude studentizada do `scipy` discorda do `ptukey` do R no sétimo
+algarismo da cauda, e a régua da casa é o R até 10⁻¹²: o Tukey e o Games-Howell pediriam a
+transcrição do `ptukey.c` e do `qtukey.c`. O Games-Howell e o Dunn só têm referência em
+pacotes do R, e o Dunn não estima nada na unidade da variável. O mesmo teste par a par usa a
+aritmética já conferida, toda referência roda no R base, e a tabela do pós-teste tem as
+colunas da tabela de dois grupos: a diferença de médias, a de locação ou a pseudomediana das
+diferenças, com o IC 95%. **O preço é o intervalo**: é o de cada par, sem ajuste, enquanto o
+p é ajustado, e a nota diz que o p ajustado é o que decide.
+
+**O ajuste mora num lugar só, público**: o `hipoteses.ajustar_p`, o `p.adjust` do R com Holm
+e Benjamini-Hochberg, conferido até o último bit. O pós-teste é o primeiro a usá-lo; a
+correlação e a associação podem ser as próximas.
+
+**Sem a rejeição global, nenhuma tabela**, e a nota da tabela principal diz por quê; com
+dois grupos, nada. Não há chave na ficha para desligar o pós-teste nem para pedi-lo sem a
+rejeição: o item entre grupos é uma lista, sem lugar para ela, e pedir os pares sem a
+rejeição é a pesca que o portão impede. **A Tabela 1 não muda**: a caracterização chama o
+`comparar_grupos` sem `pos_teste=True`, e nem calcula os pares. Um projeto sem três grupos
+sai com as mesmas tabelas, byte a byte; o que muda nele é o texto do
+`regras.comparacoes_multiplas` do manifesto, que passa a dizer o Holm dos pós-testes.
+
+**A metodologia ganha uma frase** quando algum pós-teste saiu, com os testes dos pares que
+rodaram e o Holm, e a do nível de significância passa a dizer «fora dos pós-testes, não houve
+correção para comparações múltiplas».
 
 ## `flatcap/config.py`
 
@@ -11224,7 +11267,7 @@ Com seis casas, um p de 2,5e-08 é gravado como `0.0` — o número que o
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-FileCopyrightText: 1995-2024 The R Core Team` · `SPDX-FileCopyrightText: 1998 B. D. Ripley` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1673 linhas.*
+*1918 linhas.*
 
 A aritmética dos testes de hipótese — como o R os calcula, e mais nada.
 
@@ -11313,6 +11356,29 @@ A régua é a que a Fase 7 aprendeu teste a teste, em três degraus:
    contadas aqui, em inteiros, e servem ao p e ao intervalo ao mesmo tempo; a busca é
    o `uniroot` do R transcrito: ver `_raiz`.
 
+### Os pós-testes e o ajuste
+
+Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. O
+pós-teste é **o mesmo teste de dois grupos, par a par, com o p ajustado pelo método de
+Holm** — o `pairwise.t.test` e o `pairwise.wilcox.test` do R: ver `dois_a_dois`. Depois
+da ANOVA clássica, o t de cada par usa o DP combinado de todos os grupos, que é o
+pressuposto dela: ver `t_combinado_dois_a_dois`. Os pares
+são os de sempre, já conferidos — o t de Welch, o Mann-Whitney, o t pareado, o Wilcoxon
+pareado —, e saem com a estimativa e o intervalo deles, na unidade da variável.
+
+**Por que não o Tukey, o Games-Howell e o Dunn**, os nomes de livro-texto. O Tukey e o
+Games-Howell pedem a distribuição da amplitude studentizada, e a do `scipy` discorda do
+`ptukey` do R no sétimo algarismo da cauda — conferido: 2,6 × 10⁻⁷, relativo, com quatro
+grupos e 7,3 graus de liberdade —; bater com o R pediria transcrever o `ptukey.c` e o
+`qtukey.c`. O Dunn usa os postos conjuntos do Kruskal-Wallis e não estima nada na unidade
+da variável: a tabela sairia com a diferença dos postos médios. E nenhum dos três tem
+referência no R base — o Games-Howell e o Dunn são de pacotes (`rstatix`, `PMCMRplus`,
+`dunn.test`, `FSA`). O preço da escolha é o intervalo: o de cada par é o de 95% daquele
+par, sem ajuste, enquanto o p é ajustado — ver `Par`.
+
+O ajuste é o `ajustar_p` — o `p.adjust` do R, com Holm e Benjamini-Hochberg —, público e
+num lugar só, para servir às análises que um dia precisarem dele.
+
 ### O que ele recusa
 
 Com `ValueError`, e só o que o próprio R recusa: menos de dois valores (`not enough 'x'
@@ -11347,26 +11413,26 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `CONFIANCA`
 
-*linha 138*
+*linha 161*
 
 > O nível do intervalo. O mesmo 95% da correlação e do `conf.level` padrão do R.
 
 ### `MINIMO_T`
 
-*linha 141*
+*linha 164*
 
 > O menor número de valores com que o `t.test` do R calcula o t de uma amostra.
 
 ### `MINIMO_STUDENT`
 
-*linha 144*
+*linha 167*
 
 > O menor número de valores, somados os dois grupos, com que o `t.test` do R calcula o
 > t de Student de duas amostras: um em cada grupo, e um grau de liberdade que sobre.
 
 ### `T_DE_STUDENT`
 
-*linha 148*
+*linha 171*
 
 > O nome de cada teste, como ele vai para a coluna `teste` da tabela. É o `method`
 > do `htest`, em português — e, nos testes de postos, o nome pelo qual cada um é
@@ -11374,9 +11440,21 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 > Wilcoxon, é o Mann-Whitney; o do posto sinalizado sobre as diferenças, que o R chama
 > como o de uma amostra, é o Wilcoxon pareado.
 
+### `T_COMBINADO`
+
+*linha 187*
+
+> O pós-teste da ANOVA clássica: o t de cada par com o DP combinado de todos os grupos.
+
+### `HOLM`
+
+*linha 190*
+
+> Os ajustes do `p.adjust` do R que o `ajustar_p` faz, com o nome que vai para a nota.
+
 ### `LIMITE_DO_EXATO`
 
-*linha 165*
+*linha 194*
 
 > O `exact <- (n < 50)` do `wilcox.test` do R: com menos valores do que isto — na uma
 > amostra, os que não são iguais à referência; no Mann-Whitney, em cada grupo —, sem
@@ -11384,7 +11462,7 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `TOLERANCIA_DA_RAIZ`
 
-*linha 170*
+*linha 199*
 
 > A busca do intervalo e da estimativa no caminho aproximado: o `tol.root = 1e-4` do
 > `wilcox.test` e o `maxiter = 1000` do `uniroot`. O intervalo aproximado do R é exato
@@ -11392,7 +11470,7 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `class Resultado`
 
-*linha 178*
+*linha 207*
 
 O que um teste de hipótese devolve — o `htest` do R, com os nomes da casa.
 
@@ -11420,7 +11498,7 @@ não está no `htest`: o R o dá no `anova.mlm`, que não é um.
 
 ### `def t_uma_amostra(x, mu)`
 
-*linha 221*
+*linha 250*
 
 O `t.test(x, mu = mu)` do R: bilateral, t com n − 1 graus de liberdade e o
 intervalo de 95% **da média** — não da diferença para a referência, que é como o
@@ -11439,7 +11517,7 @@ Raises:
 
 ### `def t_de_student(x, y)`
 
-*linha 268*
+*linha 297*
 
 O `t.test(x, y, var.equal = TRUE)` do R: duas amostras independentes, a variância
 dos dois grupos combinada, bilateral, n₁ + n₂ − 2 graus de liberdade, e o intervalo
@@ -11461,7 +11539,7 @@ Raises:
 
 ### `def t_de_welch(x, y)`
 
-*linha 321*
+*linha 350*
 
 O `t.test(x, y)` do R — o padrão dele, `var.equal = FALSE`: cada grupo com a sua
 variância, bilateral, os graus de liberdade de Welch-Satterthwaite, fracionários, e
@@ -11481,7 +11559,7 @@ Raises:
 
 ### `def t_pareado(x, y)`
 
-*linha 368*
+*linha 397*
 
 O `t.test(x, y, paired = TRUE)` do R: as mesmas pessoas medidas duas vezes — antes
 e depois, ou por dois métodos —, e o t de uma amostra sobre as diferenças, contra
@@ -11512,7 +11590,7 @@ Raises:
 
 ### `def _pares(x, y, teste)`
 
-*linha 416*
+*linha 445*
 
 Os dois vetores de um pareado, conferidos: do mesmo tamanho — o i-ésimo de um é o
 par do i-ésimo do outro, o `'x' and 'y' must have the same length` do R —, e sem
@@ -11520,7 +11598,7 @@ valor ausente ou infinito. `teste` é o nome que vai para a frase.
 
 ### `def sem_variacao_nas_diferencas(x, y)`
 
-*linha 431*
+*linha 460*
 
 As diferenças de um pareado não variam: cada caso muda o mesmo tanto da primeira
 medida para a segunda — ou não muda nada, ou muda só no último bit.
@@ -11556,7 +11634,7 @@ frase dela.
 
 ### `def anova_de_um_fator(grupos)`
 
-*linha 476*
+*linha 505*
 
 O `oneway.test(y ~ g, var.equal = TRUE)` do R — a ANOVA de um fator, a clássica: a
 variância dentro dos grupos combinada, e o F com k − 1 e N − k graus de liberdade.
@@ -11580,7 +11658,7 @@ Raises:
 
 ### `def anova_de_welch(grupos)`
 
-*linha 527*
+*linha 556*
 
 O `oneway.test(y ~ g)` do R — o padrão dele, `var.equal = FALSE`: cada grupo pesado
 pelo inverso da variância da sua média, e os graus de liberdade do denominador pela
@@ -11603,7 +11681,7 @@ Raises:
 
 ### `def anova_de_medidas_repetidas(medidas)`
 
-*linha 578*
+*linha 607*
 
 A ANOVA de um fator de medidas repetidas — as mesmas pessoas medidas k vezes —,
 **sempre com a correção de Greenhouse-Geisser**: o `anova(lm(Y ~ 1), X = ~1,
@@ -11639,7 +11717,7 @@ Raises:
 
 ### `def sem_variacao_entre_medidas(medidas)`
 
-*linha 655*
+*linha 684*
 
 As medidas não variam dentro dos casos: cada caso muda o mesmo tanto de uma medida
 para outra, ou não muda nada.
@@ -11654,7 +11732,7 @@ Recebe as colunas, ou a matriz n × k já montada.
 
 ### `def _matriz_das_medidas(medidas, conferir, teste)`
 
-*linha 680*
+*linha 709*
 
 As medidas como matriz n × k — os casos nas linhas, as medidas nas colunas —, com
 as barreiras: duas medidas ou mais, todas do mesmo tamanho, e dois casos ou mais —
@@ -11663,7 +11741,7 @@ para a frase.
 
 ### `def sem_variacao_nos_grupos(grupos, variancias_iguais)`
 
-*linha 714*
+*linha 743*
 
 Os valores não variam dentro dos grupos, para a ANOVA.
 
@@ -11679,7 +11757,7 @@ infinito; o R devolve `NaN`.
 
 ### `def _grupos_da_anova(grupos)`
 
-*linha 746*
+*linha 775*
 
 Os grupos como vetores, com as duas barreiras do `oneway.test`: dois grupos ou mais
 (`not enough groups`), e dois valores ou mais em cada um (`not enough
@@ -11689,7 +11767,7 @@ observations`).
 
 ### `def wilcoxon_uma_amostra(x, mu)`
 
-*linha 767*
+*linha 796*
 
 O `wilcox.test(x, mu = mu, conf.int = TRUE)` do R: o teste do posto sinalizado de
 Wilcoxon, bilateral, com a pseudomediana de Hodges-Lehmann e o intervalo de 95% dela.
@@ -11722,7 +11800,7 @@ Raises:
 
 ### `def wilcoxon_pareado(x, y)`
 
-*linha 806*
+*linha 835*
 
 O `wilcox.test(x, y, paired = TRUE, conf.int = TRUE)` do R: o teste do posto
 sinalizado sobre as diferenças `x − y`, contra zero — bilateral, com a pseudomediana
@@ -11760,23 +11838,23 @@ Raises:
 
 ### `class _Sinalizado`
 
-*linha 848*
+*linha 877*
 
 O que muda entre os dois Wilcoxon do posto sinalizado — o de uma amostra e o
 pareado —: os nomes, e mais nada. A conta é uma só.
 
-*linha 856*
+*linha 885*
 
 > O que se conta no limite do exato, e o que sai antes dos postos — as duas palavras
 > da frase do caminho do p: «50 diferenças ou mais», «diferenças nulas».
 
-*linha 860*
+*linha 889*
 
 > A frase de quando não sobra nada para ordenar.
 
 ### `def _posto_sinalizado(valores, referencia, forma)`
 
-*linha 880*
+*linha 909*
 
 O miolo dos dois Wilcoxon do posto sinalizado — o do `wilcox.test` do R depois de
 ele ter o vetor e a referência: os valores da uma amostra e a referência dela, ou as
@@ -11784,19 +11862,19 @@ diferenças do pareado e o zero. Tira os iguais à referência, soma os postos d
 ficam acima dela, escolhe o caminho do p e acha a estimativa e o intervalo. `forma`
 dá os nomes que vão para o `Resultado` e para a frase do caminho do p.
 
-*linha 901*
+*linha 930*
 
 > O `x <- x + mu` do R: o intervalo é sobre os valores, e não sobre as diferenças —
 > refeitos pela mesma conta dele, e não lidos de novo do vetor original.
 
-*linha 930*
+*linha 959*
 
 > Sem o `min(1.0, …)` dos outros testes: o teto de 1 já veio do `_p_exato`, como no
 > R, e a aproximação normal dobra uma cauda que não passa de ½.
 
 ### `def mann_whitney(x, y)`
 
-*linha 947*
+*linha 976*
 
 O `wilcox.test(x, y, conf.int = TRUE)` do R — que ele chama de teste da soma de
 postos de Wilcoxon, e que é o de Mann-Whitney —: bilateral, com a diferença de
@@ -11828,13 +11906,13 @@ Raises:
 
     ValueError: grupo vazio, ou valor ausente ou infinito.
 
-*linha 1022*
+*linha 1051*
 
 > O teto de 1, como no Wilcoxon, já veio do `_p_exato`.
 
 ### `def kruskal_wallis(grupos)`
 
-*linha 1038*
+*linha 1067*
 
 O `kruskal.test` do R: os postos de todos os valores juntos, e
 
@@ -11852,7 +11930,7 @@ Raises:
 
 ### `def friedman(medidas)`
 
-*linha 1084*
+*linha 1113*
 
 O `friedman.test` do R — as mesmas pessoas medidas k vezes, sem a normal: em cada
 caso, os postos das k medidas; Rⱼ a soma dos postos da medida j, e
@@ -11884,7 +11962,7 @@ Raises:
 
 ### `def medidas_iguais_em_cada_caso(medidas)`
 
-*linha 1138*
+*linha 1167*
 
 Cada caso tem o mesmo valor em todas as medidas — e não há o que ordenar dentro de
 caso nenhum.
@@ -11898,16 +11976,139 @@ e o R devolve `NaN`.
 
 Recebe as colunas, ou a matriz n × k já montada.
 
+### O ajuste para comparações múltiplas
+
+### `def ajustar_p(ps, metodo)`
+
+*linha 1188*
+
+O `p.adjust(p, method)` do R, com `HOLM` ou `BH`: os p de uma família de testes,
+ajustados, na ordem em que entraram.
+
+    Holm: p(i) · (m − i + 1), na ordem crescente, com o máximo acumulado
+    BH:   p(i) · m / i, na ordem decrescente, com o mínimo acumulado
+
+e o teto de 1. **Transcrita, e não importada**, para bater até o último bit: a
+mesma ordem de operações do R — no Holm, o inteiro `m − i + 1` vezes o p; no BH,
+`m / i` antes de multiplicar pelo p —, e a ordenação estável, como o `order` dele.
+Nos empates a ordem não muda o resultado: o máximo (ou o mínimo) acumulado dá o
+mesmo valor aos p iguais. Com um p só, ele volta como veio, como no R.
+
+O `statsmodels` tem o `multipletests`, que dá os mesmos números, e não é dependência
+do FlatCap; as duas fórmulas são três linhas.
+
+**O Holm é o padrão** porque controla o erro da família — a chance de pelo menos um
+falso positivo — como o Bonferroni, e rejeita tudo o que ele rejeita, às vezes mais:
+é uniformemente melhor, e por isso o Bonferroni não está aqui. O BH controla outra
+coisa, a proporção esperada de falsos positivos entre os rejeitados; mora aqui para
+as análises que um dia tiverem muitas linhas, e nenhuma o usa nesta versão.
+
+Pública, e num lugar só, porque o ajuste não é da comparação: o pós-teste é o
+primeiro a usá-lo, e a correlação e a associação podem ser as próximas.
+
+Derivada do `p.adjust`, em `src/library/stats/R/p.adjust.R`, do R — (C) 1995-2020
+The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
+
+Raises:
+
+    ValueError: nenhum p, p fora de [0, 1] ou ausente — o R ignora o `NA`; aqui
+        quem chama tira antes o par sem teste —, ou método que não é `HOLM` nem
+        `BH`.
+
+### Os pós-testes: os pares, um por um
+
+### `class Par`
+
+*linha 1253*
+
+Um par de um pós-teste: os dois grupos — ou as duas medidas —, pelos índices na
+ordem em que entraram, o `Resultado` do teste dos dois, e o p ajustado na família
+dos pares.
+
+A estimativa e o intervalo do `resultado` são os do teste do par, **sem ajuste**:
+o intervalo é o de 95% daquele par, e o p ajustado pode passar de 0,05 com ele sem o
+zero. É o `pairwise.*` do R, que só ajusta o p.
+
+Um par em que o teste não roda — duas medidas que mudam o mesmo tanto em todo caso,
+no t pareado; duas medidas idênticas, no Wilcoxon pareado — sai com `resultado` e
+`p_ajustado` `None` e a frase em `motivo`, e fica fora da família do ajuste: o
+`n = sum(!is.na(p))` do `p.adjust`.
+
+### `def dois_a_dois(teste, grupos, ajuste)`
+
+*linha 1276*
+
+O pós-teste pelo mesmo teste, par a par, com o p ajustado — os `pairwise.t.test` e
+`pairwise.wilcox.test` do R:
+
+    dois_a_dois(t_de_welch, grupos)        pairwise.t.test(pool.sd = FALSE)
+    dois_a_dois(mann_whitney, grupos)      pairwise.wilcox.test
+    dois_a_dois(t_pareado, medidas)        pairwise.t.test(paired = TRUE)
+    dois_a_dois(wilcoxon_pareado, medidas) pairwise.wilcox.test(paired = TRUE)
+
+Os pares na ordem (1, 2), (1, 3), …, (2, 3), …, e o sinal é o do primeiro menos o
+segundo — o R imprime o triângulo de baixo, o segundo contra o primeiro, e o p é o
+mesmo. Os testes de postos seguem a mesma escolha exato × normal de quando rodam
+sozinhos: o `pairwise.wilcox.test` chama o `wilcox.test` com o `exact` padrão.
+
+**Uma função, e não uma por pós-teste**: o que muda de um para outro é o teste do
+par, que já está aqui, conferido; a família e o ajuste são os mesmos. Só o t com o
+DP combinado tem função própria — ver `t_combinado_dois_a_dois` —, porque o par
+dele usa a variância de todos os grupos.
+
+Derivada do `pairwise.table`, em `src/library/stats/R/pairwise.R`, do R — (C)
+1995-2020 The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
+
+Raises:
+
+    ValueError: menos de dois grupos, ou o ajuste que o `ajustar_p` não conhece. A
+        barreira do teste de um par não sobe: vira o `motivo` dele.
+
+### `def t_combinado_dois_a_dois(grupos, ajuste)`
+
+*linha 1318*
+
+O pós-teste da ANOVA clássica: o `pairwise.t.test` do R com o padrão dele,
+`pool.sd = TRUE` — o t de cada par com o desvio padrão combinado de **todos** os
+grupos, e os N − k graus de liberdade da ANOVA:
+
+    s² = Σ (nᵢ − 1) sᵢ² / (N − k)
+    t  = (x̄ᵢ − x̄ⱼ) / [s √(1/nᵢ + 1/nⱼ)]
+    IC = x̄ᵢ − x̄ⱼ ± t(0,975; N − k) · s √(1/nᵢ + 1/nⱼ)
+
+É o mesmo pressuposto da ANOVA que veio antes — as variâncias iguais —, e por isso
+o par dela, e não o t de Student de dois grupos, que combinaria só as duas. O
+`pairwise.t.test` não dá o intervalo; ele é o do `confint` do `lm(y ~ g)` com o
+segundo grupo como referência, e é assim que os testes o conferem.
+
+Raises:
+
+    ValueError: as barreiras da ANOVA — menos de dois grupos, menos de dois valores
+        em algum, valores que não variam dentro dos grupos, valor ausente ou
+        infinito —, ou o ajuste que o `ajustar_p` não conhece.
+
+### `def _indices_dos_pares(k)`
+
+*linha 1375*
+
+(0, 1), (0, 2), …, (1, 2), …: cada par uma vez, o primeiro antes do segundo.
+
+### `def _ajustados(pares, ajuste)`
+
+*linha 1382*
+
+Os pares, com o p ajustado na família dos que têm teste.
+
 ### `_APROXIMADO`
 
-*linha 1156*
+*linha 1394*
 
 > A frase do cálculo do p dos testes de postos: o caminho, como a frase da tabela o diz
 > — `p exato`, `p aproximado pela normal, …`.
 
 ### `def _ic_exato(ordenadas, contagens, total, arredondar)`
 
-*linha 1164*
+*linha 1402*
 
 O intervalo exato do `wilcox.test`: entre dois valores de `ordenadas` — as médias de
 Walsh na uma amostra, as diferenças entre os grupos no Mann-Whitney —, nas posições
@@ -11922,7 +12123,7 @@ Mann-Whitney, com o α inteiro.
 
 ### `def _ic_assintotico_da_pseudomediana(x)`
 
-*linha 1191*
+*linha 1429*
 
 O intervalo e a estimativa da uma amostra no caminho aproximado, como o
 `wilcox.test` os acha — o algoritmo que o próprio R diz não estar publicado, e por
@@ -11942,16 +12143,16 @@ não se imprime com o nome de outra coisa.
 
 #### `def padronizada(d, correcao)`
 
-*linha 1214*
+*linha 1452*
 
-*linha 1224*
+*linha 1462*
 
 > Só quando não sobra valor nenhum — o desvio é pelo menos √(n(n + 1)²/16),
 > com todos empatados. O núcleo é zero também, e o R devolve o NaN de 0/0.
 
 ### `def _ic_assintotico_da_diferenca(x, y)`
 
-*linha 1271*
+*linha 1509*
 
 O intervalo e a estimativa do Mann-Whitney no caminho aproximado, como o
 `wilcox.test` os acha: a estatística padronizada dos postos de `x − d` contra `y`,
@@ -11965,20 +12166,20 @@ com erro.
 
 #### `def padronizada(d, correcao)`
 
-*linha 1290*
+*linha 1528*
 
-*linha 1299*
+*linha 1537*
 
 > Só quando todos os valores empatam: cada posto é (N + 1)/2, o núcleo é zero
 > também, e o R devolve o NaN de 0/0.
 
 #### `def limite(quantil)`
 
-*linha 1310*
+*linha 1548*
 
 ### `def _raiz(funcao, a, b, fa, fb, tolerancia, iteracoes)`
 
-*linha 1335*
+*linha 1573*
 
 O `uniroot(f, lower = a, upper = b, f.lower = fa, f.upper = fb, tol = 1e-4)$root` do
 R: o método de Brent — bisseção, com interpolação linear ou quadrática inversa
@@ -12004,7 +12205,7 @@ computations* (1977). Origem: ver o `NOTICE.md`.
 
 ### `def _contagens_do_posto_sinalizado(n)`
 
-*linha 1417*
+*linha 1655*
 
 De quantas das 2ⁿ atribuições de sinal sai cada soma V = 0, 1, …, n(n + 1)/2 — a
 distribuição exata do posto sinalizado, em inteiros: quantos subconjuntos de
@@ -12013,7 +12214,7 @@ distribuição exata do posto sinalizado, em inteiros: quantos subconjuntos de
 
 ### `def _contagens_da_soma_dos_postos(m, n)`
 
-*linha 1433*
+*linha 1671*
 
 De quantas das C(m + n, m) maneiras de escolher os postos do primeiro grupo sai cada
 W = 0, 1, …, m·n — a distribuição exata da estatística de Mann-Whitney, em
@@ -12028,7 +12229,7 @@ quem chama passa o menor primeiro.
 
 ### `def _p_exato(contagens, total, estatistica, centro)`
 
-*linha 1457*
+*linha 1695*
 
 O p bilateral exato do `wilcox.test`: a cauda do lado em que a estatística está —
 P(S ≥ s) acima do centro da distribuição, P(S ≤ s) até ele —, dobrada, e nunca
@@ -12036,14 +12237,14 @@ acima de 1. Sem empates a estatística é inteira.
 
 ### `def _probabilidade(contagens, total, de, ate)`
 
-*linha 1473*
+*linha 1711*
 
 P(de ≤ S ≤ ate), em frações exatas, e um `float` só no fim: as contagens são
 inteiras, e a soma delas sobre o total não erra casa nenhuma.
 
 ### `def _quantil(contagens, total, probabilidade)`
 
-*linha 1488*
+*linha 1726*
 
 O menor q com P(S ≤ q) ≥ `probabilidade` — o `qsignrank` e o `qwilcox` do R, com a
 folga de dez épsilons que os dois dão à probabilidade, no ramo de até ½, que é o
@@ -12056,33 +12257,33 @@ Origem: ver o `NOTICE.md`.
 
 ### `def _postos(valores)`
 
-*linha 1508*
+*linha 1746*
 
 Os postos, com o posto médio nos empates — o `rank` do R, pelo `rankdata` do
 `scipy`, que dá os mesmos números.
 
 ### `def _soma_dos_empates(postos)`
 
-*linha 1518*
+*linha 1756*
 
 Σ (t³ − t) sobre os grupos de postos iguais — o `sum(NTIES^3 - NTIES)` do R, com o
 `table(r)` dele: t é quantos valores empatam em cada posto. Zero sem empate.
 
 ### `def _sinal(valor)`
 
-*linha 1529*
+*linha 1767*
 
 O `sign` do R: −1, 0 ou 1.
 
 ### `def _em_frase(itens)`
 
-*linha 1534*
+*linha 1772*
 
 `A`, `A e B`, `A, B e C`.
 
 ### `def sem_variacao(x)`
 
-*linha 1542*
+*linha 1780*
 
 Os valores não variam — o `data are essentially constant` do `t.test`.
 
@@ -12095,7 +12296,7 @@ em vez de um `ValueError`.
 
 ### `def sem_variacao_em_duas(x, y, variancias_iguais)`
 
-*linha 1562*
+*linha 1800*
 
 Os valores dos dois grupos não variam — o `data are essentially constant` do
 `t.test` de duas amostras.
@@ -12112,7 +12313,7 @@ vem antes, com a frase dela.
 
 ### `def _sem_o_aviso_de_precisao()`
 
-*linha 1601*
+*linha 1839*
 
 Cala o «Precision loss occurred in moment calculation» do `scipy` — e só ele.
 
@@ -12125,7 +12326,7 @@ da saída do comando, que é o recado que o usuário aprende a ignorar; é a man
 
 ### `def _vetor(x)`
 
-*linha 1619*
+*linha 1857*
 
 O vetor como `float64`, com as duas condições que nenhum teste daqui aceita.
 
@@ -12136,7 +12337,7 @@ por variável —, e um `nan` que chegasse viraria um t `nan` sem aviso nenhum.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*4569 linhas.*
+*4890 linhas.*
 
 A comparação — uma variável contra um valor de referência, entre os grupos de outra,
 ou entre medidas feitas nos mesmos casos, duas (o pareado) ou mais (as repetidas) —, com
@@ -12265,7 +12466,7 @@ grupos diferem.
 **Entre três grupos ou mais, pela mesma razão, a ANOVA de Welch** — o padrão do
 `oneway.test` do R —, e a clássica, de Fisher, quando está escrita no item:
 `[imc, escolaridade, anova]`, com o mesmo aviso das variâncias do t de Student. A
-ANOVA diz se as médias diferem, e não quais: o pós-teste ainda não está no FlatCap.
+ANOVA diz se as médias diferem, e não quais: quais, o pós-teste diz — ver abaixo.
 
 **No pareado, o t pareado e o Wilcoxon pareado** — o `t.test` e o `wilcox.test` do R
 com `paired = TRUE`, que são os de uma amostra sobre as diferenças, contra zero. A
@@ -12376,12 +12577,49 @@ zero — já é o tamanho do efeito, na unidade que o cliente entende.
 
 **Não roda o Levene**, pela razão do Welch, acima.
 
-**Não corrige para comparações múltiplas.** Cada comparação é um teste, e isso está
-escrito nas notas e no terminal.
+**Não corrige para comparações múltiplas entre os itens.** Cada comparação é um teste,
+e isso está escrito nas notas e no terminal. A exceção são os pares de um pós-teste,
+abaixo.
+
+**Não tem chave na ficha para o pós-teste.** O item entre grupos é uma lista, e não tem
+onde morar uma chave — o `metodo:` só existe porque o das medidas é um dicionário. E
+pedir os pares sem a rejeição global é a pesca que o portão existe para impedir. Fica
+para quando alguém pedir.
+
+### O pós-teste
+
+Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. Quando
+ele rejeita (p < 0,05), os pares saem numa tabela própria, uma por item, logo depois da
+tabela do delineamento — e por isso logo depois dela no documento:
+
+    pos_teste_nota_por_escolaridade.csv
+    par                       n         diferença (IC 95%)      p ajustado
+    Fundamental × Médio       20 e 20   -1,00 (-1,82 a -0,18)        0,036
+    Fundamental × Superior    20 e 20   -2,00 (-3,23 a -0,77)        0,008
+    Médio × Superior          20 e 20   -1,00 (-2,32 a 0,32)         0,133
+
+**O pós-teste é o do teste que rodou**, e não o de uma regra própria — o da regra dos
+pressupostos ou o escrito no item, pelo `POS_TESTE`: o mesmo teste de dois grupos, par a
+par, com o p ajustado pelo método de Holm — o `pairwise.t.test` e o
+`pairwise.wilcox.test` do R —, e, depois da ANOVA clássica, o t com o DP combinado de
+todos os grupos, que é o pressuposto dela. Por que esses, e não o Tukey, o Games-Howell e
+o Dunn: ver o topo do `hipoteses.py`. O par é `A × B`, na ordem do dicionário (nas
+medidas, na da ficha), e a diferença é a do primeiro menos o segundo, como entre dois
+grupos — o R imprime a do segundo menos o primeiro.
+
+**O intervalo é o de cada par, sem ajuste**, e o p é ajustado: um par pode ter o
+intervalo sem o zero e o p ajustado acima de 0,05, e a nota diz que o p é o que decide.
+O ajuste de Holm é sobre os pares do item — a família é o item —, e um par sem teste
+(duas medidas que mudam o mesmo tanto em todo caso) sai com o motivo, fora da família.
+
+**Sem a rejeição global, nenhuma tabela**, e a nota da tabela principal diz por quê. Com
+dois grupos, nada: o teste já é o par. **A caracterização não tem pós-teste**: a Tabela 1
+tem um p por variável, e o `comparar_grupos` só calcula os pares quando o `comparar`
+daqui os pede.
 
 ### `UMA_AMOSTRA`
 
-*linha 339*
+*linha 382*
 
 > Os delineamentos, na ordem em que as tabelas saem. Cada um tem a sua tabela, porque
 > as colunas mudam de um para outro: a uma amostra tem a referência; os grupos, uma
@@ -12391,7 +12629,7 @@ escrito nas notas e no terminal.
 
 ### `CHAVE_PAREADO`
 
-*linha 351*
+*linha 394*
 
 > As chaves do item das medidas nos mesmos casos — a marca, e o método, que ali não
 > tem um terceiro lugar na lista para morar:
@@ -12403,7 +12641,7 @@ escrito nas notas e no terminal.
 
 ### `MEDIDAS_DO_PAREADO`
 
-*linha 363*
+*linha 406*
 
 > Quantas medidas o item tem diz o delineamento: duas são o pareado — o t pareado ou o
 > Wilcoxon pareado —, e três ou mais, as medidas repetidas — a ANOVA ou o Friedman, que
@@ -12411,14 +12649,14 @@ escrito nas notas e no terminal.
 
 ### `GRUPOS`
 
-*linha 369*
+*linha 412*
 
 > A forma do item entre grupos, antes de o banco dizer quantos são. A `Pergunta` sai
 > da ficha com ela, e a `VariavelComparada` sai do banco com o delineamento de fato.
 
 ### `REGRA`
 
-*linha 387*
+*linha 430*
 
 > A regra: para cada delineamento, o teste quando a normal se sustenta e o teste
 > quando não — o de postos. Entre grupos o paramétrico é o de Welch — o padrão do
@@ -12426,7 +12664,7 @@ escrito nas notas e no terminal.
 
 ### `_CALCULO`
 
-*linha 398*
+*linha 441*
 
 > O que já tem aritmética. Um teste da `REGRA` que não está aqui é escolhido pela
 > regra e sai sem teste, com o motivo. O t de Student e a ANOVA clássica estão aqui
@@ -12434,14 +12672,14 @@ escrito nas notas e no terminal.
 
 ### `TESTES_DE_POSTOS`
 
-*linha 416*
+*linha 459*
 
 > Os testes de postos: os que dispensam a normal, e cujas linhas resumem a variável
 > pela mediana e pelos quartis, e não pela média e pelo desvio.
 
 ### `METODOS`
 
-*linha 422*
+*linha 465*
 
 > Como cada método se escreve no item — o terceiro nome —, e o teste que ele quer
 > dizer em cada delineamento. Sem acento, minúsculo e sem hífen, que é como `_chave`
@@ -12457,16 +12695,34 @@ escrito nas notas e no terminal.
 > item entre grupos, o `t pareado` escrito por engano recusa, em vez de virar o t de
 > Welch sem aviso. Não entram na lista do que se escreve: ver `_POR_EXTENSO`.
 
+### `POS_TESTE`
+
+*linha 491*
+
+> O pós-teste de cada teste global — o que roda par a par quando ele rejeita —, e a
+> aritmética dele. É o teste que rodou que decide, o da regra ou o escrito no item, e
+> nunca uma regra própria: `[renda, escolaridade, kruskal]` leva ao Mann-Whitney par a
+> par mesmo que a regra escolhesse a ANOVA. O par é o mesmo teste de dois grupos, com o
+> p ajustado por Holm — o `pairwise.*` do R —; depois da ANOVA clássica, o t com o DP
+> combinado de todos os grupos, que é o pressuposto dela. Trocar um pós-teste é trocar
+> uma linha.
+
+### `AJUSTE_DO_POS_TESTE`
+
+*linha 505*
+
+> O ajuste dos pós-testes, e a espécie das tabelas deles no manifesto.
+
 ### `_POR_EXTENSO`
 
-*linha 448*
+*linha 509*
 
 > Os nomes por extenso, que valem na leitura e não se ensinam, e o nome curto que as
 > mensagens ensinam no lugar de cada um.
 
 ### `PREVISTOS`
 
-*linha 452*
+*linha 513*
 
 > Os nomes que a regra ainda não conhece em delineamento nenhum desta versão. Escritos
 > na ficha, recusam com a frase certa, em vez de "não é um método". Vazio nesta versão:
@@ -12474,7 +12730,7 @@ escrito nas notas e no terminal.
 
 ### `_EQUIVALENTES`
 
-*linha 457*
+*linha 518*
 
 > O método de um número de grupos escrito para outro — ou de um número de medidas: o
 > que se escreve no lugar dele, e por quê. Entre grupos, o banco é que diz quantos
@@ -12482,12 +12738,12 @@ escrito nas notas e no terminal.
 
 ### `_SINONIMOS`
 
-*linha 499*
+*linha 560*
 
 > Outras grafias do mesmo método. `welsh` é a troca mais comum de letra no nome do
 > Welch, e ninguém a escreve querendo outra coisa.
 
-*No módulo, linha 520:*
+*No módulo, linha 581:*
 
 > O `signed rank` fica de fora de propósito: o `wilcoxon` entre dois grupos é o
 > Mann-Whitney, e um sinônimo dele levaria quem escreveu o posto sinalizado — o teste
@@ -12496,7 +12752,7 @@ escrito nas notas e no terminal.
 
 ### `_VARIANCIAS_IGUAIS`
 
-*linha 525*
+*linha 586*
 
 > Os testes que supõem a mesma variância nos grupos. Quando um deles roda, o aviso diz
 > quanto o maior desvio padrão passa do menor — acima de duas vezes, a regra de bolso
@@ -12504,7 +12760,7 @@ escrito nas notas e no terminal.
 
 ### `CASAS_IC`
 
-*linha 533*
+*linha 594*
 
 > O intervalo sai com casas fixas: ele não existe na descritiva, e uma célula com
 > `25,8 a 27,02` — um limite com uma casa, outro com duas — não se lê de relance. A
@@ -12514,7 +12770,7 @@ escrito nas notas e no terminal.
 
 ### `COLUNA_DA_MEDIA`
 
-*linha 540*
+*linha 601*
 
 > O cabeçalho da coluna do resumo, conforme o que ela tem: a média e o desvio nas
 > linhas do t e da ANOVA, a mediana e os quartis nas dos testes de postos — e as duas
@@ -12523,14 +12779,14 @@ escrito nas notas e no terminal.
 
 ### `COLUNA_DO_IC_DA_MEDIA`
 
-*linha 548*
+*linha 609*
 
 > O cabeçalho do intervalo da uma amostra, pela mesma regra: o da média no t, o da
 > pseudomediana no Wilcoxon, e só o nível quando a tabela tem os dois.
 
 ### `COLUNA_DA_DIFERENCA`
 
-*linha 554*
+*linha 615*
 
 > O cabeçalho da diferença entre dois grupos, pela mesma regra: o de sempre no t, a de
 > locação no Mann-Whitney — que não é a diferença das medianas, e que a célula ao lado
@@ -12538,7 +12794,7 @@ escrito nas notas e no terminal.
 
 ### `COLUNA_DA_PSEUDOMEDIANA_DAS_DIFERENCAS`
 
-*linha 561*
+*linha 622*
 
 > E a do pareado: a diferença média no t pareado, com o cabeçalho de sempre; a
 > pseudomediana das diferenças no Wilcoxon pareado, que não é a diferença das medianas
@@ -12546,28 +12802,28 @@ escrito nas notas e no terminal.
 
 ### `CASAS_REFERENCIA`
 
-*linha 567*
+*linha 628*
 
 > A referência sai como foi escrita, sem arredondar para duas casas: um `0,125` da
 > ficha impresso `0,12` seria uma hipótese que ninguém testou.
 
 ### `_PARECE_NUMERO`
 
-*linha 573*
+*linha 634*
 
 > Um texto que quer ser número e não é um que se leia sem ambiguidade: `"2.500,00"`.
 > Só algarismos, pontos, vírgulas e espaços — `pas_0` tem algarismo e é um nome.
 
 ### `EXEMPLO_DA_FICHA`
 
-*linha 577*
+*linha 638*
 
 > O exemplo que as mensagens escrevem. Um lugar só, para a recusa e o `--help` nunca
 > ensinarem duas formas diferentes de escrever a mesma lista.
 
 ### `class ComparacaoError(RuntimeError)`
 
-*linha 587*
+*linha 648*
 
 Falha ao gerar a comparação, já traduzida para o usuário.
 
@@ -12577,19 +12833,19 @@ verdade e deve subir com o traceback inteiro.
 
 ### `class DicionarioAusenteError(ComparacaoError)`
 
-*linha 597*
+*linha 658*
 
 O projeto não tem `dicionario.csv`. Não há o que obedecer.
 
 ### `class DicionarioDesatualizadoError(ComparacaoError)`
 
-*linha 603*
+*linha 664*
 
 O banco tem colunas que o dicionário desconhece.
 
 ### `class VariavelIncompativelError(ComparacaoError)`
 
-*linha 609*
+*linha 670*
 
 O dicionário promete `numerica` e a coluna chegou como texto, ou declara uma
 variável que o banco não tem.
@@ -12599,13 +12855,13 @@ como na correlação.
 
 ### `class SemItensError(ComparacaoError)`
 
-*linha 619*
+*linha 680*
 
 A ficha não diz o que comparar.
 
 ### `class ItemInvalidoError(ComparacaoError)`
 
-*linha 625*
+*linha 686*
 
 A lista `comparacao:` da ficha tem item que não serve.
 
@@ -12619,7 +12875,7 @@ uma variável de grupo com mais grupos do que esta versão compara. A mensagem l
 
 ### `class Pedido`
 
-*linha 641*
+*linha 702*
 
 Um item como a ficha o escreve: a variável e, conforme a forma, a referência ou a
 variável de grupo — e, quando houver, o método.
@@ -12633,7 +12889,7 @@ variáveis, na ordem da ficha, e `variavel` é a primeira delas.
 
 #### `def escrito(self)`
 
-*linha 661*
+*linha 722*
 
 O item de volta na forma da ficha, para as mensagens. O de medidas nos mesmos
 casos com método sai na forma de uma linha só, `{repetidas: [...], metodo:
@@ -12641,14 +12897,14 @@ anova}`, que o YAML lê igual à de duas linhas.
 
 #### `def chave(self)`
 
-*linha 677*
+*linha 738*
 
 O que faz dois itens serem a mesma comparação: o método não entra — o mesmo
 item com outro método é a mesma pergunta feita duas vezes.
 
 ### `class Pergunta`
 
-*linha 690*
+*linha 751*
 
 Um item da ficha, já conferido contra o dicionário. É a pergunta da reunião — "a
 média desta variável difere desta referência?", "difere entre estes grupos?" —
@@ -12661,11 +12917,11 @@ nome escrito na ficha, como no `Pedido`. No pareado e nas medidas repetidas,
 
 #### `def linhas(self)`
 
-*linha 710*
+*linha 771*
 
 ### `class Normal`
 
-*linha 717*
+*linha 778*
 
 O Shapiro-Wilk do vetor do delineamento.
 
@@ -12675,22 +12931,22 @@ houve um.
 
 #### `def testada(self)`
 
-*linha 732*
+*linha 793*
 
 #### `def rejeita(self)`
 
-*linha 736*
+*linha 797*
 
 ### `class Grupo`
 
-*linha 741*
+*linha 802*
 
 Um grupo de uma comparação entre grupos: o rótulo, quantos casos, a média e o
 desvio, e o Shapiro-Wilk dos valores dele.
 
 ### `class Escolha`
 
-*linha 754*
+*linha 815*
 
 Qual teste rodou, e de onde ele veio.
 
@@ -12701,11 +12957,11 @@ a regra escolheu um que ainda não tem aritmética, e a ficha não mandou outro.
 
 #### `def contra_a_regra(self)`
 
-*linha 770*
+*linha 831*
 
 ### `class VariavelComparada`
 
-*linha 775*
+*linha 836*
 
 Uma pergunta respondida. Na uma amostra é uma linha da tabela; entre grupos, um
 bloco — a linha da comparação e uma linha por grupo.
@@ -12721,44 +12977,50 @@ pareado, `resumo` e `normal` são os **das diferenças** — o vetor que o teste
 resumo de cada medida está em cada `Grupo`, como nas medidas repetidas, e
 `distintos` conta os valores distintos das diferenças.
 
-*linha 809*
+*linha 870*
 
 > As casas decimais da variável, as do `resumo_<variável>.csv` da descritiva: as
 > duas de sempre, ou mais numa variável de escala pequena. Ver `_casas_da_coluna`.
 
+*linha 873*
+
+> O pós-teste: os pares, na ordem dos grupos — ou das medidas —, e o teste de cada
+> par. Vazios quando o teste global não rejeitou, com dois grupos, e na
+> caracterização, que não o pede. Ver `POS_TESTE`.
+
 #### `def faltantes(self)`
 
-*linha 814*
+*linha 880*
 
 #### `def testada(self)`
 
-*linha 818*
+*linha 884*
 
 #### `def entre_grupos(self)`
 
-*linha 822*
+*linha 888*
 
 #### `def pareado(self)`
 
-*linha 826*
+*linha 892*
 
 #### `def repetidas(self)`
 
-*linha 830*
+*linha 896*
 
 #### `def metodo(self)`
 
-*linha 834*
+*linha 900*
 
 #### `def colunas(self)`
 
-*linha 838*
+*linha 904*
 
 As colunas do banco que esta comparação usou.
 
 #### `def cabeca(self)`
 
-*linha 847*
+*linha 913*
 
 Como a comparação se chama nas frases: `IMC (kg/m²) por Sexo`; no pareado e nas
 medidas repetidas, os rótulos delas — `PAS basal e PAS 30 dias`,
@@ -12766,21 +13028,44 @@ medidas repetidas, os rótulos delas — `PAS basal e PAS 30 dias`,
 
 #### `def n_na_frase(self)`
 
-*linha 860*
+*linha 926*
 
 `n = 57`, e entre grupos `n = 57 (29 em Feminino e 28 em Masculino)`. No pareado e
 nas medidas repetidas o n é um só — os casos com todas as medidas.
 
 #### `def celula_do_teste(self)`
 
-*linha 875*
+*linha 941*
 
 O que vai para a coluna `teste`: o nome do teste, ou o motivo no lugar dele —
 como a coluna `método` da correlação e a `teste` da associação.
 
+#### `def _pos_teste_no_manifesto(self)`
+
+*linha 950*
+
+O pós-teste no detalhe do item: o teste do par, o ajuste, o arquivo, e cada par
+com os p em seis algarismos significativos — o sem ajuste e o ajustado.
+
+#### `def arquivo_do_pos_teste(self)`
+
+*linha 964*
+
+`pos_teste_renda_por_escolaridade.csv`; nas medidas repetidas, as medidas na
+ordem da ficha, `pos_teste_pas_0_pas_3_pas_6.csv`. O `Pedido.chave` já impede
+dois itens com as mesmas variáveis, e por isso o nome não colide.
+
+#### `def frase_do_pos_teste(self)`
+
+*linha 975*
+
+O que aconteceu com o pós-teste, para a nota da tabela principal e para o
+terminal — ou vazio, quando não há o que dizer: dois grupos, uma amostra, o
+pareado, e o item sem teste global.
+
 #### `def justificativa(self)`
 
-*linha 885*
+*linha 1002*
 
 A frase que explica a comparação — a nota do `.csv` e a linha do terminal.
 
@@ -12789,7 +13074,7 @@ com as mesmas casas.
 
 #### `def como_detalhe(self)`
 
-*linha 931*
+*linha 1048*
 
 Os números desta comparação, para o manifesto — o que responde "de onde saiu
 esse teste, e esse p?" sem reabrir o banco.
@@ -12798,15 +13083,21 @@ O intervalo vai em `ic_95` quando é o de 95% que a tabela imprime; quando o
 teste de postos não o alcança, o de nível menor que o R devolve vai em
 `ic_alcancavel`, com o nível — fora da tabela, e não perdido.
 
-*linha 980*
+*linha 1099*
 
 > O resumo e o Shapiro-Wilk das diferenças — o vetor do teste — vão juntos,
 > como os de uma medida: a média delas é a estimativa do t pareado, e a
 > normalidade delas, a que decidiu a regra.
 
+### `def _par_no_manifesto(par, rotulos)`
+
+*linha 1173*
+
+Um par do pós-teste no manifesto: os números de que a linha da tabela saiu.
+
 ### `def casas_da_coluna(*colunas)`
 
-*linha 1054*
+*linha 1204*
 
 As casas decimais da variável, decididas como a descritiva as decide: pela coluna
 inteira, e não pelos casos da comparação — a média da uma amostra sai, letra por
@@ -12820,7 +13111,7 @@ do `resumo_<variável>.csv`, e não com outras.
 
 ### `def resumo_no_manifesto(resumo)`
 
-*linha 1077*
+*linha 1227*
 
 As duas formas do resumo, sempre — a média e o desvio, a mediana e os quartis: a
 tabela imprime a do teste da linha, e o manifesto guarda as duas, para a mediana de
@@ -12831,13 +13122,13 @@ o resumo de cada grupo com as mesmas chaves e o mesmo arredondamento.
 
 ### `class ForaDaComparacao`
 
-*linha 1097*
+*linha 1247*
 
 Uma variável do dicionário que não está em item nenhum, e por quê.
 
 ### `class Comparacao`
 
-*linha 1108*
+*linha 1258*
 
 A rodada inteira, decidida. É daqui que saem os arquivos e o terminal.
 
@@ -12846,43 +13137,43 @@ A rodada inteira, decidida. É daqui que saem os arquivos e o terminal.
 
 #### `def raiz(self)`
 
-*linha 1125*
+*linha 1275*
 
 #### `def linhas(self)`
 
-*linha 1129*
+*linha 1279*
 
 #### `def colunas_usadas(self)`
 
-*linha 1133*
+*linha 1283*
 
 #### `def testadas(self)`
 
-*linha 1142*
+*linha 1292*
 
 #### `def sem_teste(self)`
 
-*linha 1146*
+*linha 1296*
 
 #### `def pela_ficha(self)`
 
-*linha 1150*
+*linha 1300*
 
 #### `def quantos(self, metodo)`
 
-*linha 1153*
+*linha 1303*
 
 #### `def do_delineamento(self, delineamento)`
 
-*linha 1156*
+*linha 1306*
 
 #### `def tabela_de(self, delineamento)`
 
-*linha 1159*
+*linha 1309*
 
 ### `class PlanoComparacao`
 
-*linha 1164*
+*linha 1314*
 
 Tudo o que a `comparacao` faria, decidido e ainda não escrito.
 
@@ -12891,19 +13182,19 @@ a execução ninguém altera um caminho em trânsito.
 
 #### `def raiz(self)`
 
-*linha 1179*
+*linha 1329*
 
 #### `def tabelas(self)`
 
-*linha 1183*
+*linha 1333*
 
 #### `def arquivos(self)`
 
-*linha 1187*
+*linha 1337*
 
 ### `class ResultadoComparacao`
 
-*linha 1192*
+*linha 1342*
 
 O que a execução de fato escreveu.
 
@@ -12911,7 +13202,7 @@ O que a execução de fato escreveu.
 
 ### `def preparar_comparacao(raiz, aba, conferir, agora)`
 
-*linha 1205*
+*linha 1355*
 
 Lê os itens da ficha, abre o banco, compara cada item e monta o plano. Não
 escreve nada.
@@ -12935,14 +13226,14 @@ Raises:
 
 ### `def executar_comparacao(plano)`
 
-*linha 1258*
+*linha 1408*
 
 Escreve o plano no disco. Não decide mais nada: quem escreve, na ordem, e desfaz
 o que escreveu se falhar no meio, é o `descritiva.escrever_rodada`.
 
 ### `def comparar(banco, ficha, linhas_do_dicionario, pedidos, quando)`
 
-*linha 1276*
+*linha 1426*
 
 Compara cada item pedido, obedecendo ao dicionário. Função pura.
 
@@ -12965,7 +13256,7 @@ Raises:
 
     SemItensError, ItemInvalidoError, VariavelIncompativelError
 
-*linha 1313*
+*linha 1463*
 
 > Só as variáveis da lista vão para a recusa: a conferência é a da Fase 5, e o
 > escopo é deste comando.
@@ -12974,7 +13265,7 @@ Raises:
 
 ### `def _comparar_uma_amostra(quadro, pergunta, total)`
 
-*linha 1372*
+*linha 1522*
 
 Mede o pressuposto, aplica a regra (ou obedece à ficha) e calcula.
 
@@ -12989,11 +13280,11 @@ um valor só, e valores que não variam. Valem para o Wilcoxon também, que o R
 calcularia com um valor só, ou com todos iguais: um valor não é uma amostra, e uma
 variável que não varia não tem o que comparar.
 
-- *linha 1391* — `if serie is None:` — pragma: no cover - `recusar_incompativeis` já barrou
+- *linha 1541* — `if serie is None:` — pragma: no cover - `recusar_incompativeis` já barrou
 
 ### `def _impedimento(valores, validos, distintos)`
 
-*linha 1446*
+*linha 1596*
 
 O motivo de não haver teste nenhum, ou vazio.
 
@@ -13002,13 +13293,13 @@ terceira usa o critério do R, e não "todos iguais": ver `hipoteses.sem_variaca
 
 ### `def _normal(variavel, valores)`
 
-*linha 1464*
+*linha 1614*
 
 O Shapiro-Wilk da normalidade, pela mesma função, sobre os valores preenchidos.
 
 ### `def _motivo_sem_teste(normal, validos)`
 
-*linha 1472*
+*linha 1622*
 
 O motivo curto, para a célula da coluna `teste`, quando a regra escolheu um teste
 que ainda não existe. A frase inteira, com o p do Shapiro-Wilk, vai para as notas.
@@ -13019,7 +13310,7 @@ para repetir o que a tabela de normalidade do mesmo documento já imprime.
 
 ### `def _avisos_da_linha(nome, pergunta, escolha, normal, validos, distintos)`
 
-*linha 1486*
+*linha 1636*
 
 O que a escolha precisa levar junto para o terminal e para o manifesto.
 
@@ -13038,15 +13329,15 @@ Cinco casos, e cada um é um engano conhecido ou uma decisão que precisa de ras
 
 ### `def _aviso_contra_a_regra(nome, escolha, faltou)`
 
-*linha 1541*
+*linha 1691*
 
 ### `def _aviso_de_discreta(nome, distintos, validos)`
 
-*linha 1550*
+*linha 1700*
 
 ### `def _avisos_do_resultado(nome, resultado, tamanhos, valores)`
 
-*linha 1559*
+*linha 1709*
 
 O que o Wilcoxon — o de uma amostra e o pareado — e o Mann-Whitney devolvem e
 precisa de rastro — os três casos são de amostra pequena, ou de amostra sem
@@ -13069,7 +13360,7 @@ variação, e nenhum deles é erro:
 
 ### `def _menor_p_exato(metodo, tamanhos)`
 
-*linha 1631*
+*linha 1781*
 
 O menor p bilateral que o caminho exato dá: as duas caudas mais extremas da
 distribuição, com uma combinação cada — 2/2ⁿ nos dois Wilcoxon, 2/C(n₁ + n₂, n₁) no
@@ -13077,9 +13368,9 @@ Mann-Whitney —, e nunca acima de 1.
 
 ### Uma variável, entre os grupos de outra
 
-### `def comparar_grupos(quadro, pergunta, total)`
+### `def comparar_grupos(quadro, pergunta, total, *, pos_teste)`
 
-*linha 1646*
+*linha 1796*
 
 Separa os grupos, mede o pressuposto em cada um, aplica a regra (ou obedece à
 ficha) e calcula. Devolve a comparação, ou `None` e a frase do que este banco não
@@ -13100,11 +13391,25 @@ Pública desde a 1.24.5, com o apelido privado que este módulo usa: cada linha
 numérica da caracterização é esta comparação, sem método escrito, e o p dela sai,
 letra por letra, o que o item `[imc, sexo]` da lista `comparacao:` daria.
 
-- *linha 1674* — `if serie is None or coluna_do_grupo is None:` — pragma: no cover - a recusa já barrou
+`pos_teste` pede os pares quando há três grupos ou mais e o teste rejeita — ver
+`POS_TESTE`. Só por palavra-chave, e desligado por padrão: o `comparar` deste módulo
+o liga, e a caracterização, que chama sem ele, nem calcula os pares — a Tabela 1 tem
+um p por variável, e não muda com o pós-teste.
+
+- *linha 1829* — `if serie is None or coluna_do_grupo is None:` — pragma: no cover - a recusa já barrou
+
+### `def _pos_teste(resultado, vetores)`
+
+*linha 1940*
+
+O pós-teste do teste que rodou — o nome do teste do par e os pares —, ou nada,
+quando ele não rejeitou: o p abaixo de `ALFA`, o mesmo da regra dos pressupostos e
+das notas. Sem a rejeição global, os pares seriam a pesca que o teste global existe
+para impedir.
 
 ### `def _delineamento_dos_grupos(quantos, de_grupo)`
 
-*linha 1780*
+*linha 1953*
 
 O delineamento pelo número de grupos com resposta: dois, ou três ou mais.
 
@@ -13114,14 +13419,14 @@ outros casos: a pergunta foi feita sobre aqueles grupos, e o banco não os tem.
 
 ### `def _impedimento_dos_grupos(validos, quantos, distintos)`
 
-*linha 1796*
+*linha 1969*
 
 O motivo de não haver teste nenhum entre grupos, ou vazio. Vale para qualquer
 teste, escrito na ficha ou não.
 
 ### `def _impedimento_do_teste(metodo, amostras, grupos)`
 
-*linha 1810*
+*linha 1983*
 
 O motivo de o teste escolhido não rodar, ou vazio — as barreiras do R para ele,
 que mudam de teste para teste.
@@ -13145,11 +13450,11 @@ por zero.
 
 ### `def _sem_variacao_nos_grupos(amostras)`
 
-*linha 1883*
+*linha 2056*
 
 ### `def _normal_do_grupo(variavel, rotulo, valores, onde)`
 
-*linha 1889*
+*linha 2062*
 
 O Shapiro-Wilk de um grupo — ou de uma medida, nas repetidas —, pela mesma função
 da normalidade.
@@ -13161,7 +13466,7 @@ completos.
 
 ### `def _motivo_sem_teste_dos_grupos(escolha, grupos, delineamento)`
 
-*linha 1909*
+*linha 2082*
 
 O motivo curto, para a célula, quando a regra escolheu um teste que ainda não
 existe. Sem o p, pela mesma razão da uma amostra; a frase inteira vai para as
@@ -13169,7 +13474,7 @@ notas.
 
 ### `def _avisos_dos_grupos(nome, pergunta, escolha, grupos, delineamento, validos, distintos)`
 
-*linha 1927*
+*linha 2100*
 
 Os avisos da uma amostra, na forma dos grupos, e um a mais.
 
@@ -13187,7 +13492,7 @@ Os avisos da uma amostra, na forma dos grupos, e um a mais.
 
 ### `def _aviso_de_variancias(nome, metodo, grupos, delineamento)`
 
-*linha 1996*
+*linha 2169*
 
 O maior desvio padrão contra o menor, quando o teste supõe variâncias iguais e
 eles passam de `RAZAO_DE_DESVIOS` — ou quando um grupo não varia.
@@ -13197,7 +13502,7 @@ Só os grupos com dois valores ou mais: o desvio de um valor só sai zero no
 
 ### `def _metodo_sugerido(delineamento)`
 
-*linha 2033*
+*linha 2206*
 
 O método para o aviso ensinar a escrever: o paramétrico da regra, quando ele
 existe, e senão o primeiro paramétrico que existe — o nome como se escreve e o
@@ -13205,7 +13510,7 @@ teste.
 
 ### `def _problema_do_metodo(chave, teste, delineamento, de_grupo, quantos)`
 
-*linha 2051*
+*linha 2224*
 
 O método escrito que não serve para o número de grupos que o banco trouxe, ou
 vazio. A ficha é conferida antes de abrir o banco, mas só o banco diz quantos
@@ -13215,7 +13520,7 @@ grupos há — e um método de dois grupos numa variável de três é recusado a
 
 ### `def _comparar_pareado(quadro, pergunta, total)`
 
-*linha 2077*
+*linha 2250*
 
 As mesmas pessoas, medidas duas vezes — antes e depois, ou por dois métodos —: as
 diferenças caso a caso, o pressuposto nelas, a regra (ou a ficha) e o teste.
@@ -13237,11 +13542,11 @@ esse resto e rejeita: a normalidade de diferenças que não variam não se verif
 regra fica com o Wilcoxon pareado, que olha o sinal de cada uma. O t só chega na
 barreira dele escrito no item, e o aviso ensina a trocar.
 
-- *linha 2103* — `if any(coluna is None for coluna in colunas):` — pragma: no cover - a recusa já barrou
+- *linha 2276* — `if any(coluna is None for coluna in colunas):` — pragma: no cover - a recusa já barrou
 
 ### `_MEDIDAS_IGUAIS`
 
-*linha 2201*
+*linha 2374*
 
 > A barreira das duas medidas iguais em todos os casos, que o aviso completa; a
 > normalidade que não se verifica quando cada caso muda o mesmo tanto; e o que se confere
@@ -13249,7 +13554,7 @@ barreira dele escrito no item, e o aviso ensina a trocar.
 
 ### `def _impedimento_do_pareado(validos, diferencas)`
 
-*linha 2209*
+*linha 2382*
 
 O motivo de não haver teste nenhum no pareado, ou vazio — vale para os dois testes,
 escritos na ficha ou não. As duas primeiras são as da uma amostra, contadas em
@@ -13257,7 +13562,7 @@ casos; a terceira é a do Wilcoxon sem diferença nenhuma, que o t também não 
 
 ### `def _avisos_do_pareado(nome, pergunta, escolha, normal, validos, distintos, constantes)`
 
-*linha 2224*
+*linha 2397*
 
 Os avisos da uma amostra, na forma do pareado — o vetor são as diferenças:
 
@@ -13280,7 +13585,7 @@ Os avisos da uma amostra, na forma do pareado — o vetor são as diferenças:
 
 ### `def _comparar_repetidas(quadro, pergunta, total)`
 
-*linha 2299*
+*linha 2472*
 
 As mesmas pessoas, medidas k vezes: mede o pressuposto em cada medida, aplica a
 regra (ou obedece à ficha) e calcula.
@@ -13297,11 +13602,11 @@ variam dentro dos casos, em que o F é uma divisão por zero; no Friedman, cada 
 com o mesmo valor em todas as medidas, em que não há o que ordenar. Ver
 `_impedimento_das_medidas`.
 
-- *linha 2320* — `if any(coluna is None for coluna in colunas):` — pragma: no cover - a recusa já barrou
+- *linha 2493* — `if any(coluna is None for coluna in colunas):` — pragma: no cover - a recusa já barrou
 
 ### `def _impedimento_das_medidas(metodo, vetores, pergunta)`
 
-*linha 2393*
+*linha 2570*
 
 A barreira do teste das medidas repetidas — o motivo curto e o aviso —, ou dois
 vazios. Cada teste tem a sua, e uma não é a outra:
@@ -13315,11 +13620,11 @@ vazios. Cada teste tem a sua, e uma não é a outra:
 
 ### `def _impedimento_das_repetidas(validos, distintos)`
 
-*linha 2425*
+*linha 2602*
 
 ### `def _avisos_das_repetidas(nome, pergunta, escolha, grupos, validos, distintos)`
 
-*linha 2435*
+*linha 2612*
 
 Os avisos dos grupos, na forma das medidas: a linha sem teste ensina a escrever o
 método no item — `metodo: anova`, na linha de baixo —; a ficha contra a regra; o
@@ -13332,7 +13637,7 @@ justamente para quando a covariância foge da esfericidade.
 
 ### `def regra(delineamento, normal)`
 
-*linha 2484*
+*linha 2661*
 
 A regra dos pressupostos: o teste que ela escolhe, e o motivo.
 
@@ -13352,24 +13657,54 @@ escolhido.
 
 ### `def _pela_regra(delineamento, teste, motivo)`
 
-*linha 2550*
+*linha 2727*
 
 ### `def _disponivel(delineamento, teste)`
 
-*linha 2555*
+*linha 2732*
 
 ### As tabelas
 
 ### `def _tabelas(variaveis, total)`
 
-*linha 2562*
+*linha 2739*
 
 Uma tabela por delineamento que apareceu na ficha, na ordem de `DELINEAMENTOS`, e
-os itens de cada uma na ordem da ficha.
+os itens de cada uma na ordem da ficha. Logo depois da tabela dos k grupos e da das
+medidas repetidas, a de cada pós-teste delas, uma por item, na ordem da ficha: é a
+ordem dos artefatos no manifesto, e por isso a do documento.
+
+### `def _tabela_do_pos_teste(variavel)`
+
+*linha 2762*
+
+Os pares de um item, um por linha: `par`, `n`, a diferença com o IC 95% e o
+`p ajustado`. A estatística e os graus de liberdade de cada par vão para as notas,
+como na tabela principal.
+
+O par é `A × B`, na ordem do dicionário — nas medidas repetidas, na da ficha —, e a
+diferença é a do primeiro menos o segundo, como na tabela dos dois grupos. O
+cabeçalho da diferença diz qual é, pelo teste do par: a diferença de médias no t, a
+de locação no Mann-Whitney, a pseudomediana das diferenças no Wilcoxon pareado.
+
+- *linha 2774* — `assert resultado is not None` — sem teste global, não há par
+
+### `_O_PAR`
+
+*linha 2839*
+
+> O que cada teste do par é, nas notas da tabela do pós-teste: o par, a função do R, o
+> cabeçalho da diferença e o que ela é.
+
+### `def _do(teste)`
+
+*linha 2878*
+
+`do Kruskal-Wallis`, `da ANOVA de Welch`.
 
 ### `def linhas_da_tabela(variavel)`
 
-*linha 2582*
+*linha 2883*
 
 As linhas de uma comparação na tabela do delineamento dela.
 
@@ -13388,7 +13723,7 @@ quartis —, e o intervalo só entra quando é o de 95% que o cabeçalho promete
 
 ### `def _teste_da_linha(variavel)`
 
-*linha 2664*
+*linha 2965*
 
 O teste que a linha mostra, ou que teria mostrado: o que rodou; o escolhido, quando
 uma barreira dele o impediu de rodar; o da regra, quando ela escolheu um que ainda
@@ -13396,7 +13731,7 @@ não tem aritmética. Vazio quando nenhum teste chegou a ser escolhido.
 
 ### `def de_postos(variavel)`
 
-*linha 2676*
+*linha 2977*
 
 A linha resume pela mediana e pelos quartis: o teste dela — o que rodou, ou o que a
 regra escolheu — é de postos.
@@ -13406,7 +13741,7 @@ linha numérica da caracterização, `média (DP)` ou `mediana [Q1 a Q3]`, é es
 
 ### `def _resumo_da_linha(variavel, resumo)`
 
-*linha 2690*
+*linha 2991*
 
 O resumo de um grupo, de uma medida ou da variável, na medida que o teste da linha
 usa: a mediana e os quartis nos testes de postos, a média e o desvio nos outros — e
@@ -13414,14 +13749,14 @@ quando não há teste nenhum, que é como a tabela sempre resumiu.
 
 ### `def _coluna_do_resumo(variaveis)`
 
-*linha 2701*
+*linha 3002*
 
 O cabeçalho da coluna do resumo, pelo que ela tem: as linhas sem resumo nenhum — o
 traço de quem não tem valor — não contam.
 
 ### `def _coluna_do_intervalo(variaveis)`
 
-*linha 2718*
+*linha 3019*
 
 O cabeçalho do intervalo da uma amostra, pelo teste de cada linha — o que rodou, ou
 o que a regra escolheu —, como o do resumo: o traço de um intervalo que não chega a
@@ -13430,7 +13765,7 @@ teste nenhum não contam, e uma tabela só delas fica com o da média, de sempre
 
 ### `def _coluna_da_diferenca(variaveis)`
 
-*linha 2733*
+*linha 3034*
 
 O cabeçalho da diferença entre dois grupos, pelo teste de cada linha, como o do
 intervalo da uma amostra: as linhas sem teste nenhum não contam, e uma tabela só do
@@ -13438,7 +13773,7 @@ t — ou sem teste nenhum — fica com o de sempre.
 
 ### `def _coluna_da_diferenca_do_pareado(variaveis)`
 
-*linha 2747*
+*linha 3048*
 
 O cabeçalho da diferença do pareado, pela mesma régua: o de sempre no t pareado, a
 pseudomediana das diferenças no Wilcoxon pareado — que, ao lado da mediana de cada
@@ -13446,7 +13781,7 @@ medida, seria lida como a diferença das duas —, e as duas quando a tabela mis
 
 ### `def _ic_da_tabela(resultado)`
 
-*linha 2763*
+*linha 3064*
 
 O intervalo que vai para a tabela: o de 95%, e só ele. Quando o R não o alcança —
 poucos valores num teste de postos —, ele devolve um de nível menor, que fica no
@@ -13454,7 +13789,7 @@ manifesto e no aviso, e não numa coluna que promete 95%.
 
 ### `def _tabela_uma_amostra(variaveis, total)`
 
-*linha 2776*
+*linha 3077*
 
 Uma linha por item, na ordem da ficha.
 
@@ -13465,13 +13800,13 @@ são do t, e os do Wilcoxon quando ele aparece. O que decidiu cada teste — o p
 Shapiro-Wilk, a estatística, os graus de liberdade, o caminho do p — vai para as
 notas do `.csv`, uma frase por linha, e para o manifesto.
 
-*linha 2818*
+*linha 3119*
 
 > Vazia de propósito: esta tabela fala de várias variáveis.
 
 ### `def _tabela_dois_grupos(variaveis, total)`
 
-*linha 2835*
+*linha 3136*
 
 Um bloco por item, na ordem da ficha: a linha da comparação e uma linha por grupo.
 
@@ -13486,7 +13821,7 @@ sempre foi, `diferença de locação (IC 95%)` quando são do Mann-Whitney.
 
 ### `def _tabela_k_grupos(variaveis, total)`
 
-*linha 2903*
+*linha 3204*
 
 Um bloco por item, como a dos dois grupos, sem a coluna da diferença: com três
 grupos ou mais não há uma diferença só. Seis colunas — `variável`, `grupo`, `n`, o
@@ -13495,7 +13830,7 @@ as notas, com o resto do que decidiu cada teste.
 
 ### `def _tabela_pareado(variaveis, total)`
 
-*linha 2958*
+*linha 3260*
 
 Um bloco por item: as duas medidas, uma por linha, na ordem da ficha, com a
 diferença, o teste e o p na primeira. Seis colunas — `medida`, `n`, o resumo, a
@@ -13511,7 +13846,7 @@ linhas, e o resumo de cada medida é o desses casos.
 
 ### `def _tabela_repetidas(variaveis, total)`
 
-*linha 3024*
+*linha 3326*
 
 Um bloco por item: uma linha por medida, na ordem da ficha, e o teste e o p na
 primeira. Cinco colunas — `medida`, `n`, o resumo, `teste` e `p-valor`.
@@ -13520,9 +13855,22 @@ O n é o mesmo em todas as linhas do bloco — os casos com todas as medidas, qu
 os que entram no teste —, e o resumo de cada medida é o desses casos: com faltante
 em alguma medida, ele difere do `resumo` da descritiva, e a nota diz isso.
 
+### `_SEM_CORRECAO_COM_POS_TESTE`
+
+*linha 3378*
+
+> A nota das comparações múltiplas nas tabelas que têm pós-teste: entre os itens,
+> continua sem correção; entre os pares de um item, o ajuste é o do pós-teste.
+
+### `def _frases_do_pos_teste(variaveis)`
+
+*linha 3386*
+
+As frases do pós-teste dos itens que têm o que dizer, na ordem da ficha.
+
 ### `def _ainda_nao(delineamento)`
 
-*linha 3075*
+*linha 3391*
 
 A frase das notas sobre os testes da regra que ainda não têm aritmética — com o
 espaço do fim, para entrar entre duas frases —, ou vazio, que é o caso de todos os
@@ -13532,7 +13880,7 @@ delineamentos desde a 1.14.0.
 
 ### `def itens_da_ficha(raiz)`
 
-*linha 3096*
+*linha 3412*
 
 A lista `comparacao:` do `projeto.yaml`, conferida na forma e desdobrada.
 
@@ -13564,24 +13912,24 @@ Raises:
 
 ### `def _ler_item(item)`
 
-*linha 3163*
+*linha 3479*
 
 Um item da lista: os `Pedido` que ele escreve, ou a frase do que está errado nele.
 
 ### `def _ler_grupos(item, escrito, nome, grupo)`
 
-*linha 3251*
+*linha 3567*
 
 O item entre grupos: `[imc, sexo]`, ou `[imc, sexo, student]`.
 
-*linha 3275*
+*linha 3591*
 
 > O `t pareado` escrito no item entre colchetes: a pessoa quer o pareado, e o
 > item que ela escreveu compara grupos.
 
 ### `def _ler_medidas(item)`
 
-*linha 3293*
+*linha 3609*
 
 O item das medidas feitas nos mesmos casos — a marca e a lista das medidas, na ordem
 em que foram feitas, e o método numa chave ao lado, quando vier:
@@ -13598,26 +13946,26 @@ dela seria o t pareado ao quadrado, e o `t` com três recusa ensinando a `anova`
 
 ### `def _das_medidas(quantas)`
 
-*linha 3355*
+*linha 3671*
 
 O delineamento de um item com `quantas` medidas: o pareado, ou as repetidas.
 
 ### `def _marca(quantas)`
 
-*linha 3360*
+*linha 3676*
 
 A marca de um item com `quantas` medidas na ficha: `pareado:`, ou `repetidas:`.
 
 ### `def _ler_uma_contra_varias(item)`
 
-*linha 3365*
+*linha 3681*
 
 A forma com dois-pontos: `sexo: [imc, idade]` — cada variável da lista entre os
 grupos da que vem antes dos dois-pontos.
 
 ### `def _metodo_na_ficha(escrito, texto, familia)`
 
-*linha 3399*
+*linha 3715*
 
 O método escrito no item, conferido contra a forma dele: devolve o nome na forma
 de `_chave`, ou a frase do que está errado.
@@ -13627,7 +13975,7 @@ método precisa querer dizer um teste que existe em algum deles. Entre grupos, s
 ele serve para o número de grupos que o banco tem só se sabe depois: ver
 `_problema_do_metodo`.
 
-*linha 3417*
+*linha 3733*
 
 > Nas medidas a ficha já diz quantas são, e o método de um número de medidas
 > escrito para o outro recusa aqui mesmo, ensinando a troca — como o de um
@@ -13635,22 +13983,22 @@ ele serve para o número de grupos que o banco tem só se sabe depois: ver
 
 ### `def _metodos_de(familia)`
 
-*linha 3485*
+*linha 3801*
 
 Os nomes que se escrevem no item e têm teste com aritmética na família — sem os
 nomes por extenso, que valem na leitura e não se ensinam.
 
 ### `def _e_metodo(texto)`
 
-*linha 3499*
+*linha 3815*
 
 ### `def _teste_da_chave(chave, delineamento)`
 
-*linha 3504*
+*linha 3820*
 
 ### `def metodo_escrito(texto, delineamento)`
 
-*linha 3508*
+*linha 3824*
 
 O teste que o método escrito na ficha quer dizer no delineamento, como a tabela o
 escreve; vazio quando o texto não é um método dele, ou quando o teste ainda não
@@ -13662,7 +14010,7 @@ Student contra uma referência, e o de Welch entre dois grupos.
 
 ### `def referencia_escrita(valor)`
 
-*linha 3522*
+*linha 3838*
 
 O valor de referência, a partir de como a ficha o trouxe; `None` quando não é um
 número.
@@ -13678,7 +14026,7 @@ pergunta — "qual é a referência?".
 
 ### `def _numero_partido(item)`
 
-*linha 3539*
+*linha 3855*
 
 O `[imc, 24,9]` que o YAML leu como `[imc, 24, 9]`: o número de volta, com ponto
 — `24.9` —, e se o sinal dele se perdeu; `None` quando o item não tem essa forma.
@@ -13692,7 +14040,7 @@ mesmo inteiro.
 
 ### `def _digitos(valor)`
 
-*linha 3562*
+*linha 3878*
 
 Os algarismos de um inteiro sem sinal como foram digitados — `05`, e não `5` —, ou
 vazio quando o valor não é um.
@@ -13706,23 +14054,23 @@ também serve: é como outra biblioteca de YAML leria o `09`.
 
 ### `def _inteiro(valor)`
 
-*linha 3588*
+*linha 3904*
 
 ### `def _como_pedido(item)`
 
-*linha 3592*
+*linha 3908*
 
 ### `def _metodos_da_chave(chave, familia)`
 
-*linha 3627*
+*linha 3943*
 
 ### `def _pedido_de(pergunta)`
 
-*linha 3633*
+*linha 3949*
 
 ### `def _conferir_itens(pedidos, linhas)`
 
-*linha 3644*
+*linha 3960*
 
 Confere cada item contra o dicionário, e recusa listando todos os problemas.
 
@@ -13739,15 +14087,15 @@ numéricas, um pareado ou uma correlação —, ou diz que os dois nomes estão 
 
 ### `def _motivo_de_recusa(nome, linha)`
 
-*linha 3734*
+*linha 4050*
 
 ### `def _motivo_de_ausencia(nome, linha)`
 
-*linha 3748*
+*linha 4064*
 
 ### `def _motivo_de_recusa_das_medidas(nomes, por_nome)`
 
-*linha 3758*
+*linha 4074*
 
 O que impede as medidas repetidas, pelo dicionário — ou vazio. As medidas com o
 mesmo problema saem numa frase só: três medidas marcadas `categorica` são uma
@@ -13755,19 +14103,19 @@ decisão do dicionário, e não três.
 
 ### `def _crases(nomes)`
 
-*linha 3805*
+*linha 4121*
 
 ### `def _verbo(nomes, singular, plural)`
 
-*linha 3809*
+*linha 4125*
 
 ### `def _motivo_de_recusa_entre_grupos(pedido, por_nome)`
 
-*linha 3813*
+*linha 4129*
 
 O que impede o item entre grupos, pelo dicionário — ou vazio.
 
-*linha 3840*
+*linha 4156*
 
 > A frase diz como o item foi lido: com as duas marcadas `numerica`, quem o
 > escreveu quase sempre quis comparar uma com a outra, e lê «a variável de grupo»
@@ -13778,7 +14126,7 @@ O que impede o item entre grupos, pelo dicionário — ou vazio.
 
 ### `def montar_manifesto(comparacao, linhas)`
 
-*linha 3881*
+*linha 4197*
 
 Traduz a rodada para o índice que o relatório vai ler.
 
@@ -13790,18 +14138,23 @@ variável. O que decidiu cada teste vai em `detalhes`, sob o nome do delineament
 
 ### `def _regras()`
 
-*linha 3974*
+*linha 4290*
 
 As regras desta versão, escritas por extenso no manifesto — as mesmas das notas
 das tabelas, sem os números de uma rodada.
 
 #### `def escolha(delineamento, onde, depois)`
 
-*linha 3979*
+*linha 4295*
+
+*linha 4451*
+
+> Começa com «nenhuma»: é o que a frase do nível de significância da metodologia
+> procura para dizer «sem correção para comparações múltiplas».
 
 ### `def _ambiente()`
 
-*linha 4140*
+*linha 4461*
 
 As versões que produziram estes números.
 
@@ -13811,7 +14164,7 @@ bloco ter a forma dos outros.
 
 ### `def shapiro_no_manifesto(normal)`
 
-*linha 4162*
+*linha 4483*
 
 O Shapiro-Wilk de um vetor como o manifesto o guarda: o W, o p, se rejeita e o
 impedimento.
@@ -13823,32 +14176,32 @@ forma do desta análise.
 
 ### `def _mensagem_sem_itens(linhas)`
 
-*linha 4186*
+*linha 4507*
 
 ### `def _motivo_de_fora(linha)`
 
-*linha 4223*
+*linha 4544*
 
 ### `def _acao_do_historico(plano)`
 
-*linha 4231*
+*linha 4552*
 
 ### Leitura da série e formatação
 
 ### `def _coluna(quadro, nome)`
 
-*linha 4259*
+*linha 4580*
 
 A coluna do banco pelo nome, ou `None` — pela posição, como nas outras análises:
 nome repetido devolveria um `DataFrame` no lugar de uma coluna.
 
 ### `def _rotulo(linha)`
 
-*linha 4270*
+*linha 4591*
 
 ### `def _nome(valor)`
 
-*linha 4274*
+*linha 4595*
 
 Um nome, como a ficha o trouxe; vazio quando não é um nome.
 
@@ -13857,11 +14210,11 @@ da lista também não — é o `[[imc, 25]]` digitado com um colchete a mais.
 
 ### `def _simplificado(texto)`
 
-*linha 4286*
+*linha 4607*
 
 ### `def _chave(texto)`
 
-*linha 4291*
+*linha 4612*
 
 O método como ele se procura no `METODOS`: sem acento, minúsculo, e só letras e
 algarismos — `Mann-Whitney`, `mann whitney` e `MANN_WHITNEY` são o mesmo —, com as
@@ -13869,49 +14222,49 @@ outras grafias do `_SINONIMOS` trocadas pela da casa.
 
 ### `def _concorda(teste, participio)`
 
-*linha 4301*
+*linha 4622*
 
 `t de Welch escrito`, `ANOVA escrita`: o participio no gênero do teste.
 
 ### `def _com_artigo(teste, maiuscula)`
 
-*linha 4306*
+*linha 4627*
 
 `o t de Welch`, `a ANOVA` — e, no começo da frase, `O t de Welch`, `A ANOVA`.
 
 ### `def _em_frase(itens)`
 
-*linha 4312*
+*linha 4633*
 
 `A`, `A e B`, `A, B e C`.
 
 ### `def _ou(nomes)`
 
-*linha 4320*
+*linha 4641*
 
 `` `t` ``, `` `t` ou `student` ``, com as crases.
 
 ### `def _unidades(delineamento)`
 
-*linha 4328*
+*linha 4649*
 
 O que se compara no delineamento, no singular e no plural.
 
 ### `def _nenhum(delineamento, quantos)`
 
-*linha 4335*
+*linha 4656*
 
 `nenhum dos dois grupos`, `nenhum dos 3 grupos`, `nenhuma das 3 medidas`.
 
 ### `def _p_na_frase(p)`
 
-*linha 4342*
+*linha 4663*
 
 O p dentro de uma frase: `p = 0,412`, ou `p < 0,001` — nunca `p = < 0,001`.
 
 ### `def _estatistica_em_texto(resultado)`
 
-*linha 4350*
+*linha 4671*
 
 `t = 2,16; 56 gl`, `F = 6,39; 2 e 57 gl` — e, nas medidas repetidas, o ε de
 Greenhouse-Geisser que corrigiu os gl: `F = 35,44; 1,62 e 14,55 gl; ε = 0,808`. No
@@ -13920,7 +14273,7 @@ Wilcoxon e no Mann-Whitney, o caminho do p, que muda com o n e com os empates:
 
 ### `def media_e_desvio(resumo, casas)`
 
-*linha 4365*
+*linha 4686*
 
 `26,41 (4,12)` — a média e o desvio como o `resumo_<variável>.csv` os escreve,
 pelo mesmo `numero()` e com as mesmas casas.
@@ -13931,7 +14284,7 @@ diria `58,50` ao lado do `58,5` da comparação.
 
 ### `def mediana_e_quartis(resumo, casas)`
 
-*linha 4382*
+*linha 4703*
 
 `25,9 [23,1 a 28,7]` — a mediana e os quartis como o `resumo_<variável>.csv` os
 escreve, pelo mesmo `numero()` e com as mesmas casas, com os quartis entre
@@ -13941,11 +14294,11 @@ Pública desde a 1.24.5, com o apelido privado, pelo motivo do `media_e_desvio`.
 
 ### `def _intervalo(intervalo, casas)`
 
-*linha 4399*
+*linha 4720*
 
 ### `def _diferenca(resultado, casas)`
 
-*linha 4406*
+*linha 4727*
 
 `-1,52 (-3,21 a 0,17)` — a estimativa do teste e o intervalo dela, com as casas
 fixas do intervalo da uma amostra: a diferença das médias no t, a diferença de
@@ -13953,7 +14306,7 @@ locação no Mann-Whitney. Sem o intervalo de 95%, o traço na célula inteira.
 
 ### `def _fixo(valor, casas)`
 
-*linha 4418*
+*linha 4739*
 
 Casas fixas — as duas de sempre, ou as da variável quando a escala dela é pequena
 —, o hífen do teclado no negativo, e nunca `-0,00` — o formato do coeficiente da
@@ -13962,7 +14315,7 @@ direção.
 
 ### `def _referencia_em_texto(valor, ponto)`
 
-*linha 4431*
+*linha 4752*
 
 A referência como foi escrita, sem os zeros do fim: `25`, `24,9`, `0,125`.
 
@@ -13971,28 +14324,28 @@ o que funciona.
 
 ### `def _descrever_valor(valor)`
 
-*linha 4442*
+*linha 4763*
 
 ### `def _descrever_solto(valor)`
 
-*linha 4454*
+*linha 4775*
 
 Um valor como ele apareceria dentro dos colchetes da ficha.
 
 ### `def _arredondar(valor)`
 
-*linha 4463*
+*linha 4784*
 
 ### `def _significativos(valor)`
 
-*linha 4470*
+*linha 4791*
 
 O p no manifesto, com seis algarismos significativos, e não seis casas — o da
 correlação. Com seis casas, um p de 2,5e-08 seria gravado como `0.0`.
 
 ### `def _integridade(confere)`
 
-*linha 4481*
+*linha 4802*
 
 ## `flatcap/caracterizacao.py`
 
@@ -16510,7 +16863,7 @@ O índice ou o expoente em caractere Unicode, ou depois da marca quando falta al
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*739 linhas.*
+*795 linhas.*
 
 A metodologia — o parágrafo da primeira página que o cliente leva para o artigo.
 
@@ -16638,61 +16991,75 @@ e não num artigo.
 > a regra escolheu também em algum pareado, e a frase do pareado sai sozinha quando ela
 > só escolheu nele.
 
+### `FRASE_POS_TESTE`
+
+*linha 222*
+
+> Sai quando algum item de três grupos ou medidas ou mais saiu com pós-teste. As chaves
+> são os nomes do teste do par que o manifesto grava, no `pos_teste` do item.
+
 ### `FRASE_REGRESSAO`
 
-*linha 223*
+*linha 237*
 
 > A regressão: os modelos que rodaram — as lineares juntas, «regressão linear simples e
 > múltipla», e a logística depois. As chaves são os nomes que o manifesto grava.
 
 ### `RAZOES`
 
-*linha 232*
+*linha 246*
 
 > Sai quando a logística rodou: o leitor do artigo precisa saber que o número da tabela é
 > um OR, e que o intervalo é o de Wald, e não o de verossimilhança perfilada do R.
 
 ### `FRASE_RESIDUOS`
 
-*linha 238*
+*linha 252*
 
 > Sai quando alguma linear rodou. O Q-Q entra quando a rodada desenhou.
 
+### `SEM_CORRECAO_FORA_DOS_POS_TESTES`
+
+*linha 260*
+
+> Quando algum pós-teste saiu: o Holm já foi dito na frase dele, e o «sem correção» vale
+> para o resto.
+
 ### `FRASE_PROGRAMAS`
 
-*linha 247*
+*linha 266*
 
 > A última frase. `{versao}` é o `VERSAO` com a versão do Python das rodadas — o
 > `VERSOES`, quando elas rodaram em Pythons diferentes —, e some quando o manifesto
 > não registra o Python.
 
-*No módulo, linha 254:*
+*No módulo, linha 273:*
 
 > ─────────────────────────────────────────────────────────────────────────────
 
 ### `_TESTAM`
 
-*linha 256*
+*linha 275*
 
 > As análises que testam hipótese, e por isso pedem a frase do nível de significância. A
 > caracterização, só quando saiu com o p: sem ele, ela descreve e não testa.
 
 ### `_ALFA_PADRAO`
 
-*linha 267*
+*linha 286*
 
 > O alfa de quem não o registra: a associação só relata o p. É o das outras análises.
 
 ### `_FORMA_DA_MEDIA`
 
-*linha 274*
+*linha 293*
 
 > A forma das numéricas na caracterização, como o manifesto dela a grava: os cabeçalhos
 > do resumo da comparação.
 
 ### `class Metodologia`
 
-*linha 281*
+*linha 300*
 
 O subtítulo, o parágrafo, e o que ficou sem frase.
 
@@ -16703,11 +17070,11 @@ rodou: um aviso de terminal, e não um texto inventado no documento.
 
 #### `def texto(self)`
 
-*linha 296*
+*linha 315*
 
 ### `def montar_metodologia(manifestos)`
 
-*linha 300*
+*linha 319*
 
 O parágrafo de metodologia das rodadas, na ordem de uma seção de métodos.
 
@@ -16715,7 +17082,7 @@ Recebe os manifestos — e não o banco, nem a ficha: o que o parágrafo afirma 
 as rodadas registraram. Uma análise fora da `ORDEM` (uma que venha depois desta
 versão) não quebra nada: ela fica sem frase e aparece em `sem_frase`.
 
-*linha 330*
+*linha 349*
 
 > O nível de significância só quando alguma frase nomeou um teste: uma comparação
 > em que toda linha saiu "não testado" não tem p a ler contra ele. A frase da
@@ -16725,7 +17092,7 @@ versão) não quebra nada: ela fica sem frase e aparece em `sem_frase`.
 
 ### `def _caracterizacao(manifesto)`
 
-*linha 351*
+*linha 370*
 
 «As características dos participantes foram descritas por sexo, em frequências
 absolutas e relativas e em média e desvio padrão ou mediana e quartis, conforme o
@@ -16738,49 +17105,62 @@ das numéricas, os grupos, e os testes que deram p.
 
 ### `def _descritiva(manifesto)`
 
-*linha 427*
+*linha 446*
 
 ### `def _cruzamento(manifesto)`
 
-*linha 441*
+*linha 460*
 
 ### `def _associacao(manifesto)`
 
-*linha 445*
+*linha 464*
 
 ### `def _normalidade(manifesto)`
 
-*linha 461*
+*linha 480*
 
 ### `def _correlacao(manifesto)`
 
-*linha 468*
+*linha 487*
 
-*linha 477*
+*linha 496*
 
 > «pelo coeficiente de Pearson ou, quando …, pelo de Spearman»: o primeiro é o da
 > regra quando nada a desvia; os outros vêm com o porquê, e sem repetir o nome.
 
 ### `def _comparacao(manifesto)`
 
-*linha 492*
+*linha 511*
 
-*linha 510*
+*linha 529*
 
 > O verbo concorda com os testes do primeiro delineamento, que é o sujeito dele; nos
 > outros ele fica subentendido: «usou-se o t para uma amostra; entre dois grupos, …».
 
+### `def _pos_teste(linhas)`
+
+*linha 559*
+
+A frase do pós-teste, com o espaço da frente, ou vazio: os testes dos pares que
+rodaram, na ordem do `POS_TESTES`, como o resto do parágrafo nomeia só o que rodou.
+
 ### `def _regressao(manifesto)`
 
-*linha 539*
+*linha 577*
 
 ### `def _significancia(manifestos)`
 
-*linha 576*
+*linha 614*
+
+### `def _com_pos_teste(manifestos)`
+
+*linha 634*
+
+Algum item de alguma rodada da comparação saiu com pós-teste.
 
 ### `def _programas(manifestos)`
 
-*linha 593*
+*linha 646*
 
 "As análises foram feitas usando a linguagem Python versão 3.11."
 
@@ -16791,18 +17171,18 @@ máquina e o 3.11.9 de outra são o mesmo Python para quem lê o artigo.
 
 ### `def _detalhes(manifesto)`
 
-*linha 620*
+*linha 673*
 
 Os `detalhes` do item da rodada. As análises que testam escrevem um item só, com
 todos os pares, linhas e delineamentos dentro dele.
 
 ### `def _linhas(manifesto, chave)`
 
-*linha 631*
+*linha 684*
 
 ### `def _testados(manifesto)`
 
-*linha 638*
+*linha 691*
 
 Quantos testes de hipótese a rodada fez — para a frase das comparações múltiplas.
 
@@ -16810,7 +17190,7 @@ A normalidade não conta: o Shapiro-Wilk ali é pressuposto, e não resultado.
 
 ### `def _nada_testado(manifesto)`
 
-*linha 653*
+*linha 706*
 
 A rodada não deu frase porque não testou nada — e o manifesto diz isso.
 
@@ -16820,53 +17200,53 @@ manifesto que não registra o que rodou, que vira aviso.
 
 ### `def _sem_repetir_teste(testes)`
 
-*linha 665*
+*linha 718*
 
 «o teste t de Welch e o de Mann-Whitney»: o segundo «teste» fica subentendido.
 
 ### `def _maiuscula(texto)`
 
-*linha 676*
+*linha 729*
 
 ### `def _minuscula(rotulo)`
 
-*linha 680*
+*linha 733*
 
 «Sexo» → «sexo», para o meio da frase; a sigla fica como está: «IMC», «pH».
 
 ### `def _pelo(teste)`
 
-*linha 687*
+*linha 740*
 
 «o teste t de Welch» → «pelo teste t de Welch»; «a ANOVA de Welch» → «pela …».
 
 ### `def _sem_repetir_pelo_teste(testes)`
 
-*linha 693*
+*linha 746*
 
 Depois do primeiro «pelo teste», os outros ficam «pelo de Mann-Whitney».
 
 ### `def _ou(itens)`
 
-*linha 705*
+*linha 758*
 
 `["a"]` → «a»; `["a", "b", "c"]` → «a, b ou c».
 
 ### `def _lista(itens)`
 
-*linha 712*
+*linha 765*
 
 `["a"]` → «a»; `["a", "b", "c"]` → «a, b e c».
 
 ### `def _numero(valor)`
 
-*linha 720*
+*linha 773*
 
 5.0 → «5»; 2.5 → «2,5». O alfa em percentual, sem zero sobrando.
 
 ### `def _chave_de_versao(versao)`
 
-*linha 725*
+*linha 778*
 
 ## `flatcap/relatorio.py`
 
@@ -19846,7 +20226,7 @@ o vigente.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*5086 linhas.*
+*5103 linhas.*
 
 Interface de linha de comando do FlatCap.
 
@@ -20878,9 +21258,13 @@ simulação, e ficam no terminal — o documento não marca nada.
 > n, referência e p-valor: números, à direita. Pelo nome, e não pela posição —
 > cada delineamento tem as suas colunas.
 
+*linha 3567*
+
+> O pós-teste fica no `.csv` e no documento; aqui, uma frase por item, na nota.
+
 ### `def _nota_da_comparacao(comparacao)`
 
-*linha 3607*
+*linha 3608*
 
 Por que cada item foi para o teste em que foi, e quantos testes são.
 
@@ -20891,7 +21275,7 @@ escolheu um teste que ainda não existe, a frase sai em amarelo.
 
 ### `def _arvore_da_comparacao(plano)`
 
-*linha 3647*
+*linha 3656*
 
 Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
@@ -20899,7 +21283,7 @@ Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
 ### `def regressao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3695*
+*linha 3712*
 
 Ajusta modelos de regressão: linear simples, linear múltipla ou logística.
 
@@ -20929,42 +21313,42 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_regressao(plano)`
 
-*linha 3786*
+*linha 3803*
 
 O que a regressão mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_regressao(plano)`
 
-*linha 3800*
+*linha 3817*
 
 Quem, qual banco, se dá para confiar nele, e quantos modelos entram.
 
 ### `def _tabela_da_regressao(regressao)`
 
-*linha 3842*
+*linha 3859*
 
 O resumo, uma linha por modelo, com as mesmas células do `regressao.csv`. O p
 do modelo abaixo de 0,05 sai em negrito, e o modelo que não saiu, em amarelo.
 
-- *linha 3851* — `if posicao in (3, 6):` — n e p-valor: números, à direita
+- *linha 3868* — `if posicao in (3, 6):` — n e p-valor: números, à direita
 
 ### `def _tabelas_dos_coeficientes(regressao)`
 
-*linha 3868*
+*linha 3885*
 
 Uma tabela por modelo ajustado, com as células do `coef_*.csv` dele e o título
 dele em cima. A linha da categoria de referência sai apagada.
 
 ### `def _nota_da_regressao(regressao)`
 
-*linha 3895*
+*linha 3912*
 
 Por que cada modelo é o que é — as mesmas frases das notas do `.csv` —, e
 quantos saíram.
 
 ### `def _arvore_da_regressao(plano)`
 
-*linha 3926*
+*linha 3943*
 
 Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
@@ -20972,7 +21356,7 @@ Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
 ### `def caracterizacao(identificador, aba, rapido, sim, env)`
 
-*linha 3988*
+*linha 4005*
 
 Monta a Tabela 1: a caracterização dos participantes, por grupo.
 
@@ -21002,26 +21386,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4039*
+*linha 4056*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_caracterizacao(plano)`
 
-*linha 4081*
+*linha 4098*
 
 O que a caracterização mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_caracterizacao(plano)`
 
-*linha 4094*
+*linha 4111*
 
 Quem, qual banco, se dá para confiar nele, e quantas tabelas entram.
 
 ### `def _tabelas_da_caracterizacao(caracterizacao)`
 
-*linha 4136*
+*linha 4153*
 
 Uma tabela por item, com as mesmas células do `.csv`, e o rodapé dela embaixo.
 
@@ -21031,11 +21415,11 @@ documento. O p abaixo de 0,05 sai em negrito, e a linha sem teste numa tabela qu
 leva o p sai com o traço apagado: são destaques de quem lê a simulação, e ficam no
 terminal.
 
-- *linha 4156* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
+- *linha 4173* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
 
 ### `def _nota_da_caracterizacao(caracterizacao)`
 
-*linha 4178*
+*linha 4195*
 
 Por que cada linha saiu na forma e no teste em que saiu, e quantos testes são.
 
@@ -21045,7 +21429,7 @@ documento. A linha sem teste numa tabela que leva o p sai em amarelo.
 
 ### `def _arvore_da_caracterizacao(plano)`
 
-*linha 4213*
+*linha 4230*
 
 Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
@@ -21053,50 +21437,50 @@ Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
 ### `class _Tela`
 
-*linha 4259*
+*linha 4276*
 
 O que o terminal sabe de uma análise: como mostrá-la antes de escrever, a frase
 de depois de escrita e a linha dela na tabela do lote.
 
 ### `def _sem_teste(quantos)`
 
-*linha 4270*
+*linha 4287*
 
 ### `def _resumo_da_descritiva(plano)`
 
-*linha 4274*
+*linha 4291*
 
 ### `def _resumo_da_normalidade(plano)`
 
-*linha 4281*
+*linha 4298*
 
 ### `def _resumo_do_cruzamento(plano)`
 
-*linha 4289*
+*linha 4306*
 
 ### `def _resumo_da_associacao(plano)`
 
-*linha 4294*
+*linha 4311*
 
 ### `def _resumo_da_correlacao(plano)`
 
-*linha 4302*
+*linha 4319*
 
 ### `def _resumo_da_regressao(plano)`
 
-*linha 4310*
+*linha 4327*
 
 ### `def _resumo_da_comparacao(plano)`
 
-*linha 4319*
+*linha 4336*
 
 ### `def _resumo_da_caracterizacao(plano)`
 
-*linha 4327*
+*linha 4344*
 
 ### `_NA_TELA`
 
-*linha 4335*
+*linha 4352*
 
 > Pelo nome da análise, o mesmo do `analises.REGISTRO` — e há teste que exige os dois
 > iguais: uma análise que o lote rodasse sem estar aqui seria uma análise que ele não
@@ -21105,7 +21489,7 @@ de depois de escrita e a linha dela na tabela do lote.
 
 ### `def analisar(identificador, aba, sem_graficos, rapido, resumo, sim, env)`
 
-*linha 4368*
+*linha 4385*
 
 Roda, de uma vez, as análises da lista `analises:` do projeto.yaml.
 
@@ -21130,21 +21514,21 @@ Para rodar uma análise só, o comando dela continua valendo.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4423*
+*linha 4440*
 
 > O `analises.py` não traz o `pandas`; quem traz é cada análise, no `preparar_*`
 > dela. O import fica aqui dentro pelo mesmo motivo dos outros comandos.
 
-*linha 4450*
+*linha 4467*
 
 > Um painel por recusa, com o título da análise — o mesmo painel que o
 > comando dela abriria —, e o fecho do lote por último.
 
 #### `def ao_escrever(feita)`
 
-*linha 4489*
+*linha 4506*
 
-*linha 4501*
+*linha 4518*
 
 > Ctrl+C no meio do lote. O `click` diria só «Aborted!», e aqui a pergunta
 > que sobra é qual análise ficou escrita e qual ficou pela metade — a mesma
@@ -21152,19 +21536,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _notas(erro)`
 
-*linha 4526*
+*linha 4543*
 
 As notas que o `executar_analises` prende ao erro: onde o lote parou.
 
 ### `def _regua_da_etapa(posicao, total, etapa)`
 
-*linha 4533*
+*linha 4550*
 
 A linha que abre a saída de cada análise, com a posição dela no lote.
 
 ### `def _cabecalho_do_lote(plano)`
 
-*linha 4544*
+*linha 4561*
 
 Quem, qual banco, se dá para confiar nele, e quantas análises a lista pede.
 
@@ -21173,7 +21557,7 @@ versão vigente da ficha.
 
 ### `def _tabela_do_lote(plano)`
 
-*linha 4588*
+*linha 4605*
 
 Uma linha por análise, na ordem da lista: o que entra nela, quantos arquivos, e
 se a rodada é a primeira ou refaz uma anterior.
@@ -21184,7 +21568,7 @@ par que não tinha casos para o teste.
 
 ### `def _avisos_das_etapas(plano)`
 
-*linha 4616*
+*linha 4633*
 
 Os avisos de cada análise, para o `--resumo`, que não mostra a saída delas.
 
@@ -21193,7 +21577,7 @@ sete cópias do mesmo aviso de leitura esconderiam o que é de cada uma.
 
 ### `def _arvore_do_lote(plano)`
 
-*linha 4637*
+*linha 4654*
 
 Desenha o que `executar_analises` escreveria, lendo o próprio plano.
 
@@ -21205,7 +21589,7 @@ logo acima. Aqui é o lote inteiro de uma vez — o que vai para
 
 ### `def relatorio(identificador, template, titulo, rapido, sim, env)`
 
-*linha 4683*
+*linha 4700*
 
 Monta o relatório .docx a partir das análises já rodadas.
 
@@ -21239,7 +21623,7 @@ Escrito o documento, o `status:` do projeto.yaml passa para `pronto`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4743*
+*linha 4760*
 
 > Nem `pandas` nem `matplotlib` entram neste comando: o relatório lê os
 > manifestos e os `.csv` das rodadas, e é só isso. O `python-docx` entra só
@@ -21247,7 +21631,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def template(saida, sim, env)`
 
-*linha 4823*
+*linha 4840*
 
 Escreve o modelo .docx que o relatório usa, para você ajustar no Word.
 
@@ -21264,7 +21648,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_relatorio(plano)`
 
-*linha 4895*
+*linha 4912*
 
 Quem, de quais análises, sobre qual banco, com qual modelo e qual título.
 
@@ -21277,7 +21661,7 @@ de executar, que é exatamente o que a simulação existe para evitar.
 
 ### `def _tabela_do_relatorio(relatorio)`
 
-*linha 4936*
+*linha 4953*
 
 Uma linha por seção do documento, com os arquivos que entram nela.
 
@@ -21289,7 +21673,7 @@ pergunta deixou de ser «o que entrou?» e passou a ser «o que entrou, e de
 qual rodada?». O nome aparece uma vez por bloco, e não repetido em toda
 linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
-*linha 4957*
+*linha 4974*
 
 > `rodadas` vazio é o `Relatorio` montado à mão — em teste, ou por uma
 > camada de cima que não passou pela varredura. A tabela continua saindo,
@@ -21297,7 +21681,7 @@ linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
 ### `def _alertas_no_terminal(relatorio)`
 
-*linha 4994*
+*linha 5011*
 
 Os avisos que também vão para dentro do documento.
 
@@ -21306,7 +21690,7 @@ que sobra depois de o arquivo ser anexado a um e-mail.
 
 ### `def _fora_do_relatorio(relatorio)`
 
-*linha 5021*
+*linha 5038*
 
 As variáveis que **nenhuma** análise descreveu, e por quê.
 
@@ -21321,7 +21705,7 @@ reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_do_relatorio(plano)`
 
-*linha 5053*
+*linha 5070*
 
 Desenha o que `executar_relatorio` escreveria, lendo o próprio plano.
 

@@ -885,3 +885,29 @@ class TestEscrita:
         raiz = projeto_para_caracterizar("")
         with pytest.raises(SemItensError):
             preparar_caracterizacao(raiz, agora=AGORA)
+
+
+class TestSemPosTeste:
+    """
+    A Tabela 1 tem um p por variável, e o pós-teste fica na comparação: a
+    caracterização chama o `comparar_grupos` sem `pos_teste=True`, e nem calcula os
+    pares — mesmo quando a ANOVA rejeita entre três grupos.
+    """
+
+    def test_a_tabela_1_nao_calcula_os_pares(self, monkeypatch):
+        import flatcap.comparacao as comparacao
+
+        quadro = bancos.para_caracterizar()
+        desvio = quadro["grupo"].map({"Controle": 0, "Dose baixa": 15, "Dose alta": 30})
+        quadro["pas"] = quadro["pas"] + desvio.fillna(0)
+        antes = _caracterizar(Pedido(grupo="grupo", todas=True), quadro=quadro)
+        # Sem o registro, um pós-teste que rodasse pararia num KeyError.
+        monkeypatch.setattr(comparacao, "POS_TESTE", {})
+        depois = _caracterizar(Pedido(grupo="grupo", todas=True), quadro=quadro.copy())
+        pas = _linha(depois.tabelas[0], "pas")
+        assert pas.teste == "ANOVA de Welch"
+        assert pas.p < ALFA
+        assert depois.tabelas == antes.tabelas
+        manifesto = montar_manifesto(depois, DICIONARIO)
+        assert "pós-teste" not in json.dumps(manifesto.itens[0].detalhes, ensure_ascii=False)
+        assert all(a.especie != "pos_teste" for a in manifesto.itens[0].artefatos)

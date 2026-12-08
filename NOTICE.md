@@ -40,6 +40,8 @@ função diz no docstring de onde veio.
 | `hipoteses._raiz` — a busca de raiz do `uniroot`, pelo método de Brent, com que o intervalo aproximado do Wilcoxon e do Mann-Whitney é achado | `R_zeroin2`, em `src/library/stats/src/zeroin.c` | (C) 1999-2016 The R Core Team; a partir do `zeroin` do NETLIB (`c/brent.shar`), com o número máximo de iterações de Peter Dalgaard |
 | `hipoteses._quantil` — o quantil das distribuições exatas do posto sinalizado e da soma dos postos, com a folga de dez épsilons | `qsignrank` e `qwilcox`, em `src/nmath/signrank.c` e `src/nmath/wilcox.c` | (C) 1999-2024 The R Core Team |
 | `hipoteses.friedman` — a estatística de Friedman, com a correção para empates | `src/library/stats/R/friedman.test.R` | (C) 1995-2015 The R Core Team |
+| `hipoteses.ajustar_p` — o ajuste dos p para comparações múltiplas, de Holm e de Benjamini-Hochberg | `p.adjust`, em `src/library/stats/R/p.adjust.R` | (C) 1995-2020 The R Core Team |
+| `hipoteses.dois_a_dois` e `hipoteses.t_combinado_dois_a_dois` — o pós-teste par a par, e o t com o DP combinado de todos os grupos (o `pairwise.t.test`), com o p ajustado na família dos pares | `pairwise.table` e `pairwise.t.test`, em `src/library/stats/R/pairwise.R` | (C) 1995-2020 The R Core Team |
 
 As linhas de direitos autorais são as dos cabeçalhos dos arquivos do R, conferidas no
 código-fonte do R em outubro de 2026 — menos a do `wilcox.test.R`, que é a da versão de onde
@@ -57,7 +59,8 @@ também **não** são transcrição: são contagens em inteiros — por programa
 pelo produto do binômio gaussiano —, e não a recursão do `csignrank` e do `cwilcox` do R.
 
 Os números de referência dos testes — as constantes `*_DO_R` e `REFERENCIAS_DO_R_*` — são
-saídas do R 4.3.3 e dos exemplos da documentação do R, usados para conferir o FlatCap.
+saídas do R 4.3.3 (do 4.5.0, nas do `p.adjust` e dos pós-testes) e dos exemplos da
+documentação do R, usados para conferir o FlatCap.
 
 ### Referências
 

@@ -7,6 +7,29 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [A decidir] — os pós-testes
+
+### Acrescentado
+- O pós-teste da comparação: com três grupos ou medidas ou mais e o teste global rejeitando
+  (p < 0,05), os pares saem numa tabela própria, uma por item —
+  `pos_teste_<variável>_por_<grupo>.csv` ou `pos_teste_<medidas>.csv` —, logo depois da
+  tabela do delineamento, no `.csv` e no `.docx`: o par, o n, a diferença com o IC 95% do par
+  e o p ajustado por Holm. O teste do par é o mesmo de dois grupos, escolhido pelo teste que
+  rodou: t de Welch depois da ANOVA de Welch, t com o DP combinado depois da clássica,
+  Mann-Whitney depois do Kruskal-Wallis, t pareado depois da ANOVA de medidas repetidas e
+  Wilcoxon pareado depois do Friedman — o `pairwise.t.test` e o `pairwise.wilcox.test` do R.
+- `hipoteses.ajustar_p`: o `p.adjust` do R, com Holm e Benjamini-Hochberg, conferido até o
+  último bit; `hipoteses.dois_a_dois` e `hipoteses.t_combinado_dois_a_dois`, os pós-testes.
+- A frase do pós-teste na metodologia, quando algum saiu.
+
+### Mudado
+- As notas das tabelas dos k grupos e das medidas repetidas deixam de dizer que o pós-teste
+  não está no FlatCap, e dizem, item por item, se ele saiu ou por que não.
+- `regras.comparacoes_multiplas` no manifesto da comparação: «nenhuma correção entre os itens;
+  Holm entre os pares de cada pós-teste».
+- A frase do nível de significância da metodologia, com pós-teste: «fora dos pós-testes, não
+  houve correção para comparações múltiplas».
+
 ## [1.24.8] — em preparação
 
 ### Acrescentado

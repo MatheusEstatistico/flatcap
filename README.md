@@ -13,8 +13,9 @@ estatística que recebe as solicitações pelo REDCap:
 > datasets, profiles them, runs descriptive and
 > inferential analyses (normality, cross-tabulation, chi-square/Fisher, Pearson/Spearman/Kendall,
 > one-sample, paired and two-group t-tests, ANOVAs and the rank-based Wilcoxon, Mann-Whitney,
-> Kruskal-Wallis and Friedman tests) checked against R, and writes a `.docx` report. Code,
-> messages and documentation are in Brazilian Portuguese. Licensed under GPL-3.0-or-later.
+> Kruskal-Wallis and Friedman tests, with Holm-adjusted pairwise post-hoc tests) checked against
+> R, and writes a `.docx` report. Code, messages and documentation are in Brazilian Portuguese.
+> Licensed under GPL-3.0-or-later.
 
 ## Princípio
 
@@ -152,7 +153,7 @@ matrícula do projeto, como aparece no `flatcap listar`.
 | `flatcap cruzamento <id>` | Uma tabela cruzada por par da lista `cruzamento:`. |
 | `flatcap associacao <id>` | Qui-quadrado ou Fisher, pela regra de Cochran, para os pares da lista `associacao:`. |
 | `flatcap correlacao <id>` | Pearson, Spearman ou Kendall, pelos pressupostos, para os pares da lista `correlacao:`. |
-| `flatcap comparacao <id>` | Testes t e ANOVAs, ou os de postos — Wilcoxon, Mann-Whitney, Kruskal-Wallis e Friedman —, pelos pressupostos: contra uma referência, entre grupos, entre duas medidas pareadas ou entre medidas repetidas. |
+| `flatcap comparacao <id>` | Testes t e ANOVAs, ou os de postos — Wilcoxon, Mann-Whitney, Kruskal-Wallis e Friedman —, pelos pressupostos: contra uma referência, entre grupos, entre duas medidas pareadas ou entre medidas repetidas. Com três grupos ou medidas ou mais e o teste rejeitando, o pós-teste: o mesmo teste par a par, com o p ajustado por Holm. |
 | `flatcap regressao <id>` | Regressão linear simples, linear múltipla ou logística, pelo tipo do desfecho, para os modelos da lista `regressao:`. |
 | `flatcap caracterizacao <id>` | A Tabela 1: as variáveis da lista `caracterizacao:` por grupo, em média (DP), mediana [Q1 a Q3] ou n (%), com o Total e o p. |
 | `flatcap analisar <id>` | Roda de uma vez as análises da lista `analises:` do `projeto.yaml`. |
@@ -379,7 +380,8 @@ associacao:
 comparacao:
   - [imc, 25]                   # uma amostra, contra a referência
   - [imc, sexo]                 # dois grupos: o t de Welch ou, sem a normal, o Mann-Whitney
-  - [pas, escolaridade, anova]  # três grupos ou mais: a ANOVA clássica, escrita
+  - [pas, escolaridade, anova]  # três grupos ou mais: a ANOVA clássica, escrita; se ela
+                                # rejeitar, o pós-teste — os pares, com o p ajustado por Holm
   - pareado: [pas_0, pas_1]     # as mesmas pessoas, duas vezes: o t pareado ou o Wilcoxon pareado
   - repetidas: [pas_0, pas_1, pas_2]   # três vezes ou mais: a ANOVA de medidas repetidas ou o Friedman
 regressao:

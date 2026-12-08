@@ -3557,14 +3557,15 @@ def _tabelas_da_comparacao(comparacao: Comparacao) -> list[Table]:
     contra a regra sai com a coluna `teste` em amarelo: são destaques de quem lê a
     simulação, e ficam no terminal — o documento não marca nada.
     """
-    from .comparacao import linhas_da_tabela
+    from .comparacao import ESPECIE_POS_TESTE, linhas_da_tabela
     from .normalidade import ALFA
 
     # n, referência e p-valor: números, à direita. Pelo nome, e não pela posição —
     # cada delineamento tem as suas colunas.
     a_direita = {"n", "referência", "p-valor"}
     tabelas: list[Table] = []
-    for csv in comparacao.tabelas:
+    # O pós-teste fica no `.csv` e no documento; aqui, uma frase por item, na nota.
+    for csv in (t for t in comparacao.tabelas if t.especie != ESPECIE_POS_TESTE):
         tabela = Table(
             show_header = True, header_style = "bold", title = csv.titulo,
             title_style = "bold", title_justify = "left",
@@ -3621,6 +3622,13 @@ def _nota_da_comparacao(comparacao: Comparacao) -> Text:
         )
         corpo.append(Text(variavel.justificativa, style = "yellow" if destaque else "dim"))
 
+    frases = [frase for variavel in comparacao.variaveis if (frase := variavel.frase_do_pos_teste)]
+    if frases:
+        corpo.append(Text("\n\nPós-teste (três grupos ou medidas ou mais):", style = "bold"))
+        for frase in frases:
+            corpo.append("\n")
+            corpo.append(Text(frase, style = "dim"))
+
     testadas = len(comparacao.testadas)
     sem_teste = len(comparacao.sem_teste)
     na_ficha = len(comparacao.pela_ficha)
@@ -3635,7 +3643,8 @@ def _nota_da_comparacao(comparacao: Comparacao) -> Text:
                 "",
             ),
             (
-                ". Cada item é um teste, sem correção para comparações múltiplas."
+                ". Cada item é um teste, sem correção para comparações múltiplas"
+                + ("; os pós-testes ajustam os p dos pares de cada item." if frases else ".")
                 if testadas > 1 else ".",
                 "dim",
             ),
@@ -3648,7 +3657,7 @@ def _arvore_da_comparacao(plano: PlanoComparacao) -> Tree:
     """
     Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
     """
-    from .comparacao import UMA_AMOSTRA
+    from .comparacao import ESPECIE_POS_TESTE, UMA_AMOSTRA
 
     arvore = Tree(Text(str(plano.raiz), style = "dim"))
 
@@ -3670,6 +3679,14 @@ def _arvore_da_comparacao(plano: PlanoComparacao) -> Tree:
         )
     )
     for tabela in plano.tabelas:
+        if tabela.especie == ESPECIE_POS_TESTE:
+            ramo.add(
+                Text.assemble(
+                    ("+ ", "green"), (tabela.nome, ""),
+                    (f"   pós-teste, {len(tabela.linhas)} pares", "dim"),
+                )
+            )
+            continue
         itens = len(plano.comparacao.do_delineamento(tabela.especie))
         forma = "um por linha" if tabela.especie == UMA_AMOSTRA else "um bloco por item"
         ramo.add(

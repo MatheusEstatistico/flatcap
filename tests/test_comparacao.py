@@ -38,6 +38,7 @@ os quartis do `quantile` do R, o tipo 7, que é o do `pandas`.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pandas as pd
 import pytest
@@ -72,11 +73,14 @@ from flatcap.comparacao import (
     COLUNA_DO_IC_DA_MEDIA,
     COLUNA_DO_IC_DA_PSEUDOMEDIANA,
     DOIS_GRUPOS,
+    ESPECIE_POS_TESTE,
     FRIEDMAN,
+    GRUPOS,
     K_GRUPOS,
     KRUSKAL_WALLIS,
     MANN_WHITNEY,
     PAREADO,
+    POS_TESTE,
     REGRA,
     REPETIDAS,
     T_DE_WELCH,
@@ -88,9 +92,11 @@ from flatcap.comparacao import (
     ItemInvalidoError,
     Normal,
     Pedido,
+    Pergunta,
     SemItensError,
     VariavelIncompativelError,
     comparar,
+    comparar_grupos,
     executar_comparacao,
     itens_da_ficha,
     linhas_da_tabela,
@@ -101,7 +107,7 @@ from flatcap.comparacao import (
     regra,
 )
 from flatcap.dicionario import CATEGORICA, DATA, IGNORAR, NUMERICA, Linha
-from flatcap.hipoteses import T_DE_STUDENT
+from flatcap.hipoteses import T_COMBINADO, T_DE_STUDENT
 from flatcap.manifesto import (
     ANALISE_COMPARACAO,
     ANALISE_CORRELACAO,
@@ -2038,7 +2044,10 @@ class TestKGruposTabela:
         assert "os graus de liberdade de Welch no denominador" in texto
         assert "Kruskal-Wallis, como o kruskal.test do R" in texto
         assert "Kruskal-Wallis ainda não está" not in texto
-        assert "o pós-teste — ainda não está no FlatCap" in texto
+        assert "ainda não está no FlatCap" not in texto
+        assert "o pós-teste — sai numa tabela própria, com o p ajustado pelo método de Holm" in (
+            texto
+        )
         assert (
             "Nota por Escolaridade: n = 60 (20 em Fundamental, 20 em Médio e 20 em "
             "Superior); o Shapiro-Wilk não rejeita a normal em nenhum dos 3 grupos"
@@ -2050,12 +2059,14 @@ class TestKGruposTabela:
             ARQUIVO_TABELA,
             ARQUIVO_DOIS_GRUPOS,
             ARQUIVO_K_GRUPOS,
+            "pos_teste_nota_por_escolaridade.csv",
         ]
         (item,) = montar_manifesto(comparacao, DICIONARIO_DOS_GRUPOS).itens
         assert [a.arquivo for a in item.artefatos] == [
             ARQUIVO_TABELA,
             ARQUIVO_DOIS_GRUPOS,
             ARQUIVO_K_GRUPOS,
+            "pos_teste_nota_por_escolaridade.csv",
         ]
         assert set(item.detalhes) >= {UMA_AMOSTRA, DOIS_GRUPOS, K_GRUPOS}
 
@@ -2271,6 +2282,7 @@ class TestRepetidasTabela:
             ARQUIVO_DOIS_GRUPOS,
             ARQUIVO_K_GRUPOS,
             ARQUIVO_REPETIDAS,
+            "pos_teste_pas_0_pas_1_pas_2.csv",
         ]
 
     def test_os_detalhes_das_medidas_repetidas(self):
@@ -2286,7 +2298,10 @@ class TestRepetidasTabela:
         ]
         assert pas["epsilon"] == pytest.approx(0.918435, abs=1e-6)
         assert item.colunas == ("pas_0", "pas_1", "pas_2")
-        assert [a.arquivo for a in item.artefatos] == [ARQUIVO_REPETIDAS]
+        assert [a.arquivo for a in item.artefatos] == [
+            ARQUIVO_REPETIDAS,
+            "pos_teste_pas_0_pas_1_pas_2.csv",
+        ]
 
     def test_as_medidas_nao_estao_fora(self):
         manifesto = montar_manifesto(_repetidas((ITEM_PAS,)), DICIONARIO_DAS_REPETIDAS)
@@ -2834,6 +2849,7 @@ class TestPareadoTabela:
             ARQUIVO_K_GRUPOS,
             ARQUIVO_PAREADO,
             ARQUIVO_REPETIDAS,
+            "pos_teste_pas_0_pas_1_pas_2.csv",
         ]
 
     def test_os_detalhes_do_pareado(self):
@@ -3657,11 +3673,16 @@ class TestRelatorio:
         acrescentar_a_ficha(raiz, "comparacao:\n  - repetidas: [pas_0, pas_1, pas_2]\n")
         executar_comparacao(preparar_comparacao(raiz, agora=AGORA))
         pasta = raiz / PASTA_ANALISES / PASTA_COMPARACAO
-        assert sorted(p.name for p in pasta.iterdir()) == [ARQUIVO_MANIFESTO, ARQUIVO_REPETIDAS]
+        assert sorted(p.name for p in pasta.iterdir()) == [
+            ARQUIVO_MANIFESTO,
+            "pos_teste_pas_0_pas_1_pas_2.csv",
+            ARQUIVO_REPETIDAS,
+        ]
         relatorio = preparar_relatorio(raiz, agora=AGORA).relatorio
         assert relatorio.alertas == ()
         secao = next(s for s in relatorio.secoes if s.rotulo == "Comparação")
-        (tabela,) = secao.tabelas
+        tabela, pos_teste = secao.tabelas
+        assert pos_teste.titulo == "Pós-teste: pas_0, pas_1 e pas_2"
         assert [linha[0] for linha in tabela.linhas] == ["pas_0", "pas_1", "pas_2"]
         assert tabela.linhas[0][3] == ANOVA_DE_MEDIDAS_REPETIDAS
 
@@ -3723,3 +3744,187 @@ def test_o_que_so_se_ve_abrindo_o_documento():
     gerar o relatório de um projeto com uma linha testada e uma sem teste e olhar.
     """
     assert True
+
+
+# ── O pós-teste ──────────────────────────────────────────────────────────────────
+
+# Os pós-testes no R 4.5.0, sobre os casos com as duas respostas de
+# `bancos.para_comparar_grupos()` e os casos completos de
+# `bancos.para_comparar_repetidas()` — o p ajustado de cada par, na ordem
+# (1, 2), (1, 3), (2, 3):
+#
+#     pairwise.t.test(nota, escolaridade, pool.sd = FALSE)    # depois da ANOVA de Welch
+#     pairwise.t.test(nota, escolaridade)                     # depois da ANOVA clássica
+#     pairwise.wilcox.test(nota, escolaridade)                # depois do Kruskal-Wallis
+#     pairwise.t.test(y, medida, paired = TRUE)               # depois da ANOVA de MR
+#     pairwise.wilcox.test(y, medida, paired = TRUE)          # depois do Friedman
+POS_TESTE_DO_R = {
+    "welch": (0.035554122473091788, 0.00794671297266193, 0.13255950604607031),
+    "anova": (0.15845306879155244, 0.0021696385052960821, 0.15845306879155244),
+    "kruskal": (0.044464535298900085, 0.010887934534496274, 0.14400240759473182),
+    "anova_mr": (7.9916344899536328e-06, 2.9182346109876219e-10, 0.0018686655668204424),
+    "friedman": (7.035735867495404e-05, 4.0686053015099108e-07, 0.003409139153897445),
+}
+# `t.test(nota[Fundamental], nota[Médio])`: o par de cima da tabela do pós-teste da ANOVA
+# de Welch — t, gl, p sem ajuste, diferença e IC 95%.
+PAR_FUNDAMENTAL_MEDIO_DO_R = (
+    -2.4934469087812947, 33.386590241317862, 0.017777061236545894, -1,
+    (-1.8155861336042272, -0.18441386639577309),
+)
+
+
+ITEM_PAS_FRIEDMAN = ("repetidas", ["pas_0", "pas_1", "pas_2"], "friedman")
+
+
+def _ajustados(variavel):
+    return tuple(par.p_ajustado for par in variavel.pares)
+
+
+class TestPosTeste:
+    """
+    O pós-teste: quando roda, qual roda, e o que sai. A aritmética de cada par está no
+    `test_hipoteses.py`; aqui, a escolha, a tabela e o manifesto.
+    """
+
+    def test_a_anova_de_welch_que_rejeita_leva_ao_t_de_welch_par_a_par(self):
+        (nota,) = _grupos((("nota", "escolaridade"),)).variaveis
+        assert nota.metodo == ANOVA_DE_WELCH
+        assert nota.pos_teste == T_DE_WELCH
+        assert _ajustados(nota) == pytest.approx(POS_TESTE_DO_R["welch"], rel=1e-12)
+        primeiro = nota.pares[0].resultado
+        t, gl, p, diferenca, ic = PAR_FUNDAMENTAL_MEDIO_DO_R
+        assert primeiro.estatistica == pytest.approx(t, rel=1e-12)
+        assert primeiro.gl == pytest.approx((gl,), rel=1e-12)
+        assert primeiro.p == pytest.approx(p, rel=1e-12)
+        assert primeiro.estimativa == pytest.approx(diferenca, rel=1e-12)
+        assert primeiro.ic == pytest.approx(ic, rel=1e-12)
+
+    @pytest.mark.parametrize(
+        ("metodo", "global_", "do_par", "referencia"),
+        [
+            ("anova", ANOVA, T_COMBINADO, "anova"),
+            ("kruskal", KRUSKAL_WALLIS, MANN_WHITNEY, "kruskal"),
+        ],
+    )
+    def test_o_metodo_escrito_no_item_manda_no_pos_teste(
+        self, metodo, global_, do_par, referencia
+    ):
+        """`[nota, escolaridade, kruskal]`: o Mann-Whitney, mesmo com a regra na ANOVA."""
+        (nota,) = _grupos((("nota", "escolaridade", metodo),)).variaveis
+        assert nota.escolha.da_regra == ANOVA_DE_WELCH
+        assert nota.metodo == global_
+        assert nota.pos_teste == do_par
+        assert _ajustados(nota) == pytest.approx(POS_TESTE_DO_R[referencia], rel=1e-12)
+
+    @pytest.mark.parametrize(
+        ("item", "do_par", "referencia"),
+        [
+            (ITEM_PAS, T_PAREADO, "anova_mr"),
+            (ITEM_PAS_FRIEDMAN, WILCOXON_PAREADO, "friedman"),
+        ],
+        ids=["anova", "friedman"],
+    )
+    def test_as_medidas_repetidas(self, item, do_par, referencia):
+        (pas,) = _repetidas((item,)).variaveis
+        assert pas.pos_teste == do_par
+        assert _ajustados(pas) == pytest.approx(POS_TESTE_DO_R[referencia], rel=1e-12)
+
+    def test_o_global_que_nao_rejeita_nao_tem_pos_teste_e_a_nota_diz(self):
+        comparacao = _grupos((("imc", "escolaridade"),))
+        (imc,) = comparacao.variaveis
+        assert imc.resultado.p > 0.05
+        assert imc.pares == ()
+        assert [t.nome for t in comparacao.tabelas] == [ARQUIVO_K_GRUPOS]
+        assert (
+            "IMC (kg/m²) por Escolaridade: a ANOVA de Welch não rejeitou a igualdade "
+            "(p = 0,895), e o pós-teste não foi feito."
+        ) in comparacao.tabela_de(K_GRUPOS).notas
+
+    def test_com_dois_grupos_nao_ha_pos_teste(self):
+        comparacao = _grupos((("imc", "sexo"),))
+        (imc,) = comparacao.variaveis
+        assert imc.resultado.p < 0.05
+        assert imc.pares == ()
+        assert imc.frase_do_pos_teste == ""
+        assert [t.nome for t in comparacao.tabelas] == [ARQUIVO_DOIS_GRUPOS]
+
+    def test_a_tabela_do_pos_teste(self):
+        comparacao = _grupos((("nota", "escolaridade"),))
+        tabela = comparacao.tabelas[1]
+        assert tabela.nome == "pos_teste_nota_por_escolaridade.csv"
+        assert tabela.especie == ESPECIE_POS_TESTE
+        assert tabela.titulo == "Pós-teste: Nota por Escolaridade"
+        assert tabela.colunas == ("par", "n", "diferença (IC 95%)", "p ajustado")
+        assert tabela.linhas == (
+            ("Fundamental × Médio", "20 e 20", "-1,00 (-1,82 a -0,18)", "0,036"),
+            ("Fundamental × Superior", "20 e 20", "-2,00 (-3,23 a -0,77)", "0,008"),
+            ("Médio × Superior", "20 e 20", "-1,00 (-2,32 a 0,32)", "0,133"),
+        )
+        texto = tabela.texto()
+        assert "pós-teste da ANOVA de Welch, que rejeitou a igualdade (p = 0,003)" in texto
+        assert "pairwise.t.test com pool.sd = FALSE" in texto
+        assert "método de Holm sobre os 3 pares" in texto
+        assert "o IC 95% é o de cada par, sem ajuste" in texto
+        assert "Fundamental × Médio: t = -2,49; 33,39 gl; p = 0,018 sem ajuste." in texto
+
+    def test_o_cabecalho_da_diferenca_e_o_do_teste_do_par(self):
+        kruskal = _grupos((("nota", "escolaridade", "kruskal"),)).tabelas[1]
+        assert kruskal.colunas[2] == "diferença de locação (IC 95%)"
+        friedman = _repetidas((ITEM_PAS_FRIEDMAN,)).tabelas[1]
+        assert friedman.colunas[2] == "pseudomediana das diferenças (IC 95%)"
+        assert friedman.linhas[0][:2] == ("PAS basal × PAS 30 dias", "38")
+
+    def test_a_nota_da_tabela_principal_aponta_o_pos_teste(self):
+        notas = _grupos((("nota", "escolaridade"),)).tabela_de(K_GRUPOS).notas
+        assert (
+            "Nota por Escolaridade: a ANOVA de Welch rejeitou a igualdade (p = 0,003); dos 3 "
+            "pares, 2 com p ajustado < 0,05, pelo t de Welch par a par, com o ajuste de Holm "
+            "— em pos_teste_nota_por_escolaridade.csv."
+        ) in notas
+        assert (
+            "cada comparação é um teste; não há correção para comparações múltiplas entre os "
+            "itens — nos pós-testes, os p dos pares de cada item são ajustados."
+        ) in notas
+
+    def test_no_manifesto(self):
+        comparacao = _grupos((("nota", "escolaridade"),))
+        (item,) = montar_manifesto(comparacao, DICIONARIO_DOS_GRUPOS).itens
+        assert [(a.arquivo, a.especie) for a in item.artefatos] == [
+            (ARQUIVO_K_GRUPOS, K_GRUPOS),
+            ("pos_teste_nota_por_escolaridade.csv", ESPECIE_POS_TESTE),
+        ]
+        (nota,) = item.detalhes[K_GRUPOS]
+        pos_teste = nota["pos_teste"]
+        assert pos_teste["teste"] == T_DE_WELCH
+        assert pos_teste["ajuste"] == "Holm"
+        primeiro = pos_teste["pares"][0]
+        assert primeiro["par"] == ["Fundamental", "Médio"]
+        # Seis algarismos significativos, e não seis casas.
+        assert primeiro["p_ajustado"] == 0.0355541
+        assert primeiro["p"] == 0.0177771
+        assert primeiro["ic_95"] == [-1.815586, -0.184414]
+        assert primeiro["estatistica"]["nome"] == "t"
+
+    def test_sem_pos_teste_o_manifesto_nao_ganha_a_chave(self):
+        comparacao = _grupos((("imc", "escolaridade"), ("imc", "sexo")))
+        detalhes = montar_manifesto(comparacao, DICIONARIO_DOS_GRUPOS).itens[0].detalhes
+        assert all("pos_teste" not in d for d in detalhes[K_GRUPOS] + detalhes[DOIS_GRUPOS])
+
+    def test_as_regras_dizem_o_ajuste_e_comecam_com_nenhuma(self):
+        manifesto = montar_manifesto(_grupos((("nota", "escolaridade"),)), DICIONARIO_DOS_GRUPOS)
+        assert manifesto.regras["comparacoes_multiplas"] == (
+            "nenhuma correção entre os itens; Holm entre os pares de cada pós-teste"
+        )
+
+    def test_o_comparar_grupos_so_calcula_os_pares_quando_pedido(self):
+        """O que a caracterização chama: sem `pos_teste=True`, nenhum par."""
+        pergunta = Pergunta(linha=NOTA, delineamento=GRUPOS, grupos=ESCOLARIDADE)
+        quadro = bancos.para_comparar_grupos()
+        sem, _ = comparar_grupos(quadro, pergunta, len(quadro))
+        com, _ = comparar_grupos(quadro, pergunta, len(quadro), pos_teste=True)
+        assert sem.pares == () and sem.pos_teste == ""
+        assert len(com.pares) == 3
+        assert replace(com, pares=(), pos_teste="") == sem
+
+    def test_o_registro_tem_um_pos_teste_para_cada_teste_de_tres_ou_mais(self):
+        assert set(POS_TESTE) == {*REGRA[K_GRUPOS], ANOVA, *REGRA[REPETIDAS]}

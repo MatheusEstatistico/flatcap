@@ -19,6 +19,8 @@ import pytest
 from docx import Document
 from docx.shared import Pt
 
+import bancos
+from conftest import acrescentar_a_ficha
 from flatcap.documento import (
     ARQUIVO_TEMPLATE,
     ESTILO_LEGENDA,
@@ -27,6 +29,7 @@ from flatcap.documento import (
     ESTILO_TITULO,
     escrever_template,
 )
+from flatcap.projeto import PASTA_ANALISES
 from flatcap.relatorio import RelatorioError, executar_relatorio, preparar_relatorio
 
 QUANDO = datetime(2026, 9, 9, 10, 0)
@@ -1077,3 +1080,47 @@ def test_o_que_so_se_ve_abrindo_o_documento():
     das quatro coisas mais graves deste projeto.
     """
     assert True
+
+
+# ── O pós-teste da comparação ───────────────────────────────────────────────────
+
+
+class TestPosTesteNoDocumento:
+    def test_logo_depois_da_tabela_dos_k_grupos_com_a_legenda_na_serie(
+        self, projeto_com_rodada
+    ):
+        """
+        A ANOVA de Welch da nota rejeita e a do IMC não: uma tabela de pós-teste só, logo
+        depois da dos k grupos, com a legenda seguinte da série — e, célula por célula, a
+        do `.csv`.
+        """
+        from flatcap.comparacao import executar_comparacao, preparar_comparacao
+
+        raiz = projeto_com_rodada(bancos.para_comparar_grupos())
+        acrescentar_a_ficha(
+            raiz, "comparacao:\n  - [nota, escolaridade]\n  - [imc, escolaridade]\n"
+        )
+        executar_comparacao(preparar_comparacao(raiz, agora=QUANDO))
+        plano = preparar_relatorio(raiz, agora=QUANDO)
+        executar_relatorio(plano)
+        doc = Document(str(plano.destino))
+
+        legendas = [p.text for p in doc.paragraphs if p.text.startswith("Tabela ")]
+        k_grupos = next(i for i, t in enumerate(legendas) if "três grupos ou mais" in t)
+        assert legendas[k_grupos + 1] == (
+            f"Tabela {k_grupos + 2}. Pós-teste: nota por escolaridade"
+        )
+        assert sum("Pós-teste" in legenda for legenda in legendas) == 1
+
+        cabecalhos = [[c.text.strip() for c in t.rows[0].cells] for t in doc.tables]
+        posicao = cabecalhos.index(["par", "n", "diferença (IC 95%)", "p ajustado"])
+        assert cabecalhos[posicao - 1][:2] == ["variável", "grupo"]
+        csv = raiz / PASTA_ANALISES / "comparacao" / "pos_teste_nota_por_escolaridade.csv"
+        do_csv = [
+            linha.split(";")
+            for linha in csv.read_text(encoding="utf-8-sig").splitlines()
+            if linha and not linha.startswith("#")
+        ]
+        tabela = doc.tables[posicao]
+        assert [[c.text.strip() for c in linha.cells] for linha in tabela.rows] == do_csv
+        assert do_csv[1][0] == "Fundamental × Médio"
