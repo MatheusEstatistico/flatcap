@@ -94,7 +94,9 @@ A régua é a que a Fase 7 aprendeu teste a teste, em três degraus:
 
 Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. O
 pós-teste é **o mesmo teste de dois grupos, par a par, com o p ajustado pelo método de
-Holm** — o `pairwise.t.test` e o `pairwise.wilcox.test` do R: ver `dois_a_dois`. Os pares
+Holm** — o `pairwise.t.test` e o `pairwise.wilcox.test` do R: ver `dois_a_dois`. Depois
+da ANOVA clássica, o t de cada par usa o DP combinado de todos os grupos, que é o
+pressuposto dela: ver `t_combinado_dois_a_dois`. Os pares
 são os de sempre, já conferidos — o t de Welch, o Mann-Whitney, o t pareado, o Wilcoxon
 pareado —, e saem com a estimativa e o intervalo deles, na unidade da variável.
 
@@ -182,6 +184,8 @@ WILCOXON_PAREADO = "Wilcoxon pareado"
 MANN_WHITNEY = "Mann-Whitney"
 KRUSKAL_WALLIS = "Kruskal-Wallis"
 FRIEDMAN = "Friedman"
+# O pós-teste da ANOVA clássica: o t de cada par com o DP combinado de todos os grupos.
+T_COMBINADO = "t com o DP combinado"
 
 # Os ajustes do `p.adjust` do R que o `ajustar_p` faz, com o nome que vai para a nota.
 HOLM = "Holm"
@@ -1289,7 +1293,9 @@ def dois_a_dois(
     sozinhos: o `pairwise.wilcox.test` chama o `wilcox.test` com o `exact` padrão.
 
     **Uma função, e não uma por pós-teste**: o que muda de um para outro é o teste do
-    par, que já está aqui, conferido; a família e o ajuste são os mesmos.
+    par, que já está aqui, conferido; a família e o ajuste são os mesmos. Só o t com o
+    DP combinado tem função própria — ver `t_combinado_dois_a_dois` —, porque o par
+    dele usa a variância de todos os grupos.
 
     Derivada do `pairwise.table`, em `src/library/stats/R/pairwise.R`, do R — (C)
     1995-2020 The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
@@ -1306,6 +1312,63 @@ def dois_a_dois(
             pares.append((i, j, teste(grupos[i], grupos[j]), ""))
         except ValueError as erro:
             pares.append((i, j, None, str(erro)))
+    return _ajustados(pares, ajuste)
+
+
+def t_combinado_dois_a_dois(
+    grupos: Sequence[Sequence[float]], ajuste: str = HOLM
+) -> tuple[Par, ...]:
+    """
+    O pós-teste da ANOVA clássica: o `pairwise.t.test` do R com o padrão dele,
+    `pool.sd = TRUE` — o t de cada par com o desvio padrão combinado de **todos** os
+    grupos, e os N − k graus de liberdade da ANOVA:
+
+        s² = Σ (nᵢ − 1) sᵢ² / (N − k)
+        t  = (x̄ᵢ − x̄ⱼ) / [s √(1/nᵢ + 1/nⱼ)]
+        IC = x̄ᵢ − x̄ⱼ ± t(0,975; N − k) · s √(1/nᵢ + 1/nⱼ)
+
+    É o mesmo pressuposto da ANOVA que veio antes — as variâncias iguais —, e por isso
+    o par dela, e não o t de Student de dois grupos, que combinaria só as duas. O
+    `pairwise.t.test` não dá o intervalo; ele é o do `confint` do `lm(y ~ g)` com o
+    segundo grupo como referência, e é assim que os testes o conferem.
+
+    Raises:
+        ValueError: as barreiras da ANOVA — menos de dois grupos, menos de dois valores
+            em algum, valores que não variam dentro dos grupos, valor ausente ou
+            infinito —, ou o ajuste que o `ajustar_p` não conhece.
+    """
+    from scipy import stats
+
+    vetores = _grupos_da_anova(grupos)
+    if sem_variacao_nos_grupos(vetores, variancias_iguais=True):
+        raise ValueError("os valores não variam dentro dos grupos: o t é uma divisão por zero")
+    tamanhos = [int(vetor.shape[0]) for vetor in vetores]
+    gl = float(sum(tamanhos) - len(vetores))
+    desvio = math.sqrt(
+        sum((n - 1) * float(v.var(ddof=1)) for n, v in zip(tamanhos, vetores, strict=True)) / gl
+    )
+    quantil = float(stats.t.ppf((1 + CONFIANCA) / 2, gl))
+
+    pares: list[tuple[int, int, Resultado | None, str]] = []
+    for i, j in _indices_dos_pares(len(vetores)):
+        diferenca = float(vetores[i].mean()) - float(vetores[j].mean())
+        erro_padrao = desvio * math.sqrt(1 / tamanhos[i] + 1 / tamanhos[j])
+        estatistica = diferenca / erro_padrao
+        resultado = Resultado(
+            metodo=T_COMBINADO,
+            estatistica=estatistica,
+            nome_da_estatistica="t",
+            p=min(1.0, 2 * float(stats.t.sf(abs(estatistica), gl))),
+            gl=(gl,),
+            calculo_do_p="t de Student com o DP combinado de todos os grupos e N − k graus "
+            "de liberdade",
+            estimativa=diferenca,
+            nome_da_estimativa="diferença de médias",
+            ic=(diferenca - quantil * erro_padrao, diferenca + quantil * erro_padrao),
+            referencia=0.0,
+            confianca_do_ic=CONFIANCA,
+        )
+        pares.append((i, j, resultado, ""))
     return _ajustados(pares, ajuste)
 
 
@@ -1823,6 +1886,7 @@ __all__ = [
     "HOLM",
     "KRUSKAL_WALLIS",
     "MANN_WHITNEY",
+    "T_COMBINADO",
     "T_DE_STUDENT",
     "T_DE_WELCH",
     "T_PAREADO",
@@ -1844,6 +1908,7 @@ __all__ = [
     "sem_variacao_entre_medidas",
     "sem_variacao_nas_diferencas",
     "sem_variacao_nos_grupos",
+    "t_combinado_dois_a_dois",
     "t_de_student",
     "t_de_welch",
     "t_pareado",

@@ -41,7 +41,7 @@ função diz no docstring de onde veio.
 | `hipoteses._quantil` — o quantil das distribuições exatas do posto sinalizado e da soma dos postos, com a folga de dez épsilons | `qsignrank` e `qwilcox`, em `src/nmath/signrank.c` e `src/nmath/wilcox.c` | (C) 1999-2024 The R Core Team |
 | `hipoteses.friedman` — a estatística de Friedman, com a correção para empates | `src/library/stats/R/friedman.test.R` | (C) 1995-2015 The R Core Team |
 | `hipoteses.ajustar_p` — o ajuste dos p para comparações múltiplas, de Holm e de Benjamini-Hochberg | `p.adjust`, em `src/library/stats/R/p.adjust.R` | (C) 1995-2020 The R Core Team |
-| `hipoteses.dois_a_dois` — o pós-teste par a par, com o p ajustado na família dos pares | `pairwise.table`, em `src/library/stats/R/pairwise.R` | (C) 1995-2020 The R Core Team |
+| `hipoteses.dois_a_dois` e `hipoteses.t_combinado_dois_a_dois` — o pós-teste par a par, e o t com o DP combinado de todos os grupos (o `pairwise.t.test`), com o p ajustado na família dos pares | `pairwise.table` e `pairwise.t.test`, em `src/library/stats/R/pairwise.R` | (C) 1995-2020 The R Core Team |
 
 As linhas de direitos autorais são as dos cabeçalhos dos arquivos do R, conferidas no
 código-fonte do R em outubro de 2026 — menos a do `wilcox.test.R`, que é a da versão de onde
