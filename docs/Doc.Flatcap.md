@@ -16820,7 +16820,7 @@ O índice ou o expoente em caractere Unicode, ou depois da marca quando falta al
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*739 linhas.*
+*795 linhas.*
 
 A metodologia — o parágrafo da primeira página que o cliente leva para o artigo.
 
@@ -16948,61 +16948,75 @@ e não num artigo.
 > a regra escolheu também em algum pareado, e a frase do pareado sai sozinha quando ela
 > só escolheu nele.
 
+### `FRASE_POS_TESTE`
+
+*linha 222*
+
+> Sai quando algum item de três grupos ou medidas ou mais saiu com pós-teste. As chaves
+> são os nomes do teste do par que o manifesto grava, no `pos_teste` do item.
+
 ### `FRASE_REGRESSAO`
 
-*linha 223*
+*linha 237*
 
 > A regressão: os modelos que rodaram — as lineares juntas, «regressão linear simples e
 > múltipla», e a logística depois. As chaves são os nomes que o manifesto grava.
 
 ### `RAZOES`
 
-*linha 232*
+*linha 246*
 
 > Sai quando a logística rodou: o leitor do artigo precisa saber que o número da tabela é
 > um OR, e que o intervalo é o de Wald, e não o de verossimilhança perfilada do R.
 
 ### `FRASE_RESIDUOS`
 
-*linha 238*
+*linha 252*
 
 > Sai quando alguma linear rodou. O Q-Q entra quando a rodada desenhou.
 
+### `SEM_CORRECAO_FORA_DOS_POS_TESTES`
+
+*linha 260*
+
+> Quando algum pós-teste saiu: o Holm já foi dito na frase dele, e o «sem correção» vale
+> para o resto.
+
 ### `FRASE_PROGRAMAS`
 
-*linha 247*
+*linha 266*
 
 > A última frase. `{versao}` é o `VERSAO` com a versão do Python das rodadas — o
 > `VERSOES`, quando elas rodaram em Pythons diferentes —, e some quando o manifesto
 > não registra o Python.
 
-*No módulo, linha 254:*
+*No módulo, linha 273:*
 
 > ─────────────────────────────────────────────────────────────────────────────
 
 ### `_TESTAM`
 
-*linha 256*
+*linha 275*
 
 > As análises que testam hipótese, e por isso pedem a frase do nível de significância. A
 > caracterização, só quando saiu com o p: sem ele, ela descreve e não testa.
 
 ### `_ALFA_PADRAO`
 
-*linha 267*
+*linha 286*
 
 > O alfa de quem não o registra: a associação só relata o p. É o das outras análises.
 
 ### `_FORMA_DA_MEDIA`
 
-*linha 274*
+*linha 293*
 
 > A forma das numéricas na caracterização, como o manifesto dela a grava: os cabeçalhos
 > do resumo da comparação.
 
 ### `class Metodologia`
 
-*linha 281*
+*linha 300*
 
 O subtítulo, o parágrafo, e o que ficou sem frase.
 
@@ -17013,11 +17027,11 @@ rodou: um aviso de terminal, e não um texto inventado no documento.
 
 #### `def texto(self)`
 
-*linha 296*
+*linha 315*
 
 ### `def montar_metodologia(manifestos)`
 
-*linha 300*
+*linha 319*
 
 O parágrafo de metodologia das rodadas, na ordem de uma seção de métodos.
 
@@ -17025,7 +17039,7 @@ Recebe os manifestos — e não o banco, nem a ficha: o que o parágrafo afirma 
 as rodadas registraram. Uma análise fora da `ORDEM` (uma que venha depois desta
 versão) não quebra nada: ela fica sem frase e aparece em `sem_frase`.
 
-*linha 330*
+*linha 349*
 
 > O nível de significância só quando alguma frase nomeou um teste: uma comparação
 > em que toda linha saiu "não testado" não tem p a ler contra ele. A frase da
@@ -17035,7 +17049,7 @@ versão) não quebra nada: ela fica sem frase e aparece em `sem_frase`.
 
 ### `def _caracterizacao(manifesto)`
 
-*linha 351*
+*linha 370*
 
 «As características dos participantes foram descritas por sexo, em frequências
 absolutas e relativas e em média e desvio padrão ou mediana e quartis, conforme o
@@ -17048,49 +17062,62 @@ das numéricas, os grupos, e os testes que deram p.
 
 ### `def _descritiva(manifesto)`
 
-*linha 427*
+*linha 446*
 
 ### `def _cruzamento(manifesto)`
 
-*linha 441*
+*linha 460*
 
 ### `def _associacao(manifesto)`
 
-*linha 445*
+*linha 464*
 
 ### `def _normalidade(manifesto)`
 
-*linha 461*
+*linha 480*
 
 ### `def _correlacao(manifesto)`
 
-*linha 468*
+*linha 487*
 
-*linha 477*
+*linha 496*
 
 > «pelo coeficiente de Pearson ou, quando …, pelo de Spearman»: o primeiro é o da
 > regra quando nada a desvia; os outros vêm com o porquê, e sem repetir o nome.
 
 ### `def _comparacao(manifesto)`
 
-*linha 492*
+*linha 511*
 
-*linha 510*
+*linha 529*
 
 > O verbo concorda com os testes do primeiro delineamento, que é o sujeito dele; nos
 > outros ele fica subentendido: «usou-se o t para uma amostra; entre dois grupos, …».
 
+### `def _pos_teste(linhas)`
+
+*linha 559*
+
+A frase do pós-teste, com o espaço da frente, ou vazio: os testes dos pares que
+rodaram, na ordem do `POS_TESTES`, como o resto do parágrafo nomeia só o que rodou.
+
 ### `def _regressao(manifesto)`
 
-*linha 539*
+*linha 577*
 
 ### `def _significancia(manifestos)`
 
-*linha 576*
+*linha 614*
+
+### `def _com_pos_teste(manifestos)`
+
+*linha 634*
+
+Algum item de alguma rodada da comparação saiu com pós-teste.
 
 ### `def _programas(manifestos)`
 
-*linha 593*
+*linha 646*
 
 "As análises foram feitas usando a linguagem Python versão 3.11."
 
@@ -17101,18 +17128,18 @@ máquina e o 3.11.9 de outra são o mesmo Python para quem lê o artigo.
 
 ### `def _detalhes(manifesto)`
 
-*linha 620*
+*linha 673*
 
 Os `detalhes` do item da rodada. As análises que testam escrevem um item só, com
 todos os pares, linhas e delineamentos dentro dele.
 
 ### `def _linhas(manifesto, chave)`
 
-*linha 631*
+*linha 684*
 
 ### `def _testados(manifesto)`
 
-*linha 638*
+*linha 691*
 
 Quantos testes de hipótese a rodada fez — para a frase das comparações múltiplas.
 
@@ -17120,7 +17147,7 @@ A normalidade não conta: o Shapiro-Wilk ali é pressuposto, e não resultado.
 
 ### `def _nada_testado(manifesto)`
 
-*linha 653*
+*linha 706*
 
 A rodada não deu frase porque não testou nada — e o manifesto diz isso.
 
@@ -17130,53 +17157,53 @@ manifesto que não registra o que rodou, que vira aviso.
 
 ### `def _sem_repetir_teste(testes)`
 
-*linha 665*
+*linha 718*
 
 «o teste t de Welch e o de Mann-Whitney»: o segundo «teste» fica subentendido.
 
 ### `def _maiuscula(texto)`
 
-*linha 676*
+*linha 729*
 
 ### `def _minuscula(rotulo)`
 
-*linha 680*
+*linha 733*
 
 «Sexo» → «sexo», para o meio da frase; a sigla fica como está: «IMC», «pH».
 
 ### `def _pelo(teste)`
 
-*linha 687*
+*linha 740*
 
 «o teste t de Welch» → «pelo teste t de Welch»; «a ANOVA de Welch» → «pela …».
 
 ### `def _sem_repetir_pelo_teste(testes)`
 
-*linha 693*
+*linha 746*
 
 Depois do primeiro «pelo teste», os outros ficam «pelo de Mann-Whitney».
 
 ### `def _ou(itens)`
 
-*linha 705*
+*linha 758*
 
 `["a"]` → «a»; `["a", "b", "c"]` → «a, b ou c».
 
 ### `def _lista(itens)`
 
-*linha 712*
+*linha 765*
 
 `["a"]` → «a»; `["a", "b", "c"]` → «a, b e c».
 
 ### `def _numero(valor)`
 
-*linha 720*
+*linha 773*
 
 5.0 → «5»; 2.5 → «2,5». O alfa em percentual, sem zero sobrando.
 
 ### `def _chave_de_versao(versao)`
 
-*linha 725*
+*linha 778*
 
 ## `flatcap/relatorio.py`
 

@@ -27,6 +27,7 @@ from datetime import datetime
 
 import pytest
 
+import bancos
 from conftest import acrescentar_a_ficha
 from flatcap import analises, associacao, comparacao, correlacao, regressao
 from flatcap.manifesto import (
@@ -50,6 +51,7 @@ from flatcap.metodologia import (
     LINEARES,
     LOGISTICA,
     ORDEM,
+    POS_TESTES,
     TITULO,
     montar_metodologia,
 )
@@ -144,6 +146,10 @@ class TestOsNomesSaoOsDasAnalises:
             comparacao.REPETIDAS,
         )
         assert tuple(COMPARACOES) == comparacao.DELINEAMENTOS
+
+    def test_os_pos_testes_sao_os_da_comparacao(self):
+        """Um pós-teste novo no `POS_TESTE` sem entrar aqui sairia do parágrafo em silêncio."""
+        assert set(POS_TESTES) == {teste for teste, _ in comparacao.POS_TESTE.values()}
 
     def test_os_metodos_da_correlacao(self):
         assert set(CORRELACOES) == set(correlacao.METODOS.values())
@@ -402,6 +408,34 @@ class TestCorrelacao:
 
 
 class TestComparacao:
+    def test_o_pos_teste_que_rodou(self):
+        welch = {**_linha("ANOVA de Welch"), "pos_teste": {"teste": "t de Welch"}}
+        texto = _texto(_manifesto(ANALISE_COMPARACAO, {"k_grupos": [welch]}))
+        assert texto.count("Holm") == 1
+        assert (
+            "Quando o teste entre três grupos ou mais, ou entre medidas repetidas, rejeitou "
+            "a igualdade, os pares foram comparados dois a dois — pelo teste t de Welch —, "
+            "com os valores-p ajustados pelo método de Holm."
+        ) in texto
+
+    def test_os_pos_testes_na_ordem_do_registro(self):
+        kruskal = {**_linha("Kruskal-Wallis"), "pos_teste": {"teste": "Mann-Whitney"}}
+        welch = {**_linha("ANOVA de Welch"), "pos_teste": {"teste": "t de Welch"}}
+        friedman = {**_linha("Friedman"), "pos_teste": {"teste": "Wilcoxon pareado"}}
+        texto = _texto(
+            _manifesto(ANALISE_COMPARACAO, {"k_grupos": [kruskal, welch], "repetidas": [friedman]})
+        )
+        assert (
+            "— pelo teste t de Welch, pelo de Mann-Whitney e pelo de Wilcoxon pareado —"
+        ) in texto
+
+    def test_sem_pos_teste_nao_ha_a_frase(self):
+        texto = _texto(
+            _manifesto(ANALISE_COMPARACAO, {"k_grupos": [_linha("ANOVA de Welch")]})
+        )
+        assert "pares" not in texto
+        assert "Holm" not in texto
+
     def test_um_delineamento_e_um_teste(self):
         texto = _texto(
             _manifesto(ANALISE_COMPARACAO, {"dois_grupos": [_linha("t de Welch")]})
@@ -607,6 +641,26 @@ class TestSignificancia:
             )
         )
         assert "comparações múltiplas" not in texto
+
+    def test_com_pos_teste_a_frase_diz_onde_nao_houve_correcao(self):
+        """O Holm já foi dito na frase do pós-teste; o «sem correção» é do resto."""
+        welch = {**_linha("ANOVA de Welch"), "pos_teste": {"teste": "t de Welch"}}
+        texto = _texto(
+            _manifesto(
+                ANALISE_COMPARACAO,
+                {"k_grupos": [welch, _linha("Kruskal-Wallis")], "testadas": 2},
+                {
+                    "comparacoes_multiplas": (
+                        "nenhuma correção entre os itens; Holm entre os pares de cada "
+                        "pós-teste"
+                    )
+                },
+            )
+        )
+        assert (
+            "Adotou-se o nível de significância de 5%; fora dos pós-testes, não houve "
+            "correção para comparações múltiplas."
+        ) in texto
 
     def test_mais_de_um_teste_diz_que_nao_houve_correcao(self):
         texto = _texto(
@@ -969,6 +1023,19 @@ class TestComAsRodadasDeVerdade:
         assert [modelo["modelo"] for modelo in modelos] == [regressao.LINEAR_MULTIPLA]
         assert "por regressão linear múltipla, com intervalos de confiança de 95%." in texto
         assert "pelo teste de Shapiro-Wilk." in texto  # rodada sem gráficos: sem o Q-Q
+
+    def test_o_pos_teste_de_uma_rodada_de_verdade(self, projeto_com_rodada):
+        """A ANOVA de Welch da nota rejeita entre as três escolaridades: o t de Welch."""
+        from flatcap.comparacao import executar_comparacao, preparar_comparacao
+
+        raiz = projeto_com_rodada(bancos.para_comparar_grupos())
+        acrescentar_a_ficha(raiz, "comparacao:\n  - [nota, escolaridade]\n")
+        executar_comparacao(preparar_comparacao(raiz, agora=QUANDO))
+        manifesto = ler_manifesto(raiz / PASTA_ANALISES / "comparacao")
+        (nota,) = manifesto.itens[0].detalhes["k_grupos"]
+        assert nota["pos_teste"]["teste"] == "t de Welch"
+        texto = montar_metodologia([manifesto]).texto
+        assert "os pares foram comparados dois a dois — pelo teste t de Welch —" in texto
 
     def test_a_versao_e_a_do_python_que_rodou(self, rodadas):
         texto = montar_metodologia(rodadas).texto

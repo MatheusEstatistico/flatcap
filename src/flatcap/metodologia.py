@@ -219,6 +219,20 @@ FRASE_REGRA_DO_PAREADO = (
     "diferenças entre as medidas pareadas, e o de postos nos demais casos."
 )
 EXCECAO = "Exceto quando o teste foi definido de antemão, "
+# Sai quando algum item de três grupos ou medidas ou mais saiu com pós-teste. As chaves
+# são os nomes do teste do par que o manifesto grava, no `pos_teste` do item.
+FRASE_POS_TESTE = (
+    "Quando o teste entre três grupos ou mais, ou entre medidas repetidas, rejeitou a "
+    "igualdade, os pares foram comparados dois a dois — {testes} —, com os valores-p "
+    "ajustados pelo método de Holm."
+)
+POS_TESTES: dict[str, str] = {
+    "t com o DP combinado": "pelo teste t com o desvio padrão combinado dos grupos",
+    "t de Welch": "pelo teste t de Welch",
+    "Mann-Whitney": "pelo teste de Mann-Whitney",
+    "t pareado": "pelo teste t pareado",
+    "Wilcoxon pareado": "pelo teste de Wilcoxon pareado",
+}
 
 # A regressão: os modelos que rodaram — as lineares juntas, «regressão linear simples e
 # múltipla», e a logística depois. As chaves são os nomes que o manifesto grava.
@@ -243,6 +257,11 @@ FRASE_RESIDUOS = (
 
 FRASE_SIGNIFICANCIA = "Adotou-se o nível de significância de {alfa}%{multiplas}."
 SEM_CORRECAO = ", sem correção para comparações múltiplas"
+# Quando algum pós-teste saiu: o Holm já foi dito na frase dele, e o «sem correção» vale
+# para o resto.
+SEM_CORRECAO_FORA_DOS_POS_TESTES = (
+    "; fora dos pós-testes, não houve correção para comparações múltiplas"
+)
 
 # A última frase. `{versao}` é o `VERSAO` com a versão do Python das rodadas — o
 # `VERSOES`, quando elas rodaram em Pythons diferentes —, e some quando o manifesto
@@ -523,17 +542,36 @@ def _comparacao(manifesto: Manifesto) -> str:
         frase = "; ".join(blocos[:-1]) + f"; e {blocos[-1]}."
 
     pela_regra = [onde for onde, linha in testadas if not linha.get("escrito_na_ficha")]
-    if not pela_regra:
-        return frase
-    if set(pela_regra) == {"pareado"}:
-        regra = FRASE_REGRA_DO_PAREADO
-    else:
-        regra = FRASE_REGRA_DA_COMPARACAO.format(
-            pareado=NO_PAREADO if "pareado" in pela_regra else ""
-        )
-    if len(pela_regra) < len(testadas):
-        return f"{frase} {EXCECAO}{regra}"
-    return f"{frase} {_maiuscula(regra)}"
+    if pela_regra:
+        if set(pela_regra) == {"pareado"}:
+            regra = FRASE_REGRA_DO_PAREADO
+        else:
+            regra = FRASE_REGRA_DA_COMPARACAO.format(
+                pareado=NO_PAREADO if "pareado" in pela_regra else ""
+            )
+        if len(pela_regra) < len(testadas):
+            frase = f"{frase} {EXCECAO}{regra}"
+        else:
+            frase = f"{frase} {_maiuscula(regra)}"
+    return frase + _pos_teste(linha for _, linha in testadas)
+
+
+def _pos_teste(linhas: Iterable[dict[str, Any]]) -> str:
+    """
+    A frase do pós-teste, com o espaço da frente, ou vazio: os testes dos pares que
+    rodaram, na ordem do `POS_TESTES`, como o resto do parágrafo nomeia só o que rodou.
+    """
+    rodaram = {
+        pos_teste.get("teste")
+        for linha in linhas
+        if isinstance(pos_teste := linha.get("pos_teste"), dict)
+    }
+    testes = [nome for teste, nome in POS_TESTES.items() if teste in rodaram]
+    if not testes:
+        return ""
+    if len(testes) > 1:
+        testes = [testes[0], *(t.replace("pelo teste ", "pelo ", 1) for t in testes[1:])]
+    return " " + FRASE_POS_TESTE.format(testes=_lista(testes))
 
 
 def _regressao(manifesto: Manifesto) -> str:
@@ -585,8 +623,23 @@ def _significancia(manifestos: Sequence[Manifesto]) -> str:
         str(manifesto.regras.get("comparacoes_multiplas", "")).startswith("nenhuma")
         for manifesto in manifestos
     )
-    return FRASE_SIGNIFICANCIA.format(
-        alfa=_numero(alfa * 100), multiplas=SEM_CORRECAO if sem_correcao else ""
+    multiplas = ""
+    if sem_correcao:
+        multiplas = (
+            SEM_CORRECAO_FORA_DOS_POS_TESTES if _com_pos_teste(manifestos) else SEM_CORRECAO
+        )
+    return FRASE_SIGNIFICANCIA.format(alfa=_numero(alfa * 100), multiplas=multiplas)
+
+
+def _com_pos_teste(manifestos: Sequence[Manifesto]) -> bool:
+    """Algum item de alguma rodada da comparação saiu com pós-teste."""
+    return any(
+        isinstance(linha, dict) and isinstance(linha.get("pos_teste"), dict)
+        for manifesto in manifestos
+        if manifesto.analise == ANALISE_COMPARACAO
+        for linhas in _detalhes(manifesto).values()
+        if isinstance(linhas, list)
+        for linha in linhas
     )
 
 
@@ -728,6 +781,9 @@ def _chave_de_versao(versao: str) -> tuple[int, ...]:
 
 __all__ = [
     "COMPARACOES",
+    "FRASE_POS_TESTE",
+    "POS_TESTES",
+    "SEM_CORRECAO_FORA_DOS_POS_TESTES",
     "CORRELACOES",
     "DELINEAMENTOS",
     "LINEARES",

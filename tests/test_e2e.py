@@ -661,6 +661,74 @@ class TestFluxoCompleto:
         )
         assert [[c.text.strip() for c in linha.cells] for linha in quadro.rows] == do_csv
 
+    def test_o_pos_teste_do_analisar_ao_docx(self, tmp_path):
+        """
+        Os pós-testes de ponta a ponta, pelo `analisar` e pelo `relatorio`: a nota rejeita
+        entre as escolaridades e as três PAS diferem, e cada um ganha a sua tabela, logo
+        depois da do delineamento; a renda não rejeita, e não ganha. No `.docx`, as duas
+        tabelas são, célula por célula, as dos `.csv`, e a metodologia diz o Holm.
+        """
+        import pandas as pd
+        from docx import Document
+
+        medidas = bancos.para_comparar_repetidas()[["pas_0", "pas_1", "pas_2"]]
+        quadro = pd.concat(
+            [
+                bancos.para_comparar_grupos().reset_index(drop=True),
+                medidas.rename(columns={"pas_1": "pas_3", "pas_2": "pas_6"}).reset_index(
+                    drop=True
+                ),
+            ],
+            axis=1,
+        )
+        anexo = bancos.csv_do_r(tmp_path / "banco.csv", quadro)
+        with servidor_falso.subir(
+            registros=REGISTROS, anexos={"40": ("banco.csv", anexo.read_bytes())}
+        ) as api:
+            env = api.env(tmp_path)
+            assert flatcap("novo", "40", "--sim", env=env).returncode == 0
+            raiz = tmp_path / "FlatCapRoot" / "00740 - Ana Cláudia Menezes" / "Projeto 040"
+            assert flatcap("perfil", "40", "--sim", env=env).returncode == 0
+            escrever_analises(raiz, "analises: [descritiva, comparacao]")
+            acrescentar_a_ficha(
+                raiz,
+                "comparacao:\n  - [renda, escolaridade]\n  - [nota, escolaridade]\n"
+                "  - repetidas: [pas_0, pas_3, pas_6]\n",
+            )
+            lote = flatcap("analisar", "40", "--sem-graficos", "--sim", env=env)
+            assert lote.returncode == 0, lote.stdout + lote.stderr
+            assert "e o pós-teste não foi feito" in " ".join(lote.stdout.split())
+            relatorio = flatcap("relatorio", "40", "--sim", env=env)
+            assert relatorio.returncode == 0, relatorio.stdout + relatorio.stderr
+
+        pasta = raiz / "3. Análises" / "comparacao"
+        assert sorted(p.name for p in pasta.glob("pos_teste_*.csv")) == [
+            "pos_teste_nota_por_escolaridade.csv",
+            "pos_teste_pas_0_pas_3_pas_6.csv",
+        ]
+        documento = Document(str(next(raiz.glob("Relatorio_*.docx"))))
+        legendas = [p.text for p in documento.paragraphs if p.text.startswith("Tabela ")]
+        assert [legenda.split(". ", 1)[1] for legenda in legendas[-4:]] == [
+            "Comparação entre três grupos ou mais",
+            "Pós-teste: nota por escolaridade",
+            "Comparação entre medidas repetidas",
+            "Pós-teste: pas_0, pas_3 e pas_6",
+        ]
+        celulas = [
+            [[c.text.strip() for c in linha.cells] for linha in tabela.rows]
+            for tabela in documento.tables
+        ]
+        for arquivo in pasta.glob("pos_teste_*.csv"):
+            do_csv = [
+                linha.split(";")
+                for linha in arquivo.read_text(encoding="utf-8-sig").splitlines()
+                if linha and not linha.startswith("#")
+            ]
+            assert do_csv in celulas
+        metodologia = " ".join(p.text for p in documento.paragraphs)
+        assert "pelo teste t de Welch e pelo t pareado" in metodologia
+        assert "ajustados pelo método de Holm" in metodologia
+
     def test_o_pareado_do_docx_e_o_do_csv(self, tmp_path):
         """
         O pareado pela mesma régua: as duas medidas da PAS pelo t pareado, as duas da dor
