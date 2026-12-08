@@ -2814,6 +2814,77 @@ REFERENCIAS_DO_R_POS_TESTE_T_PAREADO = [
     ]),
 ]
 
+# O `wilcoxon_pareado`: o `wilcox.test(x, y, paired = TRUE, conf.int = TRUE)` de cada
+# par, sobre o `pas`, o `quatro` e o `vinte`. Mesma forma.
+REFERENCIAS_DO_R_POS_TESTE_WILCOXON_PAREADO = [
+    ("pas", [
+        (
+            0, 1, 55, 0.005857099085284128, 0.017571297255852384, 4.500022280066098,
+            2.500034010872856, 6.999980663254139,
+        ),
+        (
+            0, 2, 55, 0.005857099085284128, 0.017571297255852384, 8.00005779323229,
+            5.0000183647974445, 10.999983823383227,
+        ),
+        (
+            1, 2, 52, 0.013063960833068171, 0.017571297255852384, 3.000049378908051,
+            1.0000366222955617, 5.000013415936997,
+        ),
+    ]),
+    ("quatro", [
+        (
+            0, 1, 55, 0.005857099085284128, 0.03268580666223897, 4.500022280066098,
+            2.500034010872856, 6.999980663254139,
+        ),
+        (
+            0, 2, 55, 0.005857099085284128, 0.03268580666223897, 8.00005779323229,
+            5.0000183647974445, 10.999983823383227,
+        ),
+        (
+            0, 3, 55, 0.005825024199461524, 0.03268580666223897, 11.00000822303591,
+            8.500012212389366, 13.500039311745411,
+        ),
+        (
+            1, 2, 52, 0.013063960833068171, 0.03268580666223897, 3.000049378908051,
+            1.0000366222955617, 5.000013415936997,
+        ),
+        (
+            1, 3, 55, 0.005729376404626987, 0.03268580666223897, 6.499942637908977,
+            4.499990299110956, 8.499971429626063,
+        ),
+        (
+            2, 3, 55, 0.005447634443706495, 0.03268580666223897, 3.0000167183516036,
+            1.9999867143005934, 4.500059993181763,
+        ),
+    ]),
+    ("vinte", [
+        (
+            0, 1, 0, 8.91507627029505e-05, 0.000534904576217703, -3, -3.2500085293734875,
+            -2.749991470626512,
+        ),
+        (
+            0, 2, 0, 9.2377306023683e-05, 0.000534904576217703, -4.5, -5.000039402453385,
+            -3.9999605975466137,
+        ),
+        (
+            0, 3, 0, 9.369244640463606e-05, 0.000534904576217703, -8.999988248415795,
+            -10.000012241987267, -7.499948955938441,
+        ),
+        (
+            1, 2, 0, 0.00029922027415523047, 0.000534904576217703, -1.750080621973047,
+            -2.2500085975083595, -0.999925893074032,
+        ),
+        (
+            1, 3, 0, 9.502174388150637e-05, 0.000534904576217703, -5.75, -7.249948826514974,
+            -4.499995064722417,
+        ),
+        (
+            2, 3, 0, 9.502174388150637e-05, 0.000534904576217703, -4.0816715480537615,
+            -5.500002159961272, -2.7500650498826125,
+        ),
+    ]),
+]
+
 def _confere_os_pares(pares, linhas):
     """Cada par contra a linha do R: a mesma ordem, os mesmos números."""
     assert [(par.primeiro, par.segundo) for par in pares] == [(i, j) for i, j, *_ in linhas]
@@ -2990,3 +3061,18 @@ class TestDoisADoisPareado:
         primeiro, *_ = dois_a_dois(t_pareado, _medidas_dos_pos_testes("um_par_constante"))
         assert primeiro.resultado is None
         assert "não variam" in primeiro.motivo
+
+    @pytest.mark.parametrize(
+        ("caso", "linhas"),
+        REFERENCIAS_DO_R_POS_TESTE_WILCOXON_PAREADO,
+        ids=[caso for caso, _ in REFERENCIAS_DO_R_POS_TESTE_WILCOXON_PAREADO],
+    )
+    def test_o_wilcoxon_pareado_do_r(self, caso, linhas):
+        _confere_os_pares(dois_a_dois(wilcoxon_pareado, _medidas_dos_pos_testes(caso)), linhas)
+
+    def test_o_par_de_medidas_identicas_sai_com_o_motivo(self):
+        """Todas as diferenças nulas: o R devolve `NaN`, e o par sai sem teste."""
+        pas = _medidas_dos_pos_testes("pas")
+        primeiro, *_ = dois_a_dois(wilcoxon_pareado, [pas[0], list(pas[0]), pas[2]])
+        assert primeiro.resultado is None
+        assert "nulas" in primeiro.motivo
