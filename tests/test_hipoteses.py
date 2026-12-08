@@ -73,6 +73,7 @@ from flatcap.hipoteses import (
     anova_de_medidas_repetidas,
     anova_de_um_fator,
     anova_de_welch,
+    dois_a_dois,
     friedman,
     kruskal_wallis,
     mann_whitney,
@@ -2135,3 +2136,323 @@ class TestAjustarP:
     def test_recusa_o_ajuste_desconhecido(self):
         with pytest.raises(ValueError, match="Holm"):
             ajustar_p([0.01, 0.02], "bonferroni")
+
+
+# ── Os pós-testes ────────────────────────────────────────────────────────────────
+
+# Os grupos dos pós-testes: três da ANOVA; o ozônio por mês do `airquality`, sem os
+# faltantes — o exemplo da documentação do `pairwise.t.test` e do `pairwise.wilcox.test`,
+# cinco grupos e dez pares —; um grupo com dois valores; e quatro grupos sem empate, em
+# que o Mann-Whitney de cada par é exato.
+GRUPOS_DOS_POS_TESTES: dict[str, list[list[float]]] = {
+    "plantas": VARIOS_GRUPOS["plantas"],
+    "insetos": VARIOS_GRUPOS["insetos"],
+    "tres": VARIOS_GRUPOS["tres"],
+    "ozonio": [
+        [41, 36, 12, 18, 28, 23, 19, 8, 7, 16, 11, 14, 18, 14, 34, 6, 30, 11, 1, 11, 4, 32,
+         23, 45, 115, 37],
+        [29, 71, 39, 23, 21, 37, 20, 12, 13],
+        [135, 49, 32, 64, 40, 77, 97, 97, 85, 10, 27, 7, 48, 35, 61, 79, 63, 16, 80, 108, 20,
+         52, 82, 50, 64, 59],
+        [39, 9, 16, 78, 35, 66, 122, 89, 110, 44, 28, 65, 22, 59, 23, 31, 44, 21, 9, 45, 168,
+         73, 76, 118, 84, 85],
+        [96, 78, 73, 91, 47, 32, 20, 23, 21, 24, 44, 21, 28, 9, 13, 46, 18, 13, 24, 16, 13, 23,
+         36, 7, 14, 30, 14, 18, 20],
+    ],
+    "dois_valores": [[3.1, 4.7], [5.2, 6.0, 5.5, 7.1], [8.3, 7.7, 9.0, 8.8, 7.9]],
+    "sem_empates": [
+        [1.1, 2.3, 3.5, 4.2], [5.6, 6.1, 7.4], [8.2, 9.9, 10.5, 11.3, 12.8], [2.9, 6.6, 9.1],
+    ],
+}
+
+
+# As medidas dos pós-testes das medidas repetidas: três das de `REFERENCIAS_DO_R_REPETIDAS`,
+# e o `um_par_constante`, em que a segunda medida é a primeira menos 3 em todo caso — o
+# t pareado desse par para, e o Holm ajusta sobre os outros dois.
+def _medidas_dos_pos_testes(caso: str) -> list[list[float]]:
+    if caso == "um_par_constante":
+        pas = _medidas("pas")
+        return [pas[0], [valor - 3 for valor in pas[0]], pas[2]]
+    return _medidas(caso)
+
+
+# Os pós-testes no R 4.5.0: cada par pelo teste de dois grupos — o `t.test`, o
+# `wilcox.test(conf.int = TRUE)`, pareados ou não —, e o p ajustado pelo `p.adjust(p,
+# "holm")` sobre os pares que têm teste. É o que o `pairwise.t.test` e o
+# `pairwise.wilcox.test` fazem (`pairwise.table`), com a estatística, a estimativa e o
+# intervalo que eles não devolvem; os p ajustados dos `pairwise.*` são os mesmos:
+#
+#     pares <- function(k) combn(k, 2, simplify = FALSE)  # (1, 2), (1, 3), ..., (2, 3)
+#     um <- function(g, fun) {
+#       r <- lapply(pares(length(g)), function(ij) tryCatch(fun(g, ij[1], ij[2]),
+#                                                           error = function(e) NULL))
+#       ok <- !vapply(r, is.null, TRUE)
+#       p_ajustado <- rep(NA, length(r))
+#       p_ajustado[ok] <- p.adjust(vapply(r[ok], function(x) x$p.value, 0), "holm")
+#     }
+#     welch <- function(g, i, j) t.test(g[[i]], g[[j]])
+#     mann_whitney <- function(g, i, j) wilcox.test(g[[i]], g[[j]], conf.int = TRUE)
+#     t_pareado <- function(g, i, j) t.test(g[[i]], g[[j]], paired = TRUE)
+#     wilcoxon_pareado <- function(g, i, j)
+#       wilcox.test(g[[i]], g[[j]], paired = TRUE, conf.int = TRUE)
+#
+# impressos com `sprintf("%.17g", ...)`. Os índices contam do zero, e a estimativa é a do
+# primeiro menos o segundo, como no R com `x = g[[i]]` e `y = g[[j]]`:
+#
+#     (caso, [(i, j, estatística, p, p ajustado, estimativa, limite inferior, superior)])
+REFERENCIAS_DO_R_POS_TESTE_WELCH = [
+    ("plantas", [
+        (
+            0, 1, 1.191260381848704, 0.25038250858754757, 0.25038250858754757, 0.37100000000000044,
+            -0.2875162213468102, 1.0295162213468112,
+        ),
+        (
+            0, 2, -2.1340204531240614, 0.04789925560196932, 0.09579851120393865,
+            -0.4939999999999998, -0.9828721300353587, -0.005127869964640844,
+        ),
+        (
+            1, 2, -3.0100985421243616, 0.009298404717269832, 0.027895214151809497,
+            -0.8650000000000002, -1.4809144387938207, -0.24908556120617978,
+        ),
+    ]),
+    ("insetos", [
+        (
+            0, 1, -0.45352438521873684, 0.6546567127986798, 1, -0.8333333333333339,
+            -4.646181551938994, 2.979514885272327,
+        ),
+        (
+            0, 2, 8.407339499090465, 5.278476544001228e-07, 6.862019507201597e-06,
+            12.416666666666666, 9.263900730375486, 15.569432602957846,
+        ),
+        (
+            0, 3, 6.214359489959841, 1.0120912536546062e-05, 8.595001359835701e-05,
+            9.583333333333332, 6.3257951725257415, 12.840871494140924,
+        ),
+        (
+            0, 4, 7.57979138301787, 2.6545482137996017e-06, 2.920003035179562e-05, 11,
+            7.885546422871733, 14.114453577128266,
+        ),
+        (
+            0, 5, -0.9619438590966518, 0.347275723553677, 1, -2.166666666666668, -6.857396372628882,
+            2.5240630392955468,
+        ),
+        (
+            1, 2, 9.753917079412915, 5.170528364930002e-08, 7.755792547395003e-07, 13.25,
+            10.36268146980881, 16.13731853019119,
+        ),
+        (
+            1, 3, 7.289021195232187, 9.743926270059415e-07, 1.1692711524071298e-05,
+            10.416666666666668, 7.4113306217270125, 13.422002711606323,
+        ),
+        (
+            1, 4, 8.89397045271091, 2.940308585281651e-07, 4.116432019394311e-06,
+            11.833333333333334, 8.989322487192478, 14.677344179474188,
+        ),
+        (
+            1, 5, -0.6125900134023213, 0.5472263295998245, 1, -1.333333333333334,
+            -5.881042371560633, 3.2143757048939645,
+        ),
+        (
+            2, 3, -3.07821536544563, 0.005729734577249992, 0.03437840746349995, -2.8333333333333335,
+            -4.748222991487033, -0.9184436751796342,
+        ),
+        (
+            2, 4, -1.8680395871105284, 0.07536351761423872, 0.3768175880711936, -1.4166666666666665,
+            -2.9909888345120352, 0.15765550117870233,
+        ),
+        (
+            2, 5, -7.748439687475623, 2.8763125175013146e-06, 2.920003035179562e-05,
+            -14.583333333333334, -18.64308248879889, -10.52358417786778,
+        ),
+        (
+            3, 4, 1.6122487000489365, 0.12291874101260412, 0.4916749640504165, 1.416666666666667,
+            -0.41883626600113594, 3.2521695993344695,
+        ),
+        (
+            3, 5, -6.076375289078413, 2.4699681001484447e-05, 0.00017289776701039114, -11.75,
+            -15.884587978032451, -7.6154120219675505,
+        ),
+        (
+            4, 5, -7.07111931253599, 9.550001510928557e-06, 8.595001359835701e-05,
+            -13.166666666666668, -17.199050737310124, -9.134282596023214,
+        ),
+    ]),
+    ("tres", [
+        (
+            0, 1, -2.9378999464179807, 0.008154030489417432, 0.016308060978834863,
+            -3.4549999999999983, -5.908637029243204, -1.0013629707567926,
+        ),
+        (
+            0, 2, -4.0588933972877195, 0.00102137327925873, 0.00306411983777619, -4.68,
+            -7.136816284515265, -2.2231837154847347,
+        ),
+        (
+            1, 2, -0.9848629892245307, 0.33822173194419425, 0.33822173194419425,
+            -1.2250000000000014, -3.845138606373137, 1.3951386063731337,
+        ),
+    ]),
+    ("ozonio", [
+        (
+            0, 1, -0.7801008967375195, 0.4460967571366977, 1, -5.829059829059826,
+            -21.59841890048207, 9.94029924236242,
+        ),
+        (
+            0, 2, -4.6819892342728355, 2.6466786037185045e-05, 0.00026466786037185043, -35.5,
+            -50.772906105683326, -20.227093894316663,
+        ),
+        (
+            0, 3, -4.074879662210763, 0.0002168565591924231, 0.001951709032731808,
+            -36.34615384615384, -54.383578186011725, -18.308729506295954,
+        ),
+        (
+            0, 4, -1.2527469709286825, 0.21580155372038204, 0.8632062148815282, -7.832891246684348,
+            -20.37420133809677, 4.708418844728074,
+        ),
+        (
+            1, 2, -3.4185984607269617, 0.0021816849959111558, 0.01527179497137809,
+            -29.67094017094017, -47.553829614640215, -11.788050727240119,
+        ),
+        (
+            1, 3, -3.092205734481542, 0.0042693182825209895, 0.02134659141260495,
+            -30.517094017094017, -50.672654603099765, -10.361533431088265,
+        ),
+        (
+            1, 4, -0.2655679295791137, 0.7936554828526854, 1, -2.0038314176245215,
+            -17.881265118646624, 13.873602283397583,
+        ),
+        (
+            2, 3, -0.08501813732216372, 0.9326032925284883, 1, -0.8461538461538467,
+            -20.861207488918055, 19.16889979661036,
+        ),
+        (
+            2, 4, 3.6145064310503416, 0.0007361031956477294, 0.005888825565181835,
+            27.66710875331565, 12.264669508205062, 43.06954799842624,
+        ),
+        (
+            3, 4, 3.174830507726517, 0.0028682899210320722, 0.01720973952619243, 28.513262599469495,
+            10.367175441255325, 46.65934975768367,
+        ),
+    ]),
+    ("dois_valores", [
+        (
+            0, 1, -2.271941801552531, 0.18381019367621926, 0.18381019367621926, -2.05,
+            -7.112931504886619, 3.0129315048866196,
+        ),
+        (
+            0, 2, -5.296986881767702, 0.08880281494220922, 0.17760562988441844, -4.4399999999999995,
+            -11.663440430190366, 2.783440430190368,
+        ),
+        (
+            1, 2, -4.911765462127504, 0.004301003397194084, 0.012903010191582253,
+            -2.3899999999999997, -3.636773121102942, -1.1432268788970574,
+        ),
+    ]),
+    ("sem_empates", [
+        (
+            0, 1, -4.1379231016501565, 0.009041256214491119, 0.036165024857964474,
+            -3.5916666666666663, -5.823809525309532, -1.3595238080238021,
+        ),
+        (
+            0, 2, -7.598789549918826, 0.00012719826149971836, 0.0007631895689983101,
+            -7.765000000000001, -10.18194741516934, -5.348052584830661,
+        ),
+        (
+            0, 3, -1.7784210844652986, 0.18813023063946377, 0.37626046127892754,
+            -3.4249999999999994, -10.158908738869876, 3.308908738869876,
+        ),
+        (
+            1, 2, -4.483626444843961, 0.004176260917111965, 0.020881304585559823,
+            -4.173333333333335, -6.450908015526062, -1.895758651140608,
+        ),
+        (
+            1, 3, 0.08869375827221794, 0.936313970171829, 0.936313970171829, 0.16666666666666696,
+            -6.8625065986576494, 7.195839931990984,
+        ),
+        (
+            2, 3, 2.219975470983535, 0.12170159924135372, 0.3651047977240612, 4.340000000000002,
+            -2.238876538130146, 10.91887653813015,
+        ),
+    ]),
+]
+
+
+def _confere_os_pares(pares, linhas):
+    """Cada par contra a linha do R: a mesma ordem, os mesmos números."""
+    assert [(par.primeiro, par.segundo) for par in pares] == [(i, j) for i, j, *_ in linhas]
+    for par, (_, _, estatistica, p, p_ajustado, estimativa, baixo, alto) in zip(
+        pares, linhas, strict=True
+    ):
+        if estatistica is None:
+            assert par.resultado is None
+            assert par.p_ajustado is None
+            assert par.motivo
+            continue
+        resultado = par.resultado
+        assert resultado.estatistica == pytest.approx(estatistica, rel=1e-12, abs=1e-12)
+        assert resultado.p == pytest.approx(p, rel=1e-12)
+        assert par.p_ajustado == pytest.approx(p_ajustado, rel=1e-12)
+        assert resultado.estimativa == pytest.approx(estimativa, rel=1e-12, abs=1e-12)
+        assert resultado.ic == pytest.approx((baixo, alto), rel=1e-12, abs=1e-12)
+        assert not par.motivo
+
+
+class TestDoisADois:
+    """
+    O `dois_a_dois`: o teste de dois grupos par a par, e o Holm sobre a família — o
+    `pairwise.t.test` e o `pairwise.wilcox.test` do R.
+    """
+
+    @pytest.mark.parametrize(
+        ("caso", "linhas"),
+        REFERENCIAS_DO_R_POS_TESTE_WELCH,
+        ids=[caso for caso, _ in REFERENCIAS_DO_R_POS_TESTE_WELCH],
+    )
+    def test_o_t_de_welch_do_r(self, caso, linhas):
+        _confere_os_pares(dois_a_dois(t_de_welch, GRUPOS_DOS_POS_TESTES[caso]), linhas)
+
+    def test_o_p_ajustado_e_o_do_pairwise_t_test(self):
+        """
+        `pairwise.t.test(weight, group, pool.sd = FALSE)$p.value` no `PlantGrowth`:
+        0,25038 (trt1 × ctrl), 0,09580 (trt2 × ctrl) e 0,02790 (trt2 × trt1).
+        """
+        pares = dois_a_dois(t_de_welch, GRUPOS_DOS_POS_TESTES["plantas"])
+        assert [round(par.p_ajustado, 5) for par in pares] == [0.25038, 0.0958, 0.0279]
+
+    def test_o_sinal_e_o_do_primeiro_menos_o_segundo(self):
+        pares = dois_a_dois(t_de_welch, [[1.0, 2.0, 3.0], [11.0, 12.0, 14.0], [5.0, 6.0, 8.0]])
+        assert [par.resultado.estimativa < 0 for par in pares] == [True, True, False]
+
+    def test_os_pares_na_ordem(self):
+        pares = dois_a_dois(t_de_welch, GRUPOS_DOS_POS_TESTES["insetos"])
+        assert [(par.primeiro, par.segundo) for par in pares] == list(
+            itertools.combinations(range(6), 2)
+        )
+
+    def test_o_holm_e_o_padrao_e_o_bh_tambem_vale(self):
+        grupos = GRUPOS_DOS_POS_TESTES["insetos"]
+        crus = [par.resultado.p for par in dois_a_dois(t_de_welch, grupos)]
+        assert [par.p_ajustado for par in dois_a_dois(t_de_welch, grupos)] == list(
+            ajustar_p(crus, HOLM)
+        )
+        assert [par.p_ajustado for par in dois_a_dois(t_de_welch, grupos, BH)] == list(
+            ajustar_p(crus, BH)
+        )
+
+    def test_o_par_sem_teste_sai_com_o_motivo_e_fora_da_familia(self):
+        """
+        Um grupo de um valor só: o t de Welch daquele par recusa, e o Holm ajusta sobre
+        o par que sobra — que, sozinho, volta como veio.
+        """
+        pares = dois_a_dois(t_de_welch, [[1.0], [2.0, 3.0, 4.5], [7.0, 9.0, 8.5]])
+        assert [par.resultado is None for par in pares] == [True, True, False]
+        assert "2 valores" in pares[0].motivo
+        assert pares[2].p_ajustado == pares[2].resultado.p
+
+    def test_um_grupo_so_nao_tem_par(self):
+        with pytest.raises(ValueError, match="2 grupos"):
+            dois_a_dois(t_de_welch, [[1.0, 2.0, 3.0]])
+
+    def test_o_par_e_imutavel(self):
+        par = dois_a_dois(t_de_welch, GRUPOS_DOS_POS_TESTES["plantas"])[0]
+        with pytest.raises(FrozenInstanceError):
+            par.p_ajustado = 0.0

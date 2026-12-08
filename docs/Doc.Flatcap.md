@@ -11224,7 +11224,7 @@ Com seis casas, um p de 2,5e-08 é gravado como `0.0` — o número que o
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-FileCopyrightText: 1995-2024 The R Core Team` · `SPDX-FileCopyrightText: 1998 B. D. Ripley` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1744 linhas.*
+*1853 linhas.*
 
 A aritmética dos testes de hipótese — como o R os calcula, e mais nada.
 
@@ -11313,6 +11313,27 @@ A régua é a que a Fase 7 aprendeu teste a teste, em três degraus:
    contadas aqui, em inteiros, e servem ao p e ao intervalo ao mesmo tempo; a busca é
    o `uniroot` do R transcrito: ver `_raiz`.
 
+### Os pós-testes e o ajuste
+
+Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. O
+pós-teste é **o mesmo teste de dois grupos, par a par, com o p ajustado pelo método de
+Holm** — o `pairwise.t.test` e o `pairwise.wilcox.test` do R: ver `dois_a_dois`. Os pares
+são os de sempre, já conferidos — o t de Welch, o Mann-Whitney, o t pareado, o Wilcoxon
+pareado —, e saem com a estimativa e o intervalo deles, na unidade da variável.
+
+**Por que não o Tukey, o Games-Howell e o Dunn**, os nomes de livro-texto. O Tukey e o
+Games-Howell pedem a distribuição da amplitude studentizada, e a do `scipy` discorda do
+`ptukey` do R no sétimo algarismo da cauda — conferido: 2,6 × 10⁻⁷, relativo, com quatro
+grupos e 7,3 graus de liberdade —; bater com o R pediria transcrever o `ptukey.c` e o
+`qtukey.c`. O Dunn usa os postos conjuntos do Kruskal-Wallis e não estima nada na unidade
+da variável: a tabela sairia com a diferença dos postos médios. E nenhum dos três tem
+referência no R base — o Games-Howell e o Dunn são de pacotes (`rstatix`, `PMCMRplus`,
+`dunn.test`, `FSA`). O preço da escolha é o intervalo: o de cada par é o de 95% daquele
+par, sem ajuste, enquanto o p é ajustado — ver `Par`.
+
+O ajuste é o `ajustar_p` — o `p.adjust` do R, com Holm e Benjamini-Hochberg —, público e
+num lugar só, para servir às análises que um dia precisarem dele.
+
 ### O que ele recusa
 
 Com `ValueError`, e só o que o próprio R recusa: menos de dois valores (`not enough 'x'
@@ -11347,26 +11368,26 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `CONFIANCA`
 
-*linha 138*
+*linha 159*
 
 > O nível do intervalo. O mesmo 95% da correlação e do `conf.level` padrão do R.
 
 ### `MINIMO_T`
 
-*linha 141*
+*linha 162*
 
 > O menor número de valores com que o `t.test` do R calcula o t de uma amostra.
 
 ### `MINIMO_STUDENT`
 
-*linha 144*
+*linha 165*
 
 > O menor número de valores, somados os dois grupos, com que o `t.test` do R calcula o
 > t de Student de duas amostras: um em cada grupo, e um grau de liberdade que sobre.
 
 ### `T_DE_STUDENT`
 
-*linha 148*
+*linha 169*
 
 > O nome de cada teste, como ele vai para a coluna `teste` da tabela. É o `method`
 > do `htest`, em português — e, nos testes de postos, o nome pelo qual cada um é
@@ -11376,13 +11397,13 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `HOLM`
 
-*linha 165*
+*linha 186*
 
 > Os ajustes do `p.adjust` do R que o `ajustar_p` faz, com o nome que vai para a nota.
 
 ### `LIMITE_DO_EXATO`
 
-*linha 169*
+*linha 190*
 
 > O `exact <- (n < 50)` do `wilcox.test` do R: com menos valores do que isto — na uma
 > amostra, os que não são iguais à referência; no Mann-Whitney, em cada grupo —, sem
@@ -11390,7 +11411,7 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `TOLERANCIA_DA_RAIZ`
 
-*linha 174*
+*linha 195*
 
 > A busca do intervalo e da estimativa no caminho aproximado: o `tol.root = 1e-4` do
 > `wilcox.test` e o `maxiter = 1000` do `uniroot`. O intervalo aproximado do R é exato
@@ -11398,7 +11419,7 @@ comando que não faz teste deve pagar o import. O `numpy` não é dependência n
 
 ### `class Resultado`
 
-*linha 182*
+*linha 203*
 
 O que um teste de hipótese devolve — o `htest` do R, com os nomes da casa.
 
@@ -11426,7 +11447,7 @@ não está no `htest`: o R o dá no `anova.mlm`, que não é um.
 
 ### `def t_uma_amostra(x, mu)`
 
-*linha 225*
+*linha 246*
 
 O `t.test(x, mu = mu)` do R: bilateral, t com n − 1 graus de liberdade e o
 intervalo de 95% **da média** — não da diferença para a referência, que é como o
@@ -11445,7 +11466,7 @@ Raises:
 
 ### `def t_de_student(x, y)`
 
-*linha 272*
+*linha 293*
 
 O `t.test(x, y, var.equal = TRUE)` do R: duas amostras independentes, a variância
 dos dois grupos combinada, bilateral, n₁ + n₂ − 2 graus de liberdade, e o intervalo
@@ -11467,7 +11488,7 @@ Raises:
 
 ### `def t_de_welch(x, y)`
 
-*linha 325*
+*linha 346*
 
 O `t.test(x, y)` do R — o padrão dele, `var.equal = FALSE`: cada grupo com a sua
 variância, bilateral, os graus de liberdade de Welch-Satterthwaite, fracionários, e
@@ -11487,7 +11508,7 @@ Raises:
 
 ### `def t_pareado(x, y)`
 
-*linha 372*
+*linha 393*
 
 O `t.test(x, y, paired = TRUE)` do R: as mesmas pessoas medidas duas vezes — antes
 e depois, ou por dois métodos —, e o t de uma amostra sobre as diferenças, contra
@@ -11518,7 +11539,7 @@ Raises:
 
 ### `def _pares(x, y, teste)`
 
-*linha 420*
+*linha 441*
 
 Os dois vetores de um pareado, conferidos: do mesmo tamanho — o i-ésimo de um é o
 par do i-ésimo do outro, o `'x' and 'y' must have the same length` do R —, e sem
@@ -11526,7 +11547,7 @@ valor ausente ou infinito. `teste` é o nome que vai para a frase.
 
 ### `def sem_variacao_nas_diferencas(x, y)`
 
-*linha 435*
+*linha 456*
 
 As diferenças de um pareado não variam: cada caso muda o mesmo tanto da primeira
 medida para a segunda — ou não muda nada, ou muda só no último bit.
@@ -11562,7 +11583,7 @@ frase dela.
 
 ### `def anova_de_um_fator(grupos)`
 
-*linha 480*
+*linha 501*
 
 O `oneway.test(y ~ g, var.equal = TRUE)` do R — a ANOVA de um fator, a clássica: a
 variância dentro dos grupos combinada, e o F com k − 1 e N − k graus de liberdade.
@@ -11586,7 +11607,7 @@ Raises:
 
 ### `def anova_de_welch(grupos)`
 
-*linha 531*
+*linha 552*
 
 O `oneway.test(y ~ g)` do R — o padrão dele, `var.equal = FALSE`: cada grupo pesado
 pelo inverso da variância da sua média, e os graus de liberdade do denominador pela
@@ -11609,7 +11630,7 @@ Raises:
 
 ### `def anova_de_medidas_repetidas(medidas)`
 
-*linha 582*
+*linha 603*
 
 A ANOVA de um fator de medidas repetidas — as mesmas pessoas medidas k vezes —,
 **sempre com a correção de Greenhouse-Geisser**: o `anova(lm(Y ~ 1), X = ~1,
@@ -11645,7 +11666,7 @@ Raises:
 
 ### `def sem_variacao_entre_medidas(medidas)`
 
-*linha 659*
+*linha 680*
 
 As medidas não variam dentro dos casos: cada caso muda o mesmo tanto de uma medida
 para outra, ou não muda nada.
@@ -11660,7 +11681,7 @@ Recebe as colunas, ou a matriz n × k já montada.
 
 ### `def _matriz_das_medidas(medidas, conferir, teste)`
 
-*linha 684*
+*linha 705*
 
 As medidas como matriz n × k — os casos nas linhas, as medidas nas colunas —, com
 as barreiras: duas medidas ou mais, todas do mesmo tamanho, e dois casos ou mais —
@@ -11669,7 +11690,7 @@ para a frase.
 
 ### `def sem_variacao_nos_grupos(grupos, variancias_iguais)`
 
-*linha 718*
+*linha 739*
 
 Os valores não variam dentro dos grupos, para a ANOVA.
 
@@ -11685,7 +11706,7 @@ infinito; o R devolve `NaN`.
 
 ### `def _grupos_da_anova(grupos)`
 
-*linha 750*
+*linha 771*
 
 Os grupos como vetores, com as duas barreiras do `oneway.test`: dois grupos ou mais
 (`not enough groups`), e dois valores ou mais em cada um (`not enough
@@ -11695,7 +11716,7 @@ observations`).
 
 ### `def wilcoxon_uma_amostra(x, mu)`
 
-*linha 771*
+*linha 792*
 
 O `wilcox.test(x, mu = mu, conf.int = TRUE)` do R: o teste do posto sinalizado de
 Wilcoxon, bilateral, com a pseudomediana de Hodges-Lehmann e o intervalo de 95% dela.
@@ -11728,7 +11749,7 @@ Raises:
 
 ### `def wilcoxon_pareado(x, y)`
 
-*linha 810*
+*linha 831*
 
 O `wilcox.test(x, y, paired = TRUE, conf.int = TRUE)` do R: o teste do posto
 sinalizado sobre as diferenças `x − y`, contra zero — bilateral, com a pseudomediana
@@ -11766,23 +11787,23 @@ Raises:
 
 ### `class _Sinalizado`
 
-*linha 852*
+*linha 873*
 
 O que muda entre os dois Wilcoxon do posto sinalizado — o de uma amostra e o
 pareado —: os nomes, e mais nada. A conta é uma só.
 
-*linha 860*
+*linha 881*
 
 > O que se conta no limite do exato, e o que sai antes dos postos — as duas palavras
 > da frase do caminho do p: «50 diferenças ou mais», «diferenças nulas».
 
-*linha 864*
+*linha 885*
 
 > A frase de quando não sobra nada para ordenar.
 
 ### `def _posto_sinalizado(valores, referencia, forma)`
 
-*linha 884*
+*linha 905*
 
 O miolo dos dois Wilcoxon do posto sinalizado — o do `wilcox.test` do R depois de
 ele ter o vetor e a referência: os valores da uma amostra e a referência dela, ou as
@@ -11790,19 +11811,19 @@ diferenças do pareado e o zero. Tira os iguais à referência, soma os postos d
 ficam acima dela, escolhe o caminho do p e acha a estimativa e o intervalo. `forma`
 dá os nomes que vão para o `Resultado` e para a frase do caminho do p.
 
-*linha 905*
+*linha 926*
 
 > O `x <- x + mu` do R: o intervalo é sobre os valores, e não sobre as diferenças —
 > refeitos pela mesma conta dele, e não lidos de novo do vetor original.
 
-*linha 934*
+*linha 955*
 
 > Sem o `min(1.0, …)` dos outros testes: o teto de 1 já veio do `_p_exato`, como no
 > R, e a aproximação normal dobra uma cauda que não passa de ½.
 
 ### `def mann_whitney(x, y)`
 
-*linha 951*
+*linha 972*
 
 O `wilcox.test(x, y, conf.int = TRUE)` do R — que ele chama de teste da soma de
 postos de Wilcoxon, e que é o de Mann-Whitney —: bilateral, com a diferença de
@@ -11834,13 +11855,13 @@ Raises:
 
     ValueError: grupo vazio, ou valor ausente ou infinito.
 
-*linha 1026*
+*linha 1047*
 
 > O teto de 1, como no Wilcoxon, já veio do `_p_exato`.
 
 ### `def kruskal_wallis(grupos)`
 
-*linha 1042*
+*linha 1063*
 
 O `kruskal.test` do R: os postos de todos os valores juntos, e
 
@@ -11858,7 +11879,7 @@ Raises:
 
 ### `def friedman(medidas)`
 
-*linha 1088*
+*linha 1109*
 
 O `friedman.test` do R — as mesmas pessoas medidas k vezes, sem a normal: em cada
 caso, os postos das k medidas; Rⱼ a soma dos postos da medida j, e
@@ -11890,7 +11911,7 @@ Raises:
 
 ### `def medidas_iguais_em_cada_caso(medidas)`
 
-*linha 1142*
+*linha 1163*
 
 Cada caso tem o mesmo valor em todas as medidas — e não há o que ordenar dentro de
 caso nenhum.
@@ -11908,7 +11929,7 @@ Recebe as colunas, ou a matriz n × k já montada.
 
 ### `def ajustar_p(ps, metodo)`
 
-*linha 1163*
+*linha 1184*
 
 O `p.adjust(p, method)` do R, com `HOLM` ou `BH`: os p de uma família de testes,
 ajustados, na ordem em que entraram.
@@ -11943,16 +11964,75 @@ Raises:
         quem chama tira antes o par sem teste —, ou método que não é `HOLM` nem
         `BH`.
 
+### Os pós-testes: os pares, um por um
+
+### `class Par`
+
+*linha 1249*
+
+Um par de um pós-teste: os dois grupos — ou as duas medidas —, pelos índices na
+ordem em que entraram, o `Resultado` do teste dos dois, e o p ajustado na família
+dos pares.
+
+A estimativa e o intervalo do `resultado` são os do teste do par, **sem ajuste**:
+o intervalo é o de 95% daquele par, e o p ajustado pode passar de 0,05 com ele sem o
+zero. É o `pairwise.*` do R, que só ajusta o p.
+
+Um par em que o teste não roda — duas medidas que mudam o mesmo tanto em todo caso,
+no t pareado; duas medidas idênticas, no Wilcoxon pareado — sai com `resultado` e
+`p_ajustado` `None` e a frase em `motivo`, e fica fora da família do ajuste: o
+`n = sum(!is.na(p))` do `p.adjust`.
+
+### `def dois_a_dois(teste, grupos, ajuste)`
+
+*linha 1272*
+
+O pós-teste pelo mesmo teste, par a par, com o p ajustado — os `pairwise.t.test` e
+`pairwise.wilcox.test` do R:
+
+    dois_a_dois(t_de_welch, grupos)        pairwise.t.test(pool.sd = FALSE)
+    dois_a_dois(mann_whitney, grupos)      pairwise.wilcox.test
+    dois_a_dois(t_pareado, medidas)        pairwise.t.test(paired = TRUE)
+    dois_a_dois(wilcoxon_pareado, medidas) pairwise.wilcox.test(paired = TRUE)
+
+Os pares na ordem (1, 2), (1, 3), …, (2, 3), …, e o sinal é o do primeiro menos o
+segundo — o R imprime o triângulo de baixo, o segundo contra o primeiro, e o p é o
+mesmo. Os testes de postos seguem a mesma escolha exato × normal de quando rodam
+sozinhos: o `pairwise.wilcox.test` chama o `wilcox.test` com o `exact` padrão.
+
+**Uma função, e não uma por pós-teste**: o que muda de um para outro é o teste do
+par, que já está aqui, conferido; a família e o ajuste são os mesmos.
+
+Derivada do `pairwise.table`, em `src/library/stats/R/pairwise.R`, do R — (C)
+1995-2020 The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
+
+Raises:
+
+    ValueError: menos de dois grupos, ou o ajuste que o `ajustar_p` não conhece. A
+        barreira do teste de um par não sobe: vira o `motivo` dele.
+
+### `def _indices_dos_pares(k)`
+
+*linha 1312*
+
+(0, 1), (0, 2), …, (1, 2), …: cada par uma vez, o primeiro antes do segundo.
+
+### `def _ajustados(pares, ajuste)`
+
+*linha 1319*
+
+Os pares, com o p ajustado na família dos que têm teste.
+
 ### `_APROXIMADO`
 
-*linha 1224*
+*linha 1331*
 
 > A frase do cálculo do p dos testes de postos: o caminho, como a frase da tabela o diz
 > — `p exato`, `p aproximado pela normal, …`.
 
 ### `def _ic_exato(ordenadas, contagens, total, arredondar)`
 
-*linha 1232*
+*linha 1339*
 
 O intervalo exato do `wilcox.test`: entre dois valores de `ordenadas` — as médias de
 Walsh na uma amostra, as diferenças entre os grupos no Mann-Whitney —, nas posições
@@ -11967,7 +12047,7 @@ Mann-Whitney, com o α inteiro.
 
 ### `def _ic_assintotico_da_pseudomediana(x)`
 
-*linha 1259*
+*linha 1366*
 
 O intervalo e a estimativa da uma amostra no caminho aproximado, como o
 `wilcox.test` os acha — o algoritmo que o próprio R diz não estar publicado, e por
@@ -11987,16 +12067,16 @@ não se imprime com o nome de outra coisa.
 
 #### `def padronizada(d, correcao)`
 
-*linha 1282*
+*linha 1389*
 
-*linha 1292*
+*linha 1399*
 
 > Só quando não sobra valor nenhum — o desvio é pelo menos √(n(n + 1)²/16),
 > com todos empatados. O núcleo é zero também, e o R devolve o NaN de 0/0.
 
 ### `def _ic_assintotico_da_diferenca(x, y)`
 
-*linha 1339*
+*linha 1446*
 
 O intervalo e a estimativa do Mann-Whitney no caminho aproximado, como o
 `wilcox.test` os acha: a estatística padronizada dos postos de `x − d` contra `y`,
@@ -12010,20 +12090,20 @@ com erro.
 
 #### `def padronizada(d, correcao)`
 
-*linha 1358*
+*linha 1465*
 
-*linha 1367*
+*linha 1474*
 
 > Só quando todos os valores empatam: cada posto é (N + 1)/2, o núcleo é zero
 > também, e o R devolve o NaN de 0/0.
 
 #### `def limite(quantil)`
 
-*linha 1378*
+*linha 1485*
 
 ### `def _raiz(funcao, a, b, fa, fb, tolerancia, iteracoes)`
 
-*linha 1403*
+*linha 1510*
 
 O `uniroot(f, lower = a, upper = b, f.lower = fa, f.upper = fb, tol = 1e-4)$root` do
 R: o método de Brent — bisseção, com interpolação linear ou quadrática inversa
@@ -12049,7 +12129,7 @@ computations* (1977). Origem: ver o `NOTICE.md`.
 
 ### `def _contagens_do_posto_sinalizado(n)`
 
-*linha 1485*
+*linha 1592*
 
 De quantas das 2ⁿ atribuições de sinal sai cada soma V = 0, 1, …, n(n + 1)/2 — a
 distribuição exata do posto sinalizado, em inteiros: quantos subconjuntos de
@@ -12058,7 +12138,7 @@ distribuição exata do posto sinalizado, em inteiros: quantos subconjuntos de
 
 ### `def _contagens_da_soma_dos_postos(m, n)`
 
-*linha 1501*
+*linha 1608*
 
 De quantas das C(m + n, m) maneiras de escolher os postos do primeiro grupo sai cada
 W = 0, 1, …, m·n — a distribuição exata da estatística de Mann-Whitney, em
@@ -12073,7 +12153,7 @@ quem chama passa o menor primeiro.
 
 ### `def _p_exato(contagens, total, estatistica, centro)`
 
-*linha 1525*
+*linha 1632*
 
 O p bilateral exato do `wilcox.test`: a cauda do lado em que a estatística está —
 P(S ≥ s) acima do centro da distribuição, P(S ≤ s) até ele —, dobrada, e nunca
@@ -12081,14 +12161,14 @@ acima de 1. Sem empates a estatística é inteira.
 
 ### `def _probabilidade(contagens, total, de, ate)`
 
-*linha 1541*
+*linha 1648*
 
 P(de ≤ S ≤ ate), em frações exatas, e um `float` só no fim: as contagens são
 inteiras, e a soma delas sobre o total não erra casa nenhuma.
 
 ### `def _quantil(contagens, total, probabilidade)`
 
-*linha 1556*
+*linha 1663*
 
 O menor q com P(S ≤ q) ≥ `probabilidade` — o `qsignrank` e o `qwilcox` do R, com a
 folga de dez épsilons que os dois dão à probabilidade, no ramo de até ½, que é o
@@ -12101,33 +12181,33 @@ Origem: ver o `NOTICE.md`.
 
 ### `def _postos(valores)`
 
-*linha 1576*
+*linha 1683*
 
 Os postos, com o posto médio nos empates — o `rank` do R, pelo `rankdata` do
 `scipy`, que dá os mesmos números.
 
 ### `def _soma_dos_empates(postos)`
 
-*linha 1586*
+*linha 1693*
 
 Σ (t³ − t) sobre os grupos de postos iguais — o `sum(NTIES^3 - NTIES)` do R, com o
 `table(r)` dele: t é quantos valores empatam em cada posto. Zero sem empate.
 
 ### `def _sinal(valor)`
 
-*linha 1597*
+*linha 1704*
 
 O `sign` do R: −1, 0 ou 1.
 
 ### `def _em_frase(itens)`
 
-*linha 1602*
+*linha 1709*
 
 `A`, `A e B`, `A, B e C`.
 
 ### `def sem_variacao(x)`
 
-*linha 1610*
+*linha 1717*
 
 Os valores não variam — o `data are essentially constant` do `t.test`.
 
@@ -12140,7 +12220,7 @@ em vez de um `ValueError`.
 
 ### `def sem_variacao_em_duas(x, y, variancias_iguais)`
 
-*linha 1630*
+*linha 1737*
 
 Os valores dos dois grupos não variam — o `data are essentially constant` do
 `t.test` de duas amostras.
@@ -12157,7 +12237,7 @@ vem antes, com a frase dela.
 
 ### `def _sem_o_aviso_de_precisao()`
 
-*linha 1669*
+*linha 1776*
 
 Cala o «Precision loss occurred in moment calculation» do `scipy` — e só ele.
 
@@ -12170,7 +12250,7 @@ da saída do comando, que é o recado que o usuário aprende a ignorar; é a man
 
 ### `def _vetor(x)`
 
-*linha 1687*
+*linha 1794*
 
 O vetor como `float64`, com as duas condições que nenhum teste daqui aceita.
 

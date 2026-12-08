@@ -90,6 +90,27 @@ A régua é a que a Fase 7 aprendeu teste a teste, em três degraus:
    contadas aqui, em inteiros, e servem ao p e ao intervalo ao mesmo tempo; a busca é
    o `uniroot` do R transcrito: ver `_raiz`.
 
+## Os pós-testes e o ajuste
+
+Com três grupos ou medidas ou mais, o teste global diz se diferem, e não quais. O
+pós-teste é **o mesmo teste de dois grupos, par a par, com o p ajustado pelo método de
+Holm** — o `pairwise.t.test` e o `pairwise.wilcox.test` do R: ver `dois_a_dois`. Os pares
+são os de sempre, já conferidos — o t de Welch, o Mann-Whitney, o t pareado, o Wilcoxon
+pareado —, e saem com a estimativa e o intervalo deles, na unidade da variável.
+
+**Por que não o Tukey, o Games-Howell e o Dunn**, os nomes de livro-texto. O Tukey e o
+Games-Howell pedem a distribuição da amplitude studentizada, e a do `scipy` discorda do
+`ptukey` do R no sétimo algarismo da cauda — conferido: 2,6 × 10⁻⁷, relativo, com quatro
+grupos e 7,3 graus de liberdade —; bater com o R pediria transcrever o `ptukey.c` e o
+`qtukey.c`. O Dunn usa os postos conjuntos do Kruskal-Wallis e não estima nada na unidade
+da variável: a tabela sairia com a diferença dos postos médios. E nenhum dos três tem
+referência no R base — o Games-Howell e o Dunn são de pacotes (`rstatix`, `PMCMRplus`,
+`dunn.test`, `FSA`). O preço da escolha é o intervalo: o de cada par é o de 95% daquele
+par, sem ajuste, enquanto o p é ajustado — ver `Par`.
+
+O ajuste é o `ajustar_p` — o `p.adjust` do R, com Holm e Benjamini-Hochberg —, público e
+num lugar só, para servir às análises que um dia precisarem dele.
+
 ## O que ele recusa
 
 Com `ValueError`, e só o que o próprio R recusa: menos de dois valores (`not enough 'x'
@@ -1221,6 +1242,92 @@ def ajustar_p(ps: Sequence[float], metodo: str = HOLM) -> tuple[float, ...]:
     raise ValueError(f"o ajuste precisa ser {HOLM!r} ou {BH!r}, e veio {metodo!r}")
 
 
+# Os pós-testes: os pares, um por um
+
+
+@dataclass(frozen=True)
+class Par:
+    """
+    Um par de um pós-teste: os dois grupos — ou as duas medidas —, pelos índices na
+    ordem em que entraram, o `Resultado` do teste dos dois, e o p ajustado na família
+    dos pares.
+
+    A estimativa e o intervalo do `resultado` são os do teste do par, **sem ajuste**:
+    o intervalo é o de 95% daquele par, e o p ajustado pode passar de 0,05 com ele sem o
+    zero. É o `pairwise.*` do R, que só ajusta o p.
+
+    Um par em que o teste não roda — duas medidas que mudam o mesmo tanto em todo caso,
+    no t pareado; duas medidas idênticas, no Wilcoxon pareado — sai com `resultado` e
+    `p_ajustado` `None` e a frase em `motivo`, e fica fora da família do ajuste: o
+    `n = sum(!is.na(p))` do `p.adjust`.
+    """
+
+    primeiro: int
+    segundo: int
+    resultado: Resultado | None
+    p_ajustado: float | None
+    motivo: str = ""
+
+
+def dois_a_dois(
+    teste: Callable[[Sequence[float], Sequence[float]], Resultado],
+    grupos: Sequence[Sequence[float]],
+    ajuste: str = HOLM,
+) -> tuple[Par, ...]:
+    """
+    O pós-teste pelo mesmo teste, par a par, com o p ajustado — os `pairwise.t.test` e
+    `pairwise.wilcox.test` do R:
+
+        dois_a_dois(t_de_welch, grupos)        pairwise.t.test(pool.sd = FALSE)
+        dois_a_dois(mann_whitney, grupos)      pairwise.wilcox.test
+        dois_a_dois(t_pareado, medidas)        pairwise.t.test(paired = TRUE)
+        dois_a_dois(wilcoxon_pareado, medidas) pairwise.wilcox.test(paired = TRUE)
+
+    Os pares na ordem (1, 2), (1, 3), …, (2, 3), …, e o sinal é o do primeiro menos o
+    segundo — o R imprime o triângulo de baixo, o segundo contra o primeiro, e o p é o
+    mesmo. Os testes de postos seguem a mesma escolha exato × normal de quando rodam
+    sozinhos: o `pairwise.wilcox.test` chama o `wilcox.test` com o `exact` padrão.
+
+    **Uma função, e não uma por pós-teste**: o que muda de um para outro é o teste do
+    par, que já está aqui, conferido; a família e o ajuste são os mesmos.
+
+    Derivada do `pairwise.table`, em `src/library/stats/R/pairwise.R`, do R — (C)
+    1995-2020 The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
+
+    Raises:
+        ValueError: menos de dois grupos, ou o ajuste que o `ajustar_p` não conhece. A
+            barreira do teste de um par não sobe: vira o `motivo` dele.
+    """
+    if len(grupos) < 2:
+        raise ValueError(f"o pós-teste precisa de pelo menos 2 grupos, e vieram {len(grupos)}")
+    pares: list[tuple[int, int, Resultado | None, str]] = []
+    for i, j in _indices_dos_pares(len(grupos)):
+        try:
+            pares.append((i, j, teste(grupos[i], grupos[j]), ""))
+        except ValueError as erro:
+            pares.append((i, j, None, str(erro)))
+    return _ajustados(pares, ajuste)
+
+
+def _indices_dos_pares(k: int) -> Iterator[tuple[int, int]]:
+    """(0, 1), (0, 2), …, (1, 2), …: cada par uma vez, o primeiro antes do segundo."""
+    for i in range(k):
+        for j in range(i + 1, k):
+            yield i, j
+
+
+def _ajustados(
+    pares: Sequence[tuple[int, int, Resultado | None, str]], ajuste: str
+) -> tuple[Par, ...]:
+    """Os pares, com o p ajustado na família dos que têm teste."""
+    com_teste = [resultado.p for _, _, resultado, _ in pares if resultado is not None]
+    ajustados = iter(ajustar_p(com_teste, ajuste) if com_teste else ())
+    return tuple(
+        Par(i, j, resultado, next(ajustados) if resultado is not None else None, motivo)
+        for i, j, resultado, motivo in pares
+    )
+
+
 # A frase do cálculo do p dos testes de postos: o caminho, como a frase da tabela o diz
 # — `p exato`, `p aproximado pela normal, …`.
 _APROXIMADO = "aproximado pela normal, com correção de continuidade"
@@ -1721,11 +1828,13 @@ __all__ = [
     "T_PAREADO",
     "WILCOXON",
     "WILCOXON_PAREADO",
+    "Par",
     "Resultado",
     "ajustar_p",
     "anova_de_medidas_repetidas",
     "anova_de_um_fator",
     "anova_de_welch",
+    "dois_a_dois",
     "friedman",
     "kruskal_wallis",
     "mann_whitney",
