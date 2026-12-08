@@ -2731,6 +2731,89 @@ REFERENCIAS_DO_R_POS_TESTE_COMBINADO = [
     ]),
 ]
 
+# O `t_pareado`, sobre as medidas de `_medidas_dos_pos_testes`: o `t.test(x, y, paired =
+# TRUE)` de cada par. No `um_par_constante`, o do primeiro par para com o `data are
+# essentially constant` do R, e o Holm ajusta os outros dois — a linha de `None`.
+REFERENCIAS_DO_R_POS_TESTE_T_PAREADO = [
+    ("pas", [
+        (
+            0, 1, 5.9530246659825625, 0.00021453897703870372, 0.00042907795407740745, 4.7,
+            2.9139938498983695, 6.486006150101632,
+        ),
+        (
+            0, 2, 6.873175268204037, 7.28189574415532e-05, 0.0002184568723246596, 7.9,
+            5.299885658557412, 10.500114341442588,
+        ),
+        (
+            1, 2, 3.7481702853265455, 0.00456754978544772, 0.00456754978544772, 3.2,
+            1.268683552267265, 5.131316447732734,
+        ),
+    ]),
+    ("quatro", [
+        (
+            0, 1, 5.9530246659825625, 0.00021453897703870372, 0.00042907795407740745, 4.7,
+            2.9139938498983695, 6.486006150101632,
+        ),
+        (
+            0, 2, 6.873175268204037, 7.28189574415532e-05, 0.0002912758297662128, 7.9,
+            5.299885658557412, 10.500114341442588,
+        ),
+        (
+            0, 3, 11.565568048925678, 1.0534766889959385e-06, 6.320860133975631e-06, 11.1,
+            8.92890521236503, 13.271094787634969,
+        ),
+        (
+            1, 2, 3.7481702853265455, 0.00456754978544772, 0.00456754978544772, 3.2,
+            1.268683552267265, 5.131316447732734,
+        ),
+        (
+            1, 3, 8.91337623249849, 9.240368318307187e-06, 4.6201841591535936e-05, 6.4,
+            4.775721447825582, 8.024278552174419,
+        ),
+        (
+            2, 3, 6.531972647421809, 0.00010738957086648256, 0.00032216871259944767, 3.2,
+            2.091773846632461, 4.3082261533675394,
+        ),
+    ]),
+    ("vinte", [
+        (
+            0, 1, -18.49324200890693, 1.316105290250197e-13, 6.580526451250984e-13, -3,
+            -3.3395333365669866, -2.6604666634330134,
+        ),
+        (
+            0, 2, -19.142324086394822, 7.054308100485359e-14, 4.2325848602912155e-13, -4.5,
+            -4.992030549808294, -4.007969450191705,
+        ),
+        (
+            0, 3, -14.75319642429151, 7.36656191345493e-12, 2.946624765381972e-11, -8.8,
+            -10.048448888572135, -7.551551111427866,
+        ),
+        (
+            1, 2, -5.090097337879788, 6.503606552912502e-05, 6.503606552912502e-05, -1.5,
+            -2.1167929360109636, -0.8832070639890366,
+        ),
+        (
+            1, 3, -9.652565030177604, 9.274240638936574e-09, 2.7822721916809722e-08, -5.8,
+            -7.057649078521134, -4.5423509214788655,
+        ),
+        (
+            2, 3, -7.2902853313022185, 6.472979128036186e-07, 1.2945958256072371e-06, -4.3,
+            -5.534520053050943, -3.065479946949057,
+        ),
+    ]),
+    ("um_par_constante", [
+        (0, 1, None, None, None, None, None, None),
+        (
+            0, 2, 6.873175268204037, 7.28189574415532e-05, 0.0001456379148831064, 7.9,
+            5.299885658557412, 10.500114341442588,
+        ),
+        (
+            1, 2, 4.263108710658201, 0.002101510225569482, 0.002101510225569482, 4.9,
+            2.2998856585574132, 7.500114341442588,
+        ),
+    ]),
+]
+
 def _confere_os_pares(pares, linhas):
     """Cada par contra a linha do R: a mesma ordem, os mesmos números."""
     assert [(par.primeiro, par.segundo) for par in pares] == [(i, j) for i, j, *_ in linhas]
@@ -2882,3 +2965,28 @@ class TestTCombinadoDoisADois:
     def test_as_barreiras_da_anova(self, grupos):
         with pytest.raises(ValueError):
             t_combinado_dois_a_dois(grupos)
+
+
+class TestDoisADoisPareado:
+    """As medidas repetidas: o par é pareado, os mesmos casos nas duas medidas."""
+
+    @pytest.mark.parametrize(
+        ("caso", "linhas"),
+        REFERENCIAS_DO_R_POS_TESTE_T_PAREADO,
+        ids=[caso for caso, _ in REFERENCIAS_DO_R_POS_TESTE_T_PAREADO],
+    )
+    def test_o_t_pareado_do_r(self, caso, linhas):
+        _confere_os_pares(dois_a_dois(t_pareado, _medidas_dos_pos_testes(caso)), linhas)
+
+    def test_o_p_ajustado_e_o_do_pairwise_t_test_pareado(self):
+        """
+        `pairwise.t.test(y, medida, paired = TRUE)$p.value` no `pas`: 0,00043, 0,00022
+        e 0,00457.
+        """
+        pares = dois_a_dois(t_pareado, _medidas_dos_pos_testes("pas"))
+        assert [round(par.p_ajustado, 5) for par in pares] == [0.00043, 0.00022, 0.00457]
+
+    def test_o_par_constante_sai_com_o_motivo(self):
+        primeiro, *_ = dois_a_dois(t_pareado, _medidas_dos_pos_testes("um_par_constante"))
+        assert primeiro.resultado is None
+        assert "não variam" in primeiro.motivo
