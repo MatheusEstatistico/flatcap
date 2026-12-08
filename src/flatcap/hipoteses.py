@@ -162,6 +162,10 @@ MANN_WHITNEY = "Mann-Whitney"
 KRUSKAL_WALLIS = "Kruskal-Wallis"
 FRIEDMAN = "Friedman"
 
+# Os ajustes do `p.adjust` do R que o `ajustar_p` faz, com o nome que vai para a nota.
+HOLM = "Holm"
+BH = "Benjamini-Hochberg"
+
 # O `exact <- (n < 50)` do `wilcox.test` do R: com menos valores do que isto — na uma
 # amostra, os que não são iguais à referência; no Mann-Whitney, em cada grupo —, sem
 # empate e sem zero, o p é exato; nos outros casos, a aproximação normal.
@@ -1153,6 +1157,70 @@ def medidas_iguais_em_cada_caso(medidas: Any) -> bool:
     return bool((matriz.max(axis=1) == matriz.min(axis=1)).all())
 
 
+# O ajuste para comparações múltiplas
+
+
+def ajustar_p(ps: Sequence[float], metodo: str = HOLM) -> tuple[float, ...]:
+    """
+    O `p.adjust(p, method)` do R, com `HOLM` ou `BH`: os p de uma família de testes,
+    ajustados, na ordem em que entraram.
+
+        Holm: p(i) · (m − i + 1), na ordem crescente, com o máximo acumulado
+        BH:   p(i) · m / i, na ordem decrescente, com o mínimo acumulado
+
+    e o teto de 1. **Transcrita, e não importada**, para bater até o último bit: a
+    mesma ordem de operações do R — no Holm, o inteiro `m − i + 1` vezes o p; no BH,
+    `m / i` antes de multiplicar pelo p —, e a ordenação estável, como o `order` dele.
+    Nos empates a ordem não muda o resultado: o máximo (ou o mínimo) acumulado dá o
+    mesmo valor aos p iguais. Com um p só, ele volta como veio, como no R.
+
+    O `statsmodels` tem o `multipletests`, que dá os mesmos números, e não é dependência
+    do FlatCap; as duas fórmulas são três linhas.
+
+    **O Holm é o padrão** porque controla o erro da família — a chance de pelo menos um
+    falso positivo — como o Bonferroni, e rejeita tudo o que ele rejeita, às vezes mais:
+    é uniformemente melhor, e por isso o Bonferroni não está aqui. O BH controla outra
+    coisa, a proporção esperada de falsos positivos entre os rejeitados; mora aqui para
+    as análises que um dia tiverem muitas linhas, e nenhuma o usa nesta versão.
+
+    Pública, e num lugar só, porque o ajuste não é da comparação: o pós-teste é o
+    primeiro a usá-lo, e a correlação e a associação podem ser as próximas.
+
+    Derivada do `p.adjust`, em `src/library/stats/R/p.adjust.R`, do R — (C) 1995-2020
+    The R Core Team, GPL-2.0-or-later. Origem: ver o `NOTICE.md`.
+
+    Raises:
+        ValueError: nenhum p, p fora de [0, 1] ou ausente — o R ignora o `NA`; aqui
+            quem chama tira antes o par sem teste —, ou método que não é `HOLM` nem
+            `BH`.
+    """
+    valores = [float(p) for p in ps]
+    if not valores:
+        raise ValueError("não há p para ajustar")
+    if not all(0.0 <= p <= 1.0 for p in valores):
+        raise ValueError(f"todo p precisa estar entre 0 e 1, e vieram {valores}")
+    m = len(valores)
+    if m == 1:
+        return (valores[0],)
+    if metodo == HOLM:
+        ordem = sorted(range(m), key=valores.__getitem__)
+        corrente = 0.0
+        ajustados = [0.0] * m
+        for i, posicao in enumerate(ordem, start=1):
+            corrente = max(corrente, (m + 1 - i) * valores[posicao])
+            ajustados[posicao] = min(1.0, corrente)
+        return tuple(ajustados)
+    if metodo == BH:
+        ordem = sorted(range(m), key=valores.__getitem__, reverse=True)
+        corrente = math.inf
+        ajustados = [0.0] * m
+        for i, posicao in zip(range(m, 0, -1), ordem, strict=True):
+            corrente = min(corrente, m / i * valores[posicao])
+            ajustados[posicao] = min(1.0, corrente)
+        return tuple(ajustados)
+    raise ValueError(f"o ajuste precisa ser {HOLM!r} ou {BH!r}, e veio {metodo!r}")
+
+
 # A frase do cálculo do p dos testes de postos: o caminho, como a frase da tabela o diz
 # — `p exato`, `p aproximado pela normal, …`.
 _APROXIMADO = "aproximado pela normal, com correção de continuidade"
@@ -1643,7 +1711,9 @@ __all__ = [
     "ANOVA",
     "ANOVA_DE_MEDIDAS_REPETIDAS",
     "ANOVA_DE_WELCH",
+    "BH",
     "FRIEDMAN",
+    "HOLM",
     "KRUSKAL_WALLIS",
     "MANN_WHITNEY",
     "T_DE_STUDENT",
@@ -1652,6 +1722,7 @@ __all__ = [
     "WILCOXON",
     "WILCOXON_PAREADO",
     "Resultado",
+    "ajustar_p",
     "anova_de_medidas_repetidas",
     "anova_de_um_fator",
     "anova_de_welch",

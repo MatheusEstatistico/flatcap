@@ -22,7 +22,9 @@ e independentes dele:
   o intervalo e a estimativa inclusive, e o nível do intervalo quando o R o baixa. E o
   pareado, com `t.test(x, y, paired = TRUE)` e `wilcox.test(x, y, paired = TRUE,
   conf.int = TRUE)`, em `REFERENCIAS_DO_R_T_PAREADO` e
-  `REFERENCIAS_DO_R_WILCOXON_PAREADO`;
+  `REFERENCIAS_DO_R_WILCOXON_PAREADO`. E o **R 4.5.0** no `p.adjust`, com `holm` e
+  `BH`, em `REFERENCIAS_DO_R_P_ADJUST` e no exemplo da documentação dele — conferidos
+  com `==`, até o último bit;
 * o **exemplo da documentação do `t.test`**: os dados do sono de Student (1908), o
   `sleep` do R. O t pareado que a documentação imprime — t = 4,0621, 9 gl,
   p = 0,002833 — é o t de uma amostra sobre as diferenças, que é a razão de o motor
@@ -52,8 +54,10 @@ from flatcap.hipoteses import (
     ANOVA,
     ANOVA_DE_MEDIDAS_REPETIDAS,
     ANOVA_DE_WELCH,
+    BH,
     CONFIANCA,
     FRIEDMAN,
+    HOLM,
     KRUSKAL_WALLIS,
     LIMITE_DO_EXATO,
     MANN_WHITNEY,
@@ -65,6 +69,7 @@ from flatcap.hipoteses import (
     WILCOXON,
     WILCOXON_PAREADO,
     Resultado,
+    ajustar_p,
     anova_de_medidas_repetidas,
     anova_de_um_fator,
     anova_de_welch,
@@ -1950,3 +1955,183 @@ class TestContrato:
             if isinstance(no, ast.ImportFrom) and no.module
         }
         assert "pandas" not in importados
+
+
+# `p.adjust(p, "holm")` e `p.adjust(p, "BH")` no R 4.5.0, com os p impressos com
+# dezessete algarismos — `sprintf("%.17g", ...)` —, que voltam ao mesmo `double`:
+#
+#     casos <- list(empates = c(0.01, 0.02, 0.02, 0.04, 1, 0.5),
+#                   cummax = c(0.04, 0.001, 0.03, 0.011), com_um = c(1, 1, 0.3),
+#                   dois = c(0.03, 0.02),
+#                   decimais = c(0.1, 0.2, 0.3, 0.7, 0.07, 0.0123456789),
+#                   pequenos = c(1e-300, 2.5e-8, 0.049999, 0.05, 0.051))
+#
+#     (caso, p, Holm, BH)
+REFERENCIAS_DO_R_P_ADJUST = [
+    (
+        "empates",
+        [
+            0.01, 0.02, 0.02, 0.04, 1.0, 0.5
+        ],
+        [
+            0.06, 0.1, 0.1, 0.12, 1.0, 1.0
+        ],
+        [
+            0.04, 0.04, 0.04, 0.06, 1.0, 0.6
+        ],
+    ),
+    (
+        "cummax",
+        [
+            0.04, 0.001, 0.03, 0.011
+        ],
+        [
+            0.06, 0.004, 0.06, 0.033
+        ],
+        [
+            0.04, 0.004, 0.039999999999999994, 0.022
+        ],
+    ),
+    (
+        "com_um",
+        [
+            1.0, 1.0, 0.3
+        ],
+        [
+            1.0, 1.0, 0.8999999999999999
+        ],
+        [
+            1.0, 1.0, 0.8999999999999999
+        ],
+    ),
+    (
+        "dois",
+        [
+            0.03, 0.02
+        ],
+        [
+            0.04, 0.04
+        ],
+        [
+            0.03, 0.03
+        ],
+    ),
+    (
+        "decimais",
+        [
+            0.1, 0.2, 0.3, 0.7, 0.07, 0.0123456789
+        ],
+        [
+            0.4, 0.6000000000000001, 0.6000000000000001, 0.7, 0.35000000000000003, 0.0740740734
+        ],
+        [
+            0.2, 0.30000000000000004, 0.36, 0.7, 0.2, 0.0740740734
+        ],
+    ),
+    (
+        "pequenos",
+        [
+            1e-300, 2.5e-08, 0.049999, 0.05, 0.051
+        ],
+        [
+            5e-300, 1e-07, 0.149997, 0.149997, 0.149997
+        ],
+        [
+            5e-300, 6.25e-08, 0.051, 0.051, 0.051
+        ],
+    ),
+]
+
+# O exemplo da documentação do `p.adjust`, no R 4.5.0: 50 p de uma normal com semente,
+# copiados, porque o gerador do Python não é o do R.
+#
+#     set.seed(123)
+#     x <- rnorm(50, mean = c(rep(0, 25), rep(3, 25)))
+#     p <- 2 * pnorm(sort(-abs(x)))
+P_DA_DOCUMENTACAO = [
+    2.3540535079793408e-07, 2.101590240724286e-05, 2.5768418740401113e-05, 9.814783323607358e-05,
+    0.00010526095883054314, 0.0001241480728928015, 0.00013259880192358452, 0.0001568503312556776,
+    0.00022545573276267595, 0.00037953803092710003, 0.0006114943153409418, 0.0016139537290707732,
+    0.0033024296231373793, 0.0035383417761100746, 0.005236996580574576, 0.006831908931433102,
+    0.007059225658932608, 0.00880512860101142, 0.009401039839672774, 0.01129798083228886,
+    0.021150168138838837, 0.04922736403042035, 0.06053297750530709, 0.06262239467360387,
+    0.07395152893216843, 0.08281103282403875, 0.08633331278958697, 0.11906543306177111,
+    0.18907962539672907, 0.20584937780834683, 0.220921371984431, 0.285600042559897,
+    0.304889487308354, 0.46606820025984125, 0.483080935233713, 0.4921754604884912,
+    0.5319452860627729, 0.5751550464079549, 0.5783194623457439, 0.6185894340952126,
+    0.6363620047513514, 0.6448587242866547, 0.6558414392844387, 0.6885884000579943,
+    0.7189863623042438, 0.8179538530560941, 0.8274486566907979, 0.897129975905795,
+    0.9118679524340925, 0.9437890217837834
+]
+HOLM_DA_DOCUMENTACAO = [
+    1.1770267539896705e-05, 0.0010297792179549, 0.0012368840995392533, 0.004612948162095458,
+    0.0048420041062049845, 0.005586663280176068, 0.005834347284637719, 0.006744564243994137,
+    0.00946914077603239, 0.015561059268011102, 0.024459772613637673, 0.06294419543376015,
+    0.12549232567922042, 0.13091864571607276, 0.18853187690068474, 0.23911681260015857,
+    0.24001367240370866, 0.29056924383337684, 0.30083327486952877, 0.3502374058009547,
+    0.6345050441651651, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0
+]
+BH_DA_DOCUMENTACAO = [
+    1.1770267539896705e-05, 0.0004294736456733519, 0.0004294736456733519, 0.0009471342994541752,
+    0.0009471342994541752, 0.0009471342994541752, 0.0009471342994541752, 0.0009803145703479851,
+    0.0012525318486815331, 0.0018976901546355002, 0.0027795196151860994, 0.0067248072044615555,
+    0.012636934914678839, 0.012636934914678839, 0.017456655268581922, 0.020762428408625317,
+    0.020762428408625317, 0.024458690558365054, 0.02473957852545467, 0.02824495208072215,
+    0.05035754318771152, 0.11188037279640989, 0.13046332223667473, 0.13046332223667473,
+    0.14790305786433686, 0.15925198620007452, 0.1598765051659018, 0.21261684475316273,
+    0.3259993541322915, 0.34308229634724474, 0.3563247935232758, 0.4462500664998391,
+    0.46195376864902127, 0.6835770284562378, 0.6835770284562378, 0.6835770284562378,
+    0.7188449811659093, 0.7414352081355692, 0.7414352081355692, 0.7626063247493474,
+    0.7626063247493474, 0.7626063247493474, 0.7626063247493474, 0.7824868182477208,
+    0.7988737358936043, 0.8802645283944659, 0.8802645283944659, 0.9304775024837678,
+    0.9304775024837678, 0.9437890217837834
+]
+
+
+class TestAjustarP:
+    """
+    O `p.adjust` do R, até o último bit: `==`, sem tolerância. É o que faz a fórmula
+    transcrita na mesma ordem de operações valer a pena.
+    """
+
+    @pytest.mark.parametrize(
+        ("caso", "ps", "holm", "bh"),
+        REFERENCIAS_DO_R_P_ADJUST,
+        ids=[caso for caso, *_ in REFERENCIAS_DO_R_P_ADJUST],
+    )
+    def test_igual_ao_r(self, caso, ps, holm, bh):
+        assert ajustar_p(ps, HOLM) == tuple(holm)
+        assert ajustar_p(ps, BH) == tuple(bh)
+
+    def test_o_exemplo_da_documentacao(self):
+        assert ajustar_p(P_DA_DOCUMENTACAO) == tuple(HOLM_DA_DOCUMENTACAO)
+        assert ajustar_p(P_DA_DOCUMENTACAO, BH) == tuple(BH_DA_DOCUMENTACAO)
+
+    def test_o_holm_e_o_padrao(self):
+        assert ajustar_p([0.01, 0.04]) == ajustar_p([0.01, 0.04], HOLM)
+
+    def test_o_holm_e_monotono_na_ordem_dos_p(self):
+        """
+        O máximo acumulado: um p maior nunca sai com o ajustado menor — no `cummax`,
+        o 0,03 multiplicado por 2 daria 0,06, abaixo do 0,033 do 0,011, e não pode.
+        """
+        ps = REFERENCIAS_DO_R_P_ADJUST[1][1]
+        ajustados = ajustar_p(ps)
+        pares = sorted(zip(ps, ajustados, strict=True))
+        assert all(a[1] <= b[1] for a, b in itertools.pairwise(pares))
+
+    def test_um_p_so_volta_como_veio(self):
+        assert ajustar_p([0.03]) == (0.03,)
+        assert ajustar_p([0.03], BH) == (0.03,)
+
+    @pytest.mark.parametrize(
+        "ps", [[], [0.1, float("nan")], [0.1, 1.2], [-0.01, 0.5]], ids=str
+    )
+    def test_recusa_o_que_nao_e_p(self, ps):
+        with pytest.raises(ValueError):
+            ajustar_p(ps)
+
+    def test_recusa_o_ajuste_desconhecido(self):
+        with pytest.raises(ValueError, match="Holm"):
+            ajustar_p([0.01, 0.02], "bonferroni")
