@@ -23,6 +23,7 @@ from conftest import AGORA, linhas_do_historico
 from flatcap.config import Config
 from flatcap.ficha import ler as ler_ficha
 from flatcap.modelo import CAMPO_ANEXO
+from flatcap.nomes import LIMITE_CAMINHO_EXCEL, encurtar_nome, separar_extensao
 from flatcap.projeto import (
     ARQUIVO_HISTORICO,
     ARQUIVO_PROJETO,
@@ -31,6 +32,7 @@ from flatcap.projeto import (
     STATUS,
     STATUS_INICIAL,
     SUBPASTAS,
+    CaminhoLongoError,
     ClienteIncompletoError,
     ProjetoExistenteError,
     RegistroNaoEncontradoError,
@@ -144,6 +146,62 @@ class TestNomeDoBanco:
     def test_mime_generico_nao_inventa_extensao(self):
         anexo = ArquivoRedcap(nome="base", conteudo=b"x", tipo_mime="application/octet-stream")
         assert nome_do_banco(anexo, date(2026, 9, 1), "42").endswith("base")
+
+
+class TestCaminhoLongo:
+    """
+    O caso real: o cliente anexou `<título inteiro do estudo>.csv.zip`, a pasta base
+    mora no OneDrive, e o caminho do banco passou de 260 caracteres. O Windows
+    criou as pastas e recusou o arquivo com um `[Errno 2]` que não dizia o motivo.
+    """
+
+    TITULO = (
+        "Avaliacao da qualidade de vida visual em pacientes de um ambulatorio "
+        "universitario.csv.zip"
+    )
+
+    def test_a_extensao_dupla_fica_inteira(self):
+        assert separar_extensao(self.TITULO)[1] == ".csv.zip"
+        assert separar_extensao("banco v2.1 final.xlsx") == ("banco v2.1 final", ".xlsx")
+        assert separar_extensao(".env") == (".env", "")
+
+    def test_encurtar_preserva_a_extensao(self):
+        curto = encurtar_nome(self.TITULO, 40)
+        assert len(curto) <= 40
+        assert curto.endswith(".csv.zip")
+        assert curto.startswith("Avaliacao da qualidade")
+
+    def test_nome_que_cabe_nao_muda(self):
+        assert encurtar_nome("banco.xlsx", 40) == "banco.xlsx"
+
+    def test_o_nome_do_banco_respeita_o_maximo(self):
+        anexo = ArquivoRedcap(nome=self.TITULO, conteudo=b"x", tipo_mime="")
+        nome = nome_do_banco(anexo, date(2026, 12, 10), "229", maximo=62)
+        assert len(nome) <= 62
+        assert nome.startswith("00_redcap_2026-12-10_Avaliacao")
+        assert nome.endswith(".csv.zip")
+
+    def test_preparar_encurta_o_banco_para_caber_no_excel(self, tmp_path, redcap):
+        # A pasta base fica com 90 caracteres, seja qual for o `tmp_path` da máquina:
+        # o do Windows já passa de 90, e a de 90 deixa o banco precisando encurtar.
+        sobra = 90 - len(str(tmp_path)) - 1
+        fundo = tmp_path / ("p" * sobra) if sobra > 0 else tmp_path
+        fundo.mkdir(parents=True, exist_ok=True)
+        cfg = Config(api_url="https://x/redcap/api/", token="0" * 32, root=fundo)
+        redcap([REGISTRO], anexo=ArquivoRedcap(nome=self.TITULO, conteudo=b"x", tipo_mime=""))
+        plano = preparar(cfg, "42", agora=AGORA)
+        assert len(str(plano.banco.caminho)) <= LIMITE_CAMINHO_EXCEL
+        assert len(plano.banco.caminho.name) < len("00_redcap_2026-09-09_" + self.TITULO)
+        assert plano.banco.caminho.name.endswith(".csv.zip")
+
+    def test_pasta_longa_demais_e_recusada_antes_de_escrever(self, tmp_path, redcap):
+        fundo = tmp_path / ("p" * 120) / ("q" * 120)
+        fundo.mkdir(parents=True)
+        cfg = Config(api_url="https://x/redcap/api/", token="0" * 32, root=fundo)
+        redcap([REGISTRO])
+        with pytest.raises(CaminhoLongoError, match="Nada foi criado"):
+            preparar(cfg, "42", agora=AGORA)
+        assert list(fundo.iterdir()) == []
 
 
 # ── Preparar ────────────────────────────────────────────────────────────────

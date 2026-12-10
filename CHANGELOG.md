@@ -7,6 +7,18 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [A decidir] — caminho longo no Windows
+
+### Corrigido
+- O `flatcap novo` falhava com `[Errno 2] No such file or directory` quando o caminho do banco
+  passava de 260 caracteres (o limite do Windows) — o caso de um anexo com o título inteiro do
+  estudo no nome, numa pasta base dentro do OneDrive. O nome do banco agora é encurtado (a
+  extensão fica inteira, `.csv.zip` incluída) para o caminho completo caber em 218 caracteres,
+  o teto do Excel. O `flatcap dados adicionar` encurta as versões revisadas pela mesma regra.
+- Quando nem encurtando o banco o caminho cabe (a pasta do projeto já é longa demais), o
+  `flatcap novo` recusa antes de criar qualquer pasta, dizendo qual caminho e quantos
+  caracteres, em vez de deixar a pasta pela metade.
+
 ## [A decidir] — os pós-testes
 
 ### Acrescentado

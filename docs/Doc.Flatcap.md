@@ -2471,7 +2471,7 @@ Procura nos campos de nome e matricula mesmo quando o `intro` estiver em branco.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*261 linhas.*
+*321 linhas.*
 
 Construção das funções sobre regras de nomenclatura das pastas dos `Clientes` e
 dos seus projetos, e como reencontrá-las no disco.
@@ -2516,15 +2516,33 @@ acaso; é o preço de não truncar um identificador, que seria pior.
 
 - *linha 53* — `SEPARADOR_ROTULO = " · "` — entre o cliente e o projeto, no que vai para a tela
 
+### `LIMITE_CAMINHO`
+
+*linha 55*
+
+> Os dois tetos de comprimento de caminho que o Windows impõe na prática.
+>
+> `LIMITE_CAMINHO` é o MAX_PATH (260) menos o terminador: passou disso, o Windows
+> recusa criar o arquivo e o Python devolve um `[Errno 2] No such file or directory`
+> que não diz o motivo. A pasta tem um teto menor, `LIMITE_PASTA` (248 menos o
+> terminador), porque o Windows reserva espaço para um nome 8.3 dentro dela.
+>
+> `LIMITE_CAMINHO_EXCEL` é o teto do Excel, mais baixo: ele se recusa a abrir um
+> arquivo cujo caminho completo passa de 218 caracteres, mesmo que o Windows o
+> tenha gravado. É a medida usada para encurtar o nome do banco, que é justamente
+> o arquivo que se abre no Excel.
+
+- *linha 70* — `MINIMO_DO_NOME = 12` — o mínimo que se guarda do nome original ao encurtar
+
 ### `class NomeInvalidoError(ValueError)`
 
-*linha 56*
+*linha 75*
 
 Não sobrou caractere para nomear a pasta.
 
 ### `def sanitizar(texto)`
 
-*linha 61*
+*linha 80*
 
 Limpar o texto antes de criar o nome da pasta. Ajusta:
 1. remove caracteres de controle;
@@ -2535,7 +2553,7 @@ Limpar o texto antes de criar o nome da pasta. Ajusta:
 
 ### `def nome_pasta(matricula, nome)`
 
-*linha 76*
+*linha 95*
 
 Monta o nome da pasta do cliente: `123456789 - Matheus Fernandes`
 
@@ -2543,13 +2561,13 @@ Raises:
 
     NomeInvalidoError: erro para quando não tem número de matrícula válido.
 
-*linha 92*
+*linha 111*
 
 > Nome vazio não impede o trabalho, apenas a matrícula é indispensável.
 
 ### `def nome_do_projeto(record_id)`
 
-*linha 100*
+*linha 119*
 
 Monta o nome da pasta do projeto: `6` vira `Projeto 006`.
 
@@ -2572,7 +2590,7 @@ Raises:
 
 ### `def e_pasta_de_projeto(nome_da_pasta)`
 
-*linha 131*
+*linha 150*
 
 Este nome de pasta foi escrito pelo `nome_do_projeto`?
 
@@ -2582,7 +2600,7 @@ algo depois do prefixo: uma pasta chamada exatamente `Projeto` não é um.
 
 ### `def localizar_pasta(root, matricula)`
 
-*linha 144*
+*linha 163*
 
 Procura a pasta do CLIENTE dentro do `FLATCAP_ROOT`.
 
@@ -2593,7 +2611,7 @@ quem desce o segundo nível é `caminho_do_projeto` (por nome) ou
 
 ### `def _combina(nome_da_pasta, matricula)`
 
-*linha 164*
+*linha 183*
 
 Função que diz o resultado da busca pela pasta usando a matrícula.
 Busca só a matrícula, então aceita vários formatos de nomes, para garantir que
@@ -2601,7 +2619,7 @@ não quebre com pastas feitas a mão ou com mudanças de configurações em serv
 
 ### `def projetos_do_cliente(pasta_do_cliente)`
 
-*linha 176*
+*linha 195*
 
 As pastas `Projeto *` que existem dentro da pasta de um cliente, em ordem.
 
@@ -2612,7 +2630,7 @@ que o nome da pasta já responde.
 
 ### `def caminho_do_projeto(root, matricula, record_id)`
 
-*linha 196*
+*linha 215*
 
 A pasta deste projeto deste cliente, se ela já estiver no disco.
 
@@ -2624,7 +2642,7 @@ cliente essa resposta faria a segunda solicitação parecer já atendida.
 
 ### `def localizar_projeto_por_record(root, record_id)`
 
-*linha 217*
+*linha 236*
 
 Procura `Projeto NNN` em **todas** as pastas de cliente do root.
 
@@ -2640,7 +2658,7 @@ nome é suficiente para o que ela precisa impedir.
 
 ### `def rotulo_do_projeto(raiz)`
 
-*linha 246*
+*linha 265*
 
 Como um projeto se chama na tela e nos documentos:
 `00742 - José Antônio de Sá · Projeto 006`.
@@ -2652,11 +2670,37 @@ encabeça o `perfil.md` impresso que vai para a reunião.
 Pasta fora da convenção (uma raiz de teste, uma pasta que você montou à mão)
 sai com o próprio nome, sem inventar um cliente que não existe.
 
+### `def separar_extensao(nome)`
+
+*linha 283*
+
+Separa `banco.csv.zip` em (`banco`, `.csv.zip`).
+
+Até duas extensões, e só as que parecem extensão (ponto, até cinco letras ou
+dígitos): em `banco v2.1 final.xlsx` a extensão é só `.xlsx`.
+
+### `def encurtar_nome(nome, maximo, minimo)`
+
+*linha 300*
+
+Corta o nome de arquivo para caber em `maximo` caracteres, preservando a extensão.
+
+Corta o fim do nome e não o começo, que é onde costuma estar o que identifica o
+arquivo. Nunca deixa menos de `minimo` caracteres antes da extensão: quando nem
+isso cabe, devolve o nome com o mínimo e quem chamou decide se o caminho ainda
+serve (ver `caminho_longo_demais`).
+
+### `def caminho_longo_demais(caminho, pasta)`
+
+*linha 317*
+
+Diz se o caminho passa do que o Windows aceita (ver `LIMITE_CAMINHO`).
+
 ## `flatcap/projeto.py`
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*855 linhas.*
+*926 linhas.*
 
 A pasta do projeto no disco: decidir o que criar e depois criar.
 
@@ -2697,19 +2741,19 @@ produziria hoje — nome corrigido à mão, grafia arrumada depois. É a mesma
 decisão da Fase 2 (a matrícula é a parte que não muda), e é o que impede o
 FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
-- *linha 90* — `PASTA_DADOS = SUBPASTAS[0]` — onde vive a versão vigente do banco
+- *linha 95* — `PASTA_DADOS = SUBPASTAS[0]` — onde vive a versão vigente do banco
 
-- *linha 91* — `PASTA_ANTIGAS = SUBPASTAS[1]` — para onde a versão anterior é rodada na Fase 3
+- *linha 96* — `PASTA_ANTIGAS = SUBPASTAS[1]` — para onde a versão anterior é rodada na Fase 3
 
-- *linha 92* — `PASTA_ANALISES = SUBPASTAS[2]` — onde a Fase 5 escreve a pasta `descritiva/`
+- *linha 97* — `PASTA_ANALISES = SUBPASTAS[2]` — onde a Fase 5 escreve a pasta `descritiva/`
 
-*No módulo, linha 93:*
+*No módulo, linha 98:*
 
 > O .docx da Fase 6 fica na raiz da pasta do projeto — não há `4. Relatórios/`.
 
 ### `PASTA_DESCRITIVA`
 
-*linha 95*
+*linha 100*
 
 > A rodada da descritiva. Mora aqui, e não no `descritiva.py` onde nasceu, desde
 > a Fase 6: o desenho da pasta é assunto deste módulo, e o `relatorio.py` precisa
@@ -2718,7 +2762,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_NORMALIDADE`
 
-*linha 101*
+*linha 106*
 
 > A rodada da normalidade, a primeira análise da Fase 7. Mora ao lado da
 > descritiva pelo mesmo motivo: o desenho da pasta é assunto deste módulo, e o
@@ -2727,7 +2771,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_CRUZAMENTO`
 
-*linha 107*
+*linha 112*
 
 > A rodada do cruzamento. Mesmo motivo das duas de cima, e o mesmo nome em três
 > lugares: a pasta, o campo `analise` do manifesto e a chave da ficha — a lista
@@ -2735,7 +2779,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_ASSOCIACAO`
 
-*linha 112*
+*linha 117*
 
 > A rodada da associação. O mesmo nome nos três lugares, como o cruzamento: a
 > pasta, o campo `analise` do manifesto e a chave da ficha — a lista `analises:` e
@@ -2743,7 +2787,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_CORRELACAO`
 
-*linha 117*
+*linha 122*
 
 > A rodada da correlação. O mesmo nome nos três lugares, como as duas de cima: a
 > pasta, o campo `analise` do manifesto e a chave da ficha — a lista `analises:` e
@@ -2751,7 +2795,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_COMPARACAO`
 
-*linha 122*
+*linha 127*
 
 > A rodada da comparação. O mesmo nome nos três lugares, como as de cima: a pasta,
 > o campo `analise` do manifesto e a chave da ficha — a lista `analises:` e o bloco
@@ -2760,7 +2804,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_REGRESSAO`
 
-*linha 128*
+*linha 133*
 
 > A rodada da regressão. O mesmo nome nos três lugares, como as de cima: a pasta, o
 > campo `analise` do manifesto e a chave da ficha — a lista `analises:` e o bloco
@@ -2769,7 +2813,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_CARACTERIZACAO`
 
-*linha 134*
+*linha 139*
 
 > A rodada da caracterização dos participantes — a Tabela 1. O mesmo nome nos três
 > lugares, como as de cima: a pasta, o campo `analise` do manifesto e a chave da ficha
@@ -2777,7 +2821,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `PASTA_AMOSTRAGEM`
 
-*linha 139*
+*linha 144*
 
 > A pasta da amostragem, a quarta do projeto — e a única que o `novo` não cria.
 >
@@ -2793,21 +2837,21 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `ARQUIVO_DESENHO`
 
-*linha 152*
+*linha 157*
 
 > A ficha da amostra, dentro da pasta dela. É o `projeto.yaml` da amostragem: escrita
 > pelo FlatCap uma vez, como modelo, e preenchida à mão daí em diante.
 
 ### `PASTA_ANTIGAS_DA_AMOSTRAGEM`
 
-*linha 156*
+*linha 161*
 
 > As versões antigas da amostra moram dentro da pasta dela, e não em
 > `2. Versões antigas/`: tudo da amostra fica na pasta da amostra.
 
 ### `ARQUIVO_TEMPLATE`
 
-*linha 160*
+*linha 165*
 
 > O modelo do relatório. Mora aqui pelo mesmo motivo das pastas: o nome de um
 > arquivo que o FlatCap procura dentro da pasta do projeto é desenho de pasta.
@@ -2818,7 +2862,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `EXTENSOES_DE_BANCO`
 
-*linha 168*
+*linha 173*
 
 > As extensões que um banco do cliente pode ter.
 >
@@ -2830,7 +2874,7 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 
 ### `def pastas_das_analises(raiz)`
 
-*linha 178*
+*linha 183*
 
 As pastas de rodada que existem em `3. Análises/`, em ordem de nome.
 
@@ -2846,7 +2890,7 @@ quem a lê — aqui a pergunta é só qual pasta existe.
 
 ### `def pasta_da_analise(raiz, analise)`
 
-*linha 198*
+*linha 203*
 
 Onde mora a rodada vigente de uma análise: `3. Análises/<analise>/`.
 
@@ -2861,7 +2905,7 @@ das seções do documento se encontrarem sem tradução no meio.
 
 ### `def pasta_da_amostragem(raiz)`
 
-*linha 214*
+*linha 219*
 
 Onde mora tudo da amostra deste projeto: `4. Amostragem/`.
 
@@ -2870,11 +2914,11 @@ lista `analises:`, e o relatório das análises, que varre `3. Análises/`, não
 Uma função, como a `pasta_da_analise`, porque é aqui que a resposta muda no dia em
 que ela mudar.
 
-- *linha 225* — `PREFIXO_REDCAP = "00_redcap_"` — feito dessa forma para manter uma ordem cronológica
+- *linha 230* — `PREFIXO_REDCAP = "00_redcap_"` — feito dessa forma para manter uma ordem cronológica
 
 ### `STATUS_NAO_INICIADO`
 
-*linha 227*
+*linha 232*
 
 > O `status:` do `projeto.yaml`: os seis valores, na ordem do atendimento.
 >
@@ -2891,7 +2935,7 @@ que ela mudar.
 
 ### `class ProjetoError(RuntimeError)`
 
-*linha 259*
+*linha 264*
 
 Falha ao montar a pasta do projeto, já traduzida para o usuário.
 
@@ -2901,13 +2945,13 @@ deve subir com o traceback inteiro.
 
 ### `class RegistroNaoEncontradoError(ProjetoError)`
 
-*linha 269*
+*linha 274*
 
 O REDCap não tem nenhum registro com este `record_id`.
 
 ### `class LayoutAntigoError(ProjetoError)`
 
-*linha 275*
+*linha 280*
 
 A pasta do cliente ainda tem o `projeto.yaml` na raiz — o formato anterior
 à 1.1.0, de quando um cliente tinha um projeto só.
@@ -2919,7 +2963,7 @@ de quem só lê o disco — ver `texto_da_migracao`.
 
 ### `class ClienteIncompletoError(ProjetoError)`
 
-*linha 287*
+*linha 292*
 
 O registro existe, mas não dá para nomear a pasta a partir dele.
 
@@ -2927,9 +2971,18 @@ A automação cria pasta apenas para registro bem formado. Quem diagnostica é o
 `flatcap listar`, que já marca esses casos em amarelo; o `novo` apenas se
 recusa a produzir uma pasta que você teria de renomear depois.
 
+### `class CaminhoLongoError(ProjetoError)`
+
+*linha 302*
+
+Algum caminho da pasta planejada passa do limite do Windows.
+
+Recusado antes de escrever qualquer coisa: sem esta conferência o Windows cria
+as pastas e recusa o primeiro arquivo, e a pasta fica pela metade.
+
 ### `class ProjetoExistenteError(ProjetoError)`
 
-*linha 297*
+*linha 311*
 
 Já existe pasta para **este projeto**. Nada foi mudado.
 
@@ -2942,11 +2995,11 @@ O caminho fica gravado em `.pasta`, isso previne erros de quando a pasta é cria
 
 #### `def __init__(self, mensagem, pasta)`
 
-*linha 309*
+*linha 323*
 
 ### `class ArquivoPlanejado`
 
-*linha 315*
+*linha 329*
 
 Um arquivo já baixado com destino e o recibo pronto -> ainda na memória.
 
@@ -2954,17 +3007,17 @@ O `sha256` é calculado aqui. É a diferença entre o recibo e uma anotação.
 
 #### `def tamanho(self)`
 
-*linha 326*
+*linha 340*
 
 #### `def tamanho_legivel(self)`
 
-*linha 330*
+*linha 344*
 
 Tamanho formatado para o terminal e para o `historico.md`.
 
 ### `class Plano`
 
-*linha 338*
+*linha 352*
 
 Tudo o que será criado, decidido e pronto para escrever.
 
@@ -2975,11 +3028,11 @@ nenhuma decisão.
 
 #### `def tem_anexo(self)`
 
-*linha 358*
+*linha 372*
 
 #### `def pasta_do_cliente(self)`
 
-*linha 362*
+*linha 376*
 
 A pasta do cliente, que é onde a pasta do projeto vai morar.
 
@@ -2988,7 +3041,7 @@ para que um `Plano` montado à mão em teste antigo continue válido.
 
 ### `class Resultado`
 
-*linha 373*
+*linha 387*
 
 O que `executar` de fato criou, e o que não foi planejado.
 
@@ -2997,9 +3050,9 @@ nuvem o `chmod` pode não pegar.
 
 ### `def preparar(cfg, record_id, agora)`
 
-*linha 385*
+*linha 399*
 
-*linha 384*
+*linha 398*
 
 > Casos de uso
 
@@ -3017,11 +3070,11 @@ Raises:
 
 ### `def executar(plano)`
 
-*linha 408*
+*linha 422*
 
 Escreve o plano no disco. Escritor puro: não decide, não consulta a rede.
 
-*linha 415*
+*linha 429*
 
 > `parents=True` cria a pasta do cliente quando ela não existe e a aceita
 > quando existe — mas continua estourando `FileExistsError` se a **última**
@@ -3030,13 +3083,13 @@ Escreve o plano no disco. Escritor puro: não decide, não consulta a rede.
 
 ### `def anotar(raiz, acao, agora)`
 
-*linha 457*
+*linha 471*
 
 Acrescenta uma linha para o `historico.md`.
 
 ### `def frase_do_status(anterior, novo)`
 
-*linha 464*
+*linha 478*
 
 A frase do `historico.md` que diz que o status mudou:
 "Status de `em andamento` para `pronto`."
@@ -3049,32 +3102,53 @@ uma frase só. O de antes vai como estava escrito na ficha (`Em Andamento`, `nov
 
 ### `def marcar_somente_leitura(caminho)`
 
-*linha 478*
+*linha 492*
 
 Tira a permissão de escrita do arquivo. Devolve se conseguiu.
 
-### `def nome_do_banco(anexo, quando, record_id)`
+### `def nome_do_banco(anexo, quando, record_id, maximo)`
 
-*linha 489*
+*linha 503*
 
 Monta `00_redcap_AAAA-MM-DD_<nome original>`.
+
+Com `maximo`, o nome original é encurtado (a extensão fica) para que o nome
+inteiro caiba nesse número de caracteres. O nome original vem do cliente, e há
+quem anexe o arquivo com o título inteiro do estudo no nome.
+
+### `def espaco_para_o_nome(pasta)`
+
+*linha 527*
+
+Quantos caracteres sobram para o nome de um arquivo dentro de `pasta` sem que
+o caminho completo passe do teto do Excel (`LIMITE_CAMINHO_EXCEL`).
+
+### `def conferir_comprimento(pastas, arquivos)`
+
+*linha 535*
+
+Recusa o plano se alguma pasta ou arquivo passar do limite do Windows.
+
+Raises:
+
+    CaminhoLongoError
 
 ### Backend de `preparar`
 
 ### `def _buscar_cliente(cfg, record_id)`
 
-*linha 503*
+*linha 560*
 
 Traz um único registro do REDCap e normaliza.
 
-*linha 517*
+*linha 574*
 
 > O `record_id` normalizado vem do corpo da resposta; se por alguma razão vier
 > vazio, o que o usuário digitou é a melhor identificação que temos.
 
 ### `def _rotulos_do_formulario(cfg)`
 
-*linha 521*
+*linha 578*
 
 Os rótulos das opções do `fin`, para que a ficha guarde texto e não código.
 
@@ -3090,13 +3164,13 @@ branco cai no alerta `texto_ausente` do relatório e aparece na sua frente.
 
 ### `def _conferir_identificacao(cliente)`
 
-*linha 542*
+*linha 599*
 
 Recusa registro sem matrícula ou sem nome, dizendo qual dos dois falta.
 
 ### `def _destino(cfg, cliente)`
 
-*linha 562*
+*linha 619*
 
 Decide onde a pasta vai ficar. Devolve (pasta do cliente, raiz, cliente é novo).
 
@@ -3121,7 +3195,7 @@ Três conferências, nesta ordem, e cada uma responde a uma pergunta diferente:
 
 ### `def texto_da_migracao(pasta_do_cliente, record_id)`
 
-*linha 635*
+*linha 692*
 
 O diagnóstico da pasta que ficou no formato de antes da 1.1.0.
 
@@ -3133,13 +3207,13 @@ instrução de conserto é como uma delas fica desatualizada.
 
 ### `def _baixar_anexo(cfg, cliente)`
 
-*linha 672*
+*linha 729*
 
 Baixa o banco anexado. Devolve `None` quando o registro não tem anexo.
 
 ### `def _montar_plano(cliente, pasta_cliente, raiz, cliente_novo, anexo, quando)`
 
-*linha 681*
+*linha 738*
 
 Converte cliente + anexo em um `Plano` inteiramente resolvido.
 
@@ -3147,23 +3221,23 @@ Converte cliente + anexo em um `Plano` inteiramente resolvido.
 
 ### `def _texto_projeto_yaml(cliente, banco, hoje)`
 
-*linha 751*
+*linha 822*
 
 Monta o `projeto.yaml`.
 
-*linha 775*
+*linha 846*
 
 > `or None` para que o campo em branco saia `finalidade: null`, do mesmo
 > jeito que o `prazo` — uma linha terminada em dois-pontos parece uma
 > linha que alguém começou e não terminou.
 
-*linha 784*
+*linha 855*
 
 > Aqui dentro, e não no topo: o `ficha.py` importa deste módulo.
 
 ### `def _texto_historico(cliente, banco, quando)`
 
-*linha 789*
+*linha 860*
 
 Monta o `historico.md` com a primeira linha de log já escrita.
 
@@ -3173,23 +3247,23 @@ existe justamente para ser aberto seis meses depois.
 
 ### `def _linha_historico(acao, quando)`
 
-*linha 822*
+*linha 893*
 
 ### Funções auxiliares
 
 ### `def _escrever_texto(caminho, conteudo)`
 
-*linha 828*
+*linha 899*
 
 Escreve texto sempre em UTF-8 e sempre com `\n`.
 
 ### `def _extensao_do_mime(tipo_mime)`
 
-*linha 834*
+*linha 905*
 
 ### `def tamanho_legivel(bytes_)`
 
-*linha 840*
+*linha 911*
 
 Formata o tamanho para leitura humana, com vírgula decimal.
 
@@ -4027,7 +4101,7 @@ aqui, porque não há mais script para indicar.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*581 linhas.*
+*590 linhas.*
 
 Versionamento dos bancos de dados de um projeto.
 
@@ -4063,26 +4137,26 @@ comando que só mexe em arquivo local não deve poder falhar por token expirado.
    pergunta que o roteiro levanta: "o arquivo que o cliente reenviou é realmente
    diferente do anterior, ou ele mandou o mesmo de novo?".
 
-- *linha 73* — `SEQUENCIA_MAXIMA = 99` — o prefixo tem dois dígitos
+- *linha 74* — `SEQUENCIA_MAXIMA = 99` — o prefixo tem dois dígitos
 
-- *linha 75* — `_BLOCO = 1024 * 1024` — 1 MiB por leitura ao calcular o hash
+- *linha 76* — `_BLOCO = 1024 * 1024` — 1 MiB por leitura ao calcular o hash
 
 ### `class DadosError(RuntimeError)`
 
-*linha 78*
+*linha 79*
 
 Falha ao versionar um banco, já traduzida para o usuário.
 
 ### `class ArquivoOrigemError(DadosError)`
 
-*linha 84*
+*linha 85*
 
 O arquivo que você mandou registrar não serve — não existe, é uma pasta,
 está vazio ou já está dentro do próprio projeto.
 
 ### `class VersaoDuplicadaError(DadosError)`
 
-*linha 91*
+*linha 92*
 
 O arquivo é byte a byte idêntico a uma versão já registrada.
 
@@ -4091,17 +4165,17 @@ código 0, como a pasta já existente da Fase 2, para não quebrar script.
 
 #### `def __init__(self, mensagem, versao)`
 
-*linha 99*
+*linha 100*
 
 ### `class DestinoOcupadoError(DadosError)`
 
-*linha 104*
+*linha 105*
 
 O nome calculado para a versão nova já existe no disco.
 
 ### `class PlanoDados`
 
-*linha 111*
+*linha 112*
 
 Tudo o que o `dados adicionar` faria, decidido e ainda não escrito.
 
@@ -4112,53 +4186,53 @@ faz a simulação valer alguma coisa.
 
 #### `def raiz(self)`
 
-*linha 132*
+*linha 133*
 
 #### `def tamanho_legivel(self)`
 
-*linha 136*
+*linha 137*
 
 ### `class ResultadoDados`
 
-*linha 141*
+*linha 142*
 
 O que a execução de fato fez.
 
 ### `class ItemDaLinha`
 
-*linha 152*
+*linha 153*
 
 Uma versão registrada, confrontada com o que está de fato no disco.
 
-- *linha 160* — `confere: bool | None` — None = não conferido, ou arquivo ausente
+- *linha 161* — `confere: bool | None` — None = não conferido, ou arquivo ausente
 
 #### `def presente(self)`
 
-*linha 163*
+*linha 164*
 
 ### `class LinhaDoTempo`
 
-*linha 168*
+*linha 169*
 
 A cronologia das versões, mais as divergências entre a ficha e o disco.
 
 #### `def ausentes(self)`
 
-*linha 179*
+*linha 180*
 
 #### `def alterados(self)`
 
-*linha 183*
+*linha 184*
 
 #### `def integra(self)`
 
-*linha 187*
+*linha 188*
 
 ### Caso de uso: adicionar uma versão
 
 ### `def preparar_adicao(root, identificador, caminho, agora, origem_rotulo)`
 
-*linha 194*
+*linha 195*
 
 Decide tudo o que a adição faria. Não escreve nada, não move nada.
 
@@ -4177,7 +4251,7 @@ Raises:
 
 ### `def executar_adicao(plano)`
 
-*linha 254*
+*linha 257*
 
 Escreve o plano no disco. Não decide mais nada.
 
@@ -4192,26 +4266,26 @@ a nova ainda não escrita, que assusta muito mais ao abrir a pasta.
 Quando dá para desfazer, desfaz: cada etapa registra como voltar atrás, e uma
 falha no meio reverte o que já foi feito antes de propagar o erro.
 
-*linha 281*
+*linha 284*
 
 > 1. A versão nova, copiada (nunca movida: o arquivo do cliente continua
 >    onde ele estava, na sua pasta de downloads ou no anexo do e-mail).
 
-*linha 287*
+*linha 290*
 
 > 2. Conferência do que foi escrito. Um `sha256` gravado na ficha sobre
 >    uma cópia truncada seria um recibo falso — pior do que recibo nenhum.
 
-*linha 300*
+*linha 303*
 
 > 3. Rotação da versão anterior. Renomear dentro da mesma pasta de projeto
 >    é operação de sistema de arquivos, instantânea e sem cópia.
 
-*linha 307*
+*linha 310*
 
 > 4. A ficha. Escrita atômica, dentro de `ficha.py`.
 
-*linha 310*
+*linha 313*
 
 > 5. O histórico. Última porque é a única etapa que, se falhar, não
 >    invalida nada: o registro está na ficha, e a linha do histórico é
@@ -4221,7 +4295,7 @@ falha no meio reverte o que já foi feito antes de propagar o erro.
 
 ### `def linha_do_tempo(raiz, conferir)`
 
-*linha 333*
+*linha 336*
 
 Confronta a lista `dados:` da ficha com o que está de fato no disco.
 
@@ -4241,7 +4315,7 @@ A conferência de `sha256` é o padrão porque, nesta configuração, só o
 a releitura do hash é o que transforma "editei sem querer" em algo visível.
 Use `conferir=False` quando os bancos forem grandes e você só quiser a lista.
 
-*linha 376*
+*linha 379*
 
 > O que sobrou de `presentes` é o que a ficha não conhece — e nem tudo o que
 > a ficha não conhece é banco. As duas pastas guardam outras coisas: o
@@ -4253,7 +4327,7 @@ Use `conferir=False` quando os bancos forem grandes e você só quiser a lista.
 
 ### `def e_candidato_a_banco(caminho)`
 
-*linha 397*
+*linha 400*
 
 Este arquivo, achado na pasta de dados, poderia ser uma versão do banco?
 
@@ -4277,13 +4351,13 @@ Duas formas de responder que sim, e basta uma:
 
 ### `def _conferir_origem(caminho, raiz)`
 
-*linha 426*
+*linha 429*
 
 Recusa, com o motivo, tudo o que não pode virar versão.
 
 ### `def _hash_e_tamanho(caminho)`
 
-*linha 464*
+*linha 467*
 
 Calcula o `sha256` lendo o arquivo em blocos, e devolve o tamanho junto.
 
@@ -4294,11 +4368,11 @@ de uma vez só para calcular um hash de 32 bytes.
 
 ### `def _recusar_duplicata(ficha, sha256)`
 
-*linha 482*
+*linha 485*
 
 ### `def _proxima_sequencia(ficha, raiz)`
 
-*linha 496*
+*linha 499*
 
 O próximo número de versão: um a mais que o maior já usado.
 
@@ -4310,7 +4384,7 @@ criado, senão dois arquivos diferentes carregariam o mesmo índice.
 
 ### `def _rotacoes(raiz)`
 
-*linha 527*
+*linha 530*
 
 Decide o que sai de `1. Dados originais/` e vai para `2. Versões antigas/`.
 
@@ -4320,20 +4394,21 @@ regra, e um arquivo com nome fora da convenção — um `notas.txt`, um
 `dicionario.csv` que você deixou ali — não é versão de banco e não deve ser
 movido por um comando que o usuário chamou para outra coisa.
 
-### `def _nome_da_versao(sequencia, nome_original, quando)`
+### `def _nome_da_versao(sequencia, nome_original, quando, maximo)`
 
-*linha 561*
+*linha 564*
 
 Monta `01_revisado_AAAA-MM-DD_<nome original>`.
 
 O nome original é preservado e passa pela mesma `sanitizar` das pastas — ele
-vem de fora, e o que vem de fora não monta caminho.
+vem de fora, e o que vem de fora não monta caminho. Com `maximo`, ele é
+encurtado (a extensão fica) para o caminho caber no limite do Windows e do Excel.
 
-- *linha 569* — `base = Path(base).name` — segunda barreira contra `../` no nome
+- *linha 575* — `base = Path(base).name` — segunda barreira contra `../` no nome
 
 ### `def _acao_do_historico(plano)`
 
-*linha 573*
+*linha 582*
 
 ## `flatcap/painel.py`
 
@@ -20226,7 +20301,7 @@ o vigente.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*5103 linhas.*
+*5106 linhas.*
 
 Interface de linha de comando do FlatCap.
 
@@ -20234,28 +20309,28 @@ Esta camada não contém regras de negócio:
     ela lê argumentos, chama as camadas de baixo,
     formata a saída e escolhe o código de saída do processo.
 
-- *linha 99* — `if TYPE_CHECKING:` — só para as anotações: ver o comentário em `perfil`
+- *linha 100* — `if TYPE_CHECKING:` — só para as anotações: ver o comentário em `perfil`
 
 ### `_AVISO_DE_LICENCA`
 
-*linha 133*
+*linha 134*
 
 > O aviso que a GPL pede que um programa mostre, no formato dos programas GNU. O
 > titular dos direitos autorais é o mesmo do `NOTICE.md` e dos cabeçalhos SPDX.
 
 ### `def _versao(valor)`
 
-*linha 144*
+*linha 145*
 
 ### `def _plural(quantidade, singular, plural)`
 
-*linha 150*
+*linha 151*
 
 Devolve o substantivo já concordado com o número.
 
 ### `def _abortar(titulo, mensagem)`
 
-*linha 156*
+*linha 157*
 
 Imprime o erro em um painel e devolve a exceção que encerra o comando.
 
@@ -20265,7 +20340,7 @@ Imprime o erro em um painel e devolve a exceção que encerra o comando.
 
 ### `def _falha_na_escrita(onde, erro)`
 
-*linha 167*
+*linha 168*
 
 O painel da escrita que falhou no meio, depois do desfazer do `executar_*`.
 
@@ -20276,19 +20351,19 @@ anterior ainda em `2. Versões antigas/`.
 
 ### `def _nada_a_fazer(mensagem)`
 
-*linha 188*
+*linha 189*
 
 Painel amarelo e saída com código 0: houve uma recusa, mas nada deu errado.
 
 ### `def _configuracao(env, criar_root)`
 
-*linha 194*
+*linha 195*
 
 Carrega a configuração ou encerra o comando com a mensagem do `config.py`.
 
 ### `def _rodada_escrita(frase, plano, resultado)`
 
-*linha 203*
+*linha 204*
 
 O que o comando de uma análise diz depois de escrevê-la.
 
@@ -20298,38 +20373,38 @@ a sétima cópia — e a primeira a divergir das outras.
 
 ### `def principal(_)`
 
-*linha 230*
+*linha 231*
 
 Ponto de entrada. Existe para hospedar as opções globais.
 
 ### `def doctor(criar_root, criar_env, env)`
 
-*linha 241*
+*linha 242*
 
 Testar as credenciais, a conexão com o REDCap e a pasta de dados.
 Responde se o problema está na configuração, na rede ou no token.
 
-*linha 260*
+*linha 261*
 
 > Como o `--criar-root`, não simula: criar é o pedido. E não sobrescreve
 > nunca — o arquivo guarda o token, e um token perdido se pede de novo.
 
-*linha 270*
+*linha 271*
 
 > 1. Configuração
 
-*linha 289*
+*linha 290*
 
 > 2. Conexão com o REDCap
 
-*linha 302*
+*linha 303*
 
 > A instalação incompleta é diagnosticada **depois** da tabela inteira, e não
 > no lugar dela: saber que a rede está de pé faz parte do diagnóstico mesmo
 > quando falta biblioteca. O `doctor` é o comando que responde "o que está
 > errado?" — ele não pode morrer no meio do próprio diagnóstico.
 
-*linha 307*
+*linha 308*
 
 > O `uv tool upgrade --reinstall` reinstala da origem guardada na instalação — o
 > repositório. O `uv tool install --reinstall flatcap` procura o nome no PyPI, onde
@@ -20338,13 +20413,13 @@ Responde se o problema está na configuração, na rede ou no token.
 
 ### `def _criar_env_da_conta()`
 
-*linha 323*
+*linha 324*
 
 O `doctor --criar-env`: o `.env` de quem instalou o FlatCap por um pacote.
 
 ### `_BIBLIOTECAS`
 
-*linha 354*
+*linha 355*
 
 > As bibliotecas que abrem o banco, calculam, desenham e escrevem o documento.
 > A ordem é a do fluxo: ler, calcular, desenhar, entregar.
@@ -20357,7 +20432,7 @@ O `doctor --criar-env`: o `.env` de quem instalou o FlatCap por um pacote.
 
 ### `_NOME_NO_PIP`
 
-*linha 364*
+*linha 365*
 
 > `import docx` é o pacote `python-docx`, e o nome de instalação não é o nome de
 > import. Quem lê "falta `docx`" no terminal vai procurar por `docx` no pip e
@@ -20365,7 +20440,7 @@ O `doctor --criar-env`: o `.env` de quem instalou o FlatCap por um pacote.
 
 ### `def _bibliotecas()`
 
-*linha 370*
+*linha 371*
 
 Quais versões abrem o banco, desenham os gráficos e escrevem o documento hoje.
 
@@ -20381,13 +20456,13 @@ porque a máquina que os roda é a única em que ele nunca falha.
 
 ### `def listar(ultimos, env, conferir_anexos)`
 
-*linha 400*
+*linha 401*
 
 Lista as solicitações no REDCap, e o que já foi para o disco.
     É o que coordena o fluxo diário de trabalho.
     Mostra o que chegou de novo de um lado e o que já virou pasta.
 
-*linha 441*
+*linha 442*
 
 > A busca no disco é feita **uma vez** por cliente e o resultado é passado
 > adiante. A tabela e o resumo faziam a mesma varredura em separado, o que já
@@ -20395,13 +20470,13 @@ Lista as solicitações no REDCap, e o que já foi para o disco.
 
 ### `def _reconferir_anexos(cfg, clientes)`
 
-*linha 452*
+*linha 453*
 
 Confirma na API os anexos que o export de registros não declarou.
 
 ### `def _tabela_de_clientes(clientes, pastas)`
 
-*linha 484*
+*linha 485*
 
 Monta a tabela que sai do comando `listar`.
 Valores que vêm do REDCap entram como `Text`, nunca como string crua:
@@ -20414,7 +20489,7 @@ ter vários trabalhos essa pergunta faria a segunda solicitação dele aparecer
 como já atendida — e ela nunca viraria pasta, porque o `listar` é o comando
 que diz o que ainda falta fazer.
 
-*linha 513*
+*linha 514*
 
 > Só o nome do projeto: a matrícula e o nome do cliente já têm coluna
 > própria duas casas atrás, e repeti-los aqui espremeria a tabela inteira
@@ -20422,7 +20497,7 @@ que diz o que ainda falta fazer.
 
 ### `def _resumo(clientes, pastas, total)`
 
-*linha 521*
+*linha 522*
 
 Uma linha com o que exige atenção, para não ter que contar a tabela na mão.
 
@@ -20430,7 +20505,7 @@ Uma linha com o que exige atenção, para não ter que contar a tabela na mão.
 
 ### `CORES_DO_STATUS`
 
-*linha 559*
+*linha 560*
 
 > A cor de cada status no `flatcap status`. O `finalizado` não tem cor porque só aparece
 > no `--todos` e no painel de um projeto só (`flatcap status <id>`), e sai na cor do texto. A
@@ -20446,7 +20521,7 @@ Uma linha com o que exige atenção, para não ter que contar a tabela na mão.
 
 ### `COR_DO_STATUS_FORA_DA_LISTA`
 
-*linha 578*
+*linha 579*
 
 > O status fora da lista. Era amarelo, a cor que a CLI usa para o que pede atenção,
 > até o amarelo passar a ser o do `aguardando banco de dados`: os dois se confundiriam
@@ -20454,14 +20529,14 @@ Uma linha com o que exige atenção, para não ter que contar a tabela na mão.
 
 ### `COR_DO_ATRASADO`
 
-*linha 583*
+*linha 584*
 
 > O ATRASADO da coluna do prazo e a contagem dele no resumo. O #ff0000 dá 5,3:1 contra o
 > fundo preto, e é uma das 256 cores do xterm, como o azul e o ciano dos status.
 
 ### `OPCOES_DO_STATUS`
 
-*linha 587*
+*linha 588*
 
 > A opção que troca para cada status: o nome dele sem acento, com hífen no lugar do
 > espaço. Mora num dicionário, e não só nos parâmetros do comando, porque as dicas do
@@ -20471,18 +20546,18 @@ Uma linha com o que exige atenção, para não ter que contar a tabela na mão.
 
 ### `ATALHO_DO_AGUARDANDO`
 
-*linha 601*
+*linha 602*
 
 > O `aguardando banco de dados` também se escreve só `--aguardando`: são 27 letras a
 > menos para digitar, e nenhum outro status começa assim.
 
-- *linha 605* — `_TROCAR_O_STATUS = "Trocar o status"` — o título das seis opções na ajuda
+- *linha 606* — `_TROCAR_O_STATUS = "Trocar o status"` — o título das seis opções na ajuda
 
 ### `def status_dos_projetos(identificador, nao_iniciado, calculo_amostral, aguardando_banco, em_andamento, pronto, finalizado, todos, env)`
 
-*linha 611*
+*linha 612*
 
-*linha 607*
+*linha 608*
 
 > O nome da função não é o do comando, como no `dados_listar`: `status` é também o
 > campo da ficha, e uma função com esse nome no módulo inteiro da CLI é um engano
@@ -20498,28 +20573,28 @@ Com o &lt;id> e uma das opções de status, troca o status: flatcap status 41 --
 A troca é escrita na hora, sem --sim, e o historico.md a registra com o status de antes.
 Com o &lt;id> e sem opção, mostra a linha do projeto — mesmo finalizado.
 
-*linha 681*
+*linha 682*
 
 > As duas recusas de uso vêm antes da configuração: não dependem dela, e um `.env`
 > que falta não deve esconder que a linha de comando também estava errada.
 
 ### `def _mostrar_o_painel(cfg, com_finalizados)`
 
-*linha 709*
+*linha 710*
 
 `flatcap status`: a tabela de todos os projetos com pasta, o resumo e os avisos. Com
 `--todos`, os finalizados entram na tabela.
 
 ### `def _mostrar_o_projeto(cfg, identificador)`
 
-*linha 728*
+*linha 729*
 
 `flatcap status 41`: a linha do projeto, na tabela do painel — o finalizado também —,
 e como trocar o status dele.
 
 ### `def _trocar_o_status(cfg, identificador, novo)`
 
-*linha 759*
+*linha 760*
 
 `flatcap status 41 --finalizado`: escreve na hora, e diz como voltar.
 
@@ -20529,17 +20604,17 @@ status de antes e o comando que o devolve.
 
 ### `def _cabecalho_da_troca(troca)`
 
-*linha 816*
+*linha 817*
 
 ### `def _texto_do_status(status, reconhecido)`
 
-*linha 824*
+*linha 825*
 
 O status na cor dele, como na coluna do painel; o que não é da lista, em magenta.
 
 ### `def _tabela_do_status(painel)`
 
-*linha 833*
+*linha 834*
 
 As quatro colunas do `listar` que dizem de quem é a pasta, e as duas que dizem
 como o projeto está.
@@ -20553,26 +20628,26 @@ estreito, o nome e o status quebram entre palavras, e o resto não quebra; o
 
 ### `def _celula_do_status(linha)`
 
-*linha 866*
+*linha 867*
 
 Um dos status do `projeto.STATUS`, na grafia de lá e na cor dele; o que não é
 nenhum deles, como está escrito na ficha, em magenta.
 
 ### `def _celula_do_prazo(linha)`
 
-*linha 876*
+*linha 877*
 
 A data final, ou ATRASADO quando ela passou sem o projeto estar pronto.
 
 ### `def _resumo_do_status(painel)`
 
-*linha 889*
+*linha 890*
 
 Uma linha com o que exige atenção, como a do `listar`.
 
 ### `def _avisos_do_status(painel)`
 
-*linha 919*
+*linha 920*
 
 O que está no painel sem poder ser lido, e o que ficou fora dele — cada um com o
 que fazer.
@@ -20584,7 +20659,7 @@ aparecer na tabela, e aparecem aqui.
 
 ### `def abrir(identificador, env)`
 
-*linha 992*
+*linha 993*
 
 Abre a pasta do projeto no gerenciador de arquivos: o Explorer, o Finder ou o do Linux.
 
@@ -20593,18 +20668,18 @@ quando não há gerenciador de arquivos que o abra — numa sessão por SSH, por
 
 ### `def _abrir_no_gerenciador(pasta)`
 
-*linha 1029*
+*linha 1030*
 
 Entrega a pasta ao programa do sistema que abre pastas.
 
 A saída do `xdg-open` vai para o nada, e não para um cano: o gerenciador de arquivos
 que ele lança herda o cano, e o `subprocess.run` esperaria a janela fechar.
 
-- *linha 1037* — `os.startfile(pasta)` — type: ignore[attr-defined]  # só existe no Windows
+- *linha 1038* — `os.startfile(pasta)` — type: ignore[attr-defined]  # só existe no Windows
 
 ### `def novo(record_id, sim, env)`
 
-*linha 1049*
+*linha 1050*
 
 Cria a pasta do projeto a partir de uma solicitação do REDCap.
 POR PADRÃO APENAS SIMULA:
@@ -20613,14 +20688,14 @@ POR PADRÃO APENAS SIMULA:
 
 ### `def _cabecalho_do_plano(plano)`
 
-*linha 1125*
+*linha 1128*
 
 Uma linha identificando de quem é a solicitação, antes de desenhar a árvore.
 Confirma que o `record_id` digitado é mesmo o cliente que você tinha em mente.
 
 ### `def _arvore_do_plano(cfg, plano)`
 
-*linha 1138*
+*linha 1141*
 
 Desenha exatamente o que `executar` criaria, lendo o próprio `Plano`.
 
@@ -20633,7 +20708,7 @@ diferentes, e só uma delas pede conferência antes do `--sim`.
 
 ### `def amostragem(identificador, titulo, template, sim, env)`
 
-*linha 1188*
+*linha 1191*
 
 Calcula o tamanho da amostra e escreve o relatório da amostra.
 
@@ -20656,14 +20731,14 @@ e não fala com o REDCap.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 1233*
+*linha 1236*
 
 > O `python-docx` entra só na execução, dentro do `executar_amostragem`. O
 > `pandas` não entra nunca: a amostragem da v1 não abre banco.
 
 ### `def _cabecalho_da_amostragem(plano)`
 
-*linha 1350*
+*linha 1353*
 
 Quem, e o que esta rodada faz: escrever o modelo, ou fazer a conta.
 
@@ -20673,7 +20748,7 @@ confeririam depois de executar.
 
 ### `def _modelo_do_desenho(plano)`
 
-*linha 1392*
+*linha 1395*
 
 O `desenho.yaml` que a primeira rodada escreve, inteiro.
 
@@ -20682,7 +20757,7 @@ simulação existe para mostrar o que seria gravado.
 
 ### `def _tabela_da_amostragem(amostragem)`
 
-*linha 1406*
+*linha 1409*
 
 A conta, linha por linha, como sai no `tamanho.csv` e no documento.
 
@@ -20691,7 +20766,7 @@ no fim.
 
 ### `def _arvore_da_amostragem(plano)`
 
-*linha 1427*
+*linha 1430*
 
 Desenha o que `executar_amostragem` escreveria, lendo o próprio plano.
 
@@ -20699,7 +20774,7 @@ Desenha o que `executar_amostragem` escreveria, lendo o próprio plano.
 
 ### `def dados_adicionar(identificador, caminho, sim, env)`
 
-*linha 1478*
+*linha 1481*
 
 Registra uma nova versão do banco na pasta do projeto.
 
@@ -20711,7 +20786,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para executar.
 
 ### `def dados_listar(identificador, rapido, env)`
 
-*linha 1550*
+*linha 1553*
 
 Mostra a linha do tempo das versões do banco de um projeto.
 
@@ -20721,27 +20796,27 @@ presente na pasta que a ficha desconhece.
 
 ### `def _cabecalho_dos_dados(plano)`
 
-*linha 1598*
+*linha 1601*
 
 ### `def _cabecalho_da_ficha(tempo)`
 
-*linha 1607*
+*linha 1610*
 
 ### `def _arvore_da_adicao(plano)`
 
-*linha 1617*
+*linha 1620*
 
 Desenha o que `executar_adicao` faria, lendo o próprio plano.
 
 ### `def _tabela_da_linha_do_tempo(tempo)`
 
-*linha 1666*
+*linha 1669*
 
 A cronologia. Nomes de arquivo entram como `Text` pelo mesmo motivo de sempre.
 
 ### `def _divergencias(tempo)`
 
-*linha 1710*
+*linha 1713*
 
 As três formas de a ficha e o disco discordarem, cada uma com o que fazer.
 
@@ -20749,7 +20824,7 @@ As três formas de a ficha e o disco discordarem, cada uma com o que fazer.
 
 ### `def perfil(identificador, aba, rapido, sim, env)`
 
-*linha 1771*
+*linha 1774*
 
 Descreve o banco e prepara a reunião com o cliente.
 
@@ -20763,7 +20838,7 @@ ficam intactas, e só entram as variáveis novas.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 1806*
+*linha 1809*
 
 > O `pandas` sai de dentro deste import e não do topo do arquivo: ele custa uns
 > 0,4 s para carregar, contra 0,08 s do typer com o rich. O `listar`, que roda
@@ -20771,35 +20846,35 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_perfil(perfil)`
 
-*linha 1865*
+*linha 1868*
 
 Quem, qual arquivo, e se dá para confiar nele. Nessa ordem.
 
-*linha 1890*
+*linha 1893*
 
 > As colunas que o leitor converteu: é uma decisão dele, e decisão do leitor
 > sai escrita, como o separador e a codificação. Ver o `banco.py`.
 
 ### `def _tabela_do_perfil(perfil)`
 
-*linha 1910*
+*linha 1913*
 
 Uma linha por variável. Valores do banco entram como `Text`, nunca como string
 crua, pelo mesmo motivo do `listar`.
 
 ### `def _achados_no_terminal(perfil)`
 
-*linha 1946*
+*linha 1949*
 
 Os achados agrupados pelo que fazer com eles, do mais urgente para o menos.
 
 ### `def _lista_de_achados(achados)`
 
-*linha 1983*
+*linha 1986*
 
 ### `def _arvore_do_perfil(plano)`
 
-*linha 1998*
+*linha 2001*
 
 Desenha o que `executar_perfil` escreveria, lendo o próprio plano.
 
@@ -20807,7 +20882,7 @@ Desenha o que `executar_perfil` escreveria, lendo o próprio plano.
 
 ### `def descritiva(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 2037*
+*linha 2040*
 
 Gera a análise descritiva obedecendo ao dicionario.csv.
 
@@ -20824,7 +20899,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2079*
+*linha 2082*
 
 > Mesmo motivo do `perfil`: o `pandas` custa perto de meio segundo para
 > carregar e o `matplotlib` outro tanto. O `listar`, que roda várias vezes por
@@ -20832,7 +20907,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_descritiva(plano)`
 
-*linha 2124*
+*linha 2127*
 
 O que a descritiva mostra antes de escrever — no comando dela e no `analisar`.
 
@@ -20843,13 +20918,13 @@ análises seguintes têm a sua `_mostrar_*` pelo mesmo motivo.
 
 ### `def _cabecalho_da_descritiva(plano)`
 
-*linha 2142*
+*linha 2145*
 
 Quem, qual banco, se dá para confiar nele, e quanto do dicionário entra.
 
 ### `def _tabela_da_descritiva(descritiva)`
 
-*linha 2186*
+*linha 2189*
 
 Uma linha por variável, com os arquivos que ela gera.
 
@@ -20858,7 +20933,7 @@ responde "de qual variável saiu este .csv?" antes de o .csv existir.
 
 ### `def _fora_da_descritiva(descritiva)`
 
-*linha 2223*
+*linha 2226*
 
 As variáveis que não geraram artefato, e por quê.
 
@@ -20867,7 +20942,7 @@ relatório" e "ninguém reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_da_descritiva(plano)`
 
-*linha 2249*
+*linha 2252*
 
 Desenha o que `executar_descritiva` escreveria, lendo o próprio plano.
 
@@ -20875,7 +20950,7 @@ Desenha o que `executar_descritiva` escreveria, lendo o próprio plano.
 
 ### `def normalidade(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 2304*
+*linha 2307*
 
 Testa a normalidade das variáveis numéricas do dicionario.csv.
 
@@ -20894,7 +20969,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2348*
+*linha 2351*
 
 > Mesmo motivo do `perfil` e da `descritiva`: `pandas`, `scipy` e `matplotlib`
 > custam perto de um segundo somados, e o `listar`, que roda várias vezes por
@@ -20902,19 +20977,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_normalidade(plano)`
 
-*linha 2393*
+*linha 2396*
 
 O que a normalidade mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_normalidade(plano)`
 
-*linha 2407*
+*linha 2410*
 
 Quem, qual banco, se dá para confiar nele, e quantas variáveis entram.
 
 ### `def _tabela_da_normalidade(normalidade)`
 
-*linha 2453*
+*linha 2456*
 
 Uma linha por variável, na mesma ordem e com os mesmos números do `.csv`.
 
@@ -20923,7 +20998,7 @@ e uma tabela que o escondesse deixaria a coluna `p` parecer uma resposta. Pelo
 mesmo motivo a assimetria e a curtose vêm **antes** do W e do p, e não depois:
 elas medem o tamanho do desvio e não mudam com o tamanho da amostra.
 
-*linha 2473*
+*linha 2476*
 
 > A tabela do terminal lê as mesmas células do `.csv` que vai para o disco, e
 > não reformata número nenhum: dois formatadores para a mesma grandeza é como
@@ -20931,7 +21006,7 @@ elas medem o tamanho do desvio e não mudam com o tamanho da amostra.
 
 ### `def _nota_da_normalidade(normalidade)`
 
-*linha 2502*
+*linha 2505*
 
 A frase que impede a tabela de ser lida como um veredito.
 
@@ -20942,7 +21017,7 @@ vira leitura de conferência.
 
 ### `def _fora_da_normalidade(normalidade)`
 
-*linha 2550*
+*linha 2553*
 
 As variáveis que não entraram, e por quê.
 
@@ -20952,7 +21027,7 @@ lista é o que impede a pergunta "por que `sexo` não está na tabela?".
 
 ### `def _arvore_da_normalidade(plano)`
 
-*linha 2577*
+*linha 2580*
 
 Desenha o que `executar_normalidade` escreveria, lendo o próprio plano.
 
@@ -20960,7 +21035,7 @@ Desenha o que `executar_normalidade` escreveria, lendo o próprio plano.
 
 ### `def cruzamento(identificador, aba, rapido, sim, env)`
 
-*linha 2638*
+*linha 2641*
 
 Cruza pares de variáveis categóricas: uma tabela por par.
 
@@ -20982,26 +21057,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2681*
+*linha 2684*
 
 > O `pandas` entra aqui dentro, como em todo comando que abre o banco: o
 > `listar`, que roda várias vezes por dia, não deve pagar por ele.
 
 ### `def _mostrar_cruzamento(plano)`
 
-*linha 2719*
+*linha 2722*
 
 O que o cruzamento mostra antes de escrever — no comando dele e no `analisar`.
 
 ### `def _cabecalho_do_cruzamento(plano)`
 
-*linha 2731*
+*linha 2734*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_do_cruzamento(par)`
 
-*linha 2773*
+*linha 2776*
 
 A tabela de um par, com as mesmas células do `.csv`.
 
@@ -21010,7 +21085,7 @@ deste comando, e a simulação existe para você ler o que vai para o documento
 antes de escrevê-lo. A linha do `Total` em negrito e a `(sem informação)`
 apagada são as mesmas marcas que o `.docx` vai dar a elas.
 
-*linha 2784*
+*linha 2787*
 
 > `Text` no título e nos cabeçalhos, e não a string: são rótulos do
 > dicionário, e um `Idade [anos]` perderia o colchete como marcação do rich —
@@ -21018,7 +21093,7 @@ apagada são as mesmas marcas que o `.docx` vai dar a elas.
 
 ### `def _arvore_do_cruzamento(plano)`
 
-*linha 2807*
+*linha 2810*
 
 Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
@@ -21026,7 +21101,7 @@ Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
 ### `def associacao(identificador, aba, rapido, sim, env)`
 
-*linha 2851*
+*linha 2854*
 
 Testa a associação entre pares de variáveis categóricas.
 
@@ -21051,26 +21126,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2897*
+*linha 2900*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_associacao(plano)`
 
-*linha 2935*
+*linha 2938*
 
 O que a associação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_associacao(plano)`
 
-*linha 2947*
+*linha 2950*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_associacao(associacao)`
 
-*linha 2989*
+*linha 2992*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21079,11 +21154,11 @@ dois formatadores para o mesmo p é como o terminal diz `0.042` enquanto o
 arquivo diz `0,042`. O p abaixo de 0,05 sai em negrito: é o destaque de quem
 lê a simulação, e ele fica no terminal — o documento não marca nada.
 
-- *linha 3002* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
+- *linha 3005* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
 
 ### `def _nota_da_associacao(associacao)`
 
-*linha 3025*
+*linha 3028*
 
 Por que cada par foi para o teste em que foi, e quantos testes são.
 
@@ -21093,7 +21168,7 @@ ir para o documento.
 
 ### `def _arvore_da_associacao(plano)`
 
-*linha 3062*
+*linha 3065*
 
 Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
@@ -21101,7 +21176,7 @@ Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
 ### `def correlacao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3105*
+*linha 3108*
 
 Correlaciona pares de variáveis: Pearson, Spearman ou Kendall.
 
@@ -21129,7 +21204,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3158*
+*linha 3161*
 
 > O `pandas`, o `scipy` e o `matplotlib` entram aqui dentro, como em todo
 > comando que abre o banco: o `listar`, que roda várias vezes por dia, não deve
@@ -21137,19 +21212,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_correlacao(plano)`
 
-*linha 3199*
+*linha 3202*
 
 O que a correlação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_correlacao(plano)`
 
-*linha 3211*
+*linha 3214*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_correlacao(correlacao)`
 
-*linha 3253*
+*linha 3256*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21159,11 +21234,11 @@ o arquivo diz `0,31`. O p abaixo de 0,05 sai em negrito, e o método escrito na
 ficha contra a regra sai em amarelo: são destaques de quem lê a simulação, e
 ficam no terminal — o documento não marca nada.
 
-- *linha 3267* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
+- *linha 3270* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
 
 ### `def _nota_da_correlacao(correlacao)`
 
-*linha 3292*
+*linha 3295*
 
 Por que cada par foi para o método em que foi, e quantos testes são.
 
@@ -21174,7 +21249,7 @@ a regra teria escolhido.
 
 ### `def _arvore_da_correlacao(plano)`
 
-*linha 3336*
+*linha 3339*
 
 Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
@@ -21182,7 +21257,7 @@ Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
 ### `def comparacao(identificador, aba, rapido, sim, env)`
 
-*linha 3394*
+*linha 3397*
 
 Compara: contra um valor de referência, entre grupos ou entre medidas.
 
@@ -21220,26 +21295,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3453*
+*linha 3456*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_comparacao(plano)`
 
-*linha 3491*
+*linha 3494*
 
 O que a comparação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_comparacao(plano)`
 
-*linha 3504*
+*linha 3507*
 
 Quem, qual banco, se dá para confiar nele, e quantos itens entram.
 
 ### `def _tabelas_da_comparacao(comparacao)`
 
-*linha 3546*
+*linha 3549*
 
 Uma tabela por delineamento, com as mesmas células do `.csv`.
 
@@ -21253,18 +21328,18 @@ O p abaixo de 0,05 sai em negrito, e a linha sem teste ou com o método escrito
 contra a regra sai com a coluna `teste` em amarelo: são destaques de quem lê a
 simulação, e ficam no terminal — o documento não marca nada.
 
-*linha 3563*
+*linha 3566*
 
 > n, referência e p-valor: números, à direita. Pelo nome, e não pela posição —
 > cada delineamento tem as suas colunas.
 
-*linha 3567*
+*linha 3570*
 
 > O pós-teste fica no `.csv` e no documento; aqui, uma frase por item, na nota.
 
 ### `def _nota_da_comparacao(comparacao)`
 
-*linha 3608*
+*linha 3611*
 
 Por que cada item foi para o teste em que foi, e quantos testes são.
 
@@ -21275,7 +21350,7 @@ escolheu um teste que ainda não existe, a frase sai em amarelo.
 
 ### `def _arvore_da_comparacao(plano)`
 
-*linha 3656*
+*linha 3659*
 
 Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
@@ -21283,7 +21358,7 @@ Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
 ### `def regressao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3712*
+*linha 3715*
 
 Ajusta modelos de regressão: linear simples, linear múltipla ou logística.
 
@@ -21313,42 +21388,42 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_regressao(plano)`
 
-*linha 3803*
+*linha 3806*
 
 O que a regressão mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_regressao(plano)`
 
-*linha 3817*
+*linha 3820*
 
 Quem, qual banco, se dá para confiar nele, e quantos modelos entram.
 
 ### `def _tabela_da_regressao(regressao)`
 
-*linha 3859*
+*linha 3862*
 
 O resumo, uma linha por modelo, com as mesmas células do `regressao.csv`. O p
 do modelo abaixo de 0,05 sai em negrito, e o modelo que não saiu, em amarelo.
 
-- *linha 3868* — `if posicao in (3, 6):` — n e p-valor: números, à direita
+- *linha 3871* — `if posicao in (3, 6):` — n e p-valor: números, à direita
 
 ### `def _tabelas_dos_coeficientes(regressao)`
 
-*linha 3885*
+*linha 3888*
 
 Uma tabela por modelo ajustado, com as células do `coef_*.csv` dele e o título
 dele em cima. A linha da categoria de referência sai apagada.
 
 ### `def _nota_da_regressao(regressao)`
 
-*linha 3912*
+*linha 3915*
 
 Por que cada modelo é o que é — as mesmas frases das notas do `.csv` —, e
 quantos saíram.
 
 ### `def _arvore_da_regressao(plano)`
 
-*linha 3943*
+*linha 3946*
 
 Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
@@ -21356,7 +21431,7 @@ Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
 ### `def caracterizacao(identificador, aba, rapido, sim, env)`
 
-*linha 4005*
+*linha 4008*
 
 Monta a Tabela 1: a caracterização dos participantes, por grupo.
 
@@ -21386,26 +21461,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4056*
+*linha 4059*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_caracterizacao(plano)`
 
-*linha 4098*
+*linha 4101*
 
 O que a caracterização mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_caracterizacao(plano)`
 
-*linha 4111*
+*linha 4114*
 
 Quem, qual banco, se dá para confiar nele, e quantas tabelas entram.
 
 ### `def _tabelas_da_caracterizacao(caracterizacao)`
 
-*linha 4153*
+*linha 4156*
 
 Uma tabela por item, com as mesmas células do `.csv`, e o rodapé dela embaixo.
 
@@ -21415,11 +21490,11 @@ documento. O p abaixo de 0,05 sai em negrito, e a linha sem teste numa tabela qu
 leva o p sai com o traço apagado: são destaques de quem lê a simulação, e ficam no
 terminal.
 
-- *linha 4173* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
+- *linha 4176* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
 
 ### `def _nota_da_caracterizacao(caracterizacao)`
 
-*linha 4195*
+*linha 4198*
 
 Por que cada linha saiu na forma e no teste em que saiu, e quantos testes são.
 
@@ -21429,7 +21504,7 @@ documento. A linha sem teste numa tabela que leva o p sai em amarelo.
 
 ### `def _arvore_da_caracterizacao(plano)`
 
-*linha 4230*
+*linha 4233*
 
 Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
@@ -21437,50 +21512,50 @@ Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
 ### `class _Tela`
 
-*linha 4276*
+*linha 4279*
 
 O que o terminal sabe de uma análise: como mostrá-la antes de escrever, a frase
 de depois de escrita e a linha dela na tabela do lote.
 
 ### `def _sem_teste(quantos)`
 
-*linha 4287*
+*linha 4290*
 
 ### `def _resumo_da_descritiva(plano)`
 
-*linha 4291*
+*linha 4294*
 
 ### `def _resumo_da_normalidade(plano)`
 
-*linha 4298*
+*linha 4301*
 
 ### `def _resumo_do_cruzamento(plano)`
 
-*linha 4306*
+*linha 4309*
 
 ### `def _resumo_da_associacao(plano)`
 
-*linha 4311*
+*linha 4314*
 
 ### `def _resumo_da_correlacao(plano)`
 
-*linha 4319*
+*linha 4322*
 
 ### `def _resumo_da_regressao(plano)`
 
-*linha 4327*
+*linha 4330*
 
 ### `def _resumo_da_comparacao(plano)`
 
-*linha 4336*
+*linha 4339*
 
 ### `def _resumo_da_caracterizacao(plano)`
 
-*linha 4344*
+*linha 4347*
 
 ### `_NA_TELA`
 
-*linha 4352*
+*linha 4355*
 
 > Pelo nome da análise, o mesmo do `analises.REGISTRO` — e há teste que exige os dois
 > iguais: uma análise que o lote rodasse sem estar aqui seria uma análise que ele não
@@ -21489,7 +21564,7 @@ de depois de escrita e a linha dela na tabela do lote.
 
 ### `def analisar(identificador, aba, sem_graficos, rapido, resumo, sim, env)`
 
-*linha 4385*
+*linha 4388*
 
 Roda, de uma vez, as análises da lista `analises:` do projeto.yaml.
 
@@ -21514,21 +21589,21 @@ Para rodar uma análise só, o comando dela continua valendo.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4440*
+*linha 4443*
 
 > O `analises.py` não traz o `pandas`; quem traz é cada análise, no `preparar_*`
 > dela. O import fica aqui dentro pelo mesmo motivo dos outros comandos.
 
-*linha 4467*
+*linha 4470*
 
 > Um painel por recusa, com o título da análise — o mesmo painel que o
 > comando dela abriria —, e o fecho do lote por último.
 
 #### `def ao_escrever(feita)`
 
-*linha 4506*
+*linha 4509*
 
-*linha 4518*
+*linha 4521*
 
 > Ctrl+C no meio do lote. O `click` diria só «Aborted!», e aqui a pergunta
 > que sobra é qual análise ficou escrita e qual ficou pela metade — a mesma
@@ -21536,19 +21611,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _notas(erro)`
 
-*linha 4543*
+*linha 4546*
 
 As notas que o `executar_analises` prende ao erro: onde o lote parou.
 
 ### `def _regua_da_etapa(posicao, total, etapa)`
 
-*linha 4550*
+*linha 4553*
 
 A linha que abre a saída de cada análise, com a posição dela no lote.
 
 ### `def _cabecalho_do_lote(plano)`
 
-*linha 4561*
+*linha 4564*
 
 Quem, qual banco, se dá para confiar nele, e quantas análises a lista pede.
 
@@ -21557,7 +21632,7 @@ versão vigente da ficha.
 
 ### `def _tabela_do_lote(plano)`
 
-*linha 4605*
+*linha 4608*
 
 Uma linha por análise, na ordem da lista: o que entra nela, quantos arquivos, e
 se a rodada é a primeira ou refaz uma anterior.
@@ -21568,7 +21643,7 @@ par que não tinha casos para o teste.
 
 ### `def _avisos_das_etapas(plano)`
 
-*linha 4633*
+*linha 4636*
 
 Os avisos de cada análise, para o `--resumo`, que não mostra a saída delas.
 
@@ -21577,7 +21652,7 @@ sete cópias do mesmo aviso de leitura esconderiam o que é de cada uma.
 
 ### `def _arvore_do_lote(plano)`
 
-*linha 4654*
+*linha 4657*
 
 Desenha o que `executar_analises` escreveria, lendo o próprio plano.
 
@@ -21589,7 +21664,7 @@ logo acima. Aqui é o lote inteiro de uma vez — o que vai para
 
 ### `def relatorio(identificador, template, titulo, rapido, sim, env)`
 
-*linha 4700*
+*linha 4703*
 
 Monta o relatório .docx a partir das análises já rodadas.
 
@@ -21623,7 +21698,7 @@ Escrito o documento, o `status:` do projeto.yaml passa para `pronto`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4760*
+*linha 4763*
 
 > Nem `pandas` nem `matplotlib` entram neste comando: o relatório lê os
 > manifestos e os `.csv` das rodadas, e é só isso. O `python-docx` entra só
@@ -21631,7 +21706,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def template(saida, sim, env)`
 
-*linha 4840*
+*linha 4843*
 
 Escreve o modelo .docx que o relatório usa, para você ajustar no Word.
 
@@ -21648,7 +21723,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_relatorio(plano)`
 
-*linha 4912*
+*linha 4915*
 
 Quem, de quais análises, sobre qual banco, com qual modelo e qual título.
 
@@ -21661,7 +21736,7 @@ de executar, que é exatamente o que a simulação existe para evitar.
 
 ### `def _tabela_do_relatorio(relatorio)`
 
-*linha 4953*
+*linha 4956*
 
 Uma linha por seção do documento, com os arquivos que entram nela.
 
@@ -21673,7 +21748,7 @@ pergunta deixou de ser «o que entrou?» e passou a ser «o que entrou, e de
 qual rodada?». O nome aparece uma vez por bloco, e não repetido em toda
 linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
-*linha 4974*
+*linha 4977*
 
 > `rodadas` vazio é o `Relatorio` montado à mão — em teste, ou por uma
 > camada de cima que não passou pela varredura. A tabela continua saindo,
@@ -21681,7 +21756,7 @@ linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
 ### `def _alertas_no_terminal(relatorio)`
 
-*linha 5011*
+*linha 5014*
 
 Os avisos que também vão para dentro do documento.
 
@@ -21690,7 +21765,7 @@ que sobra depois de o arquivo ser anexado a um e-mail.
 
 ### `def _fora_do_relatorio(relatorio)`
 
-*linha 5038*
+*linha 5041*
 
 As variáveis que **nenhuma** análise descreveu, e por quê.
 
@@ -21705,7 +21780,7 @@ reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_do_relatorio(plano)`
 
-*linha 5070*
+*linha 5073*
 
 Desenha o que `executar_relatorio` escreveria, lendo o próprio plano.
 

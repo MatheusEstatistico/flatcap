@@ -60,9 +60,14 @@ from .modelo import (
     normalizar,
 )
 from .nomes import (
+    LIMITE_CAMINHO,
+    LIMITE_CAMINHO_EXCEL,
+    LIMITE_PASTA,
     PREFIXO_PROJETO,
     SEPARADOR_ROTULO,
     NomeInvalidoError,
+    caminho_longo_demais,
+    encurtar_nome,
     localizar_pasta,
     localizar_projeto_por_record,
     nome_do_projeto,
@@ -294,6 +299,15 @@ class ClienteIncompletoError(ProjetoError):
     """
 
 
+class CaminhoLongoError(ProjetoError):
+    """
+    Algum caminho da pasta planejada passa do limite do Windows.
+
+    Recusado antes de escrever qualquer coisa: sem esta conferência o Windows cria
+    as pastas e recusa o primeiro arquivo, e a pasta fica pela metade.
+    """
+
+
 class ProjetoExistenteError(ProjetoError):
     """
     Já existe pasta para **este projeto**. Nada foi mudado.
@@ -486,16 +500,59 @@ def marcar_somente_leitura(caminho: Path) -> bool:
         return False
     return True
 
-def nome_do_banco(anexo: ArquivoRedcap, quando: date, record_id: str = "") -> str:
+def nome_do_banco(
+    anexo: ArquivoRedcap,
+    quando: date,
+    record_id: str = "",
+    maximo: int | None = None,
+) -> str:
     """
     Monta `00_redcap_AAAA-MM-DD_<nome original>`.
+
+    Com `maximo`, o nome original é encurtado (a extensão fica) para que o nome
+    inteiro caiba nesse número de caracteres. O nome original vem do cliente, e há
+    quem anexe o arquivo com o título inteiro do estudo no nome.
     """
     base = sanitizar(anexo.nome)
     if not base:
         base = f"banco_{sanitizar(record_id) or 'sem_id'}"
     if not Path(base).suffix:
         base += _extensao_do_mime(anexo.tipo_mime)
-    return f"{PREFIXO_REDCAP}{quando:%Y-%m-%d}_{base}"
+    prefixo = f"{PREFIXO_REDCAP}{quando:%Y-%m-%d}_"
+    if maximo is not None:
+        base = encurtar_nome(base, maximo - len(prefixo))
+    return f"{prefixo}{base}"
+
+
+def espaco_para_o_nome(pasta: Path) -> int:
+    """
+    Quantos caracteres sobram para o nome de um arquivo dentro de `pasta` sem que
+    o caminho completo passe do teto do Excel (`LIMITE_CAMINHO_EXCEL`).
+    """
+    return LIMITE_CAMINHO_EXCEL - len(str(pasta)) - 1
+
+
+def conferir_comprimento(pastas: tuple[Path, ...], arquivos: tuple[Path, ...]) -> None:
+    """
+    Recusa o plano se alguma pasta ou arquivo passar do limite do Windows.
+
+    Raises:
+        CaminhoLongoError
+    """
+    longos = [p for p in pastas if caminho_longo_demais(p, pasta=True)]
+    longos += [a for a in arquivos if caminho_longo_demais(a)]
+    if not longos:
+        return
+    pior = max(longos, key=lambda c: len(str(c)))
+    raise CaminhoLongoError(
+        "O caminho da pasta do projeto é longo demais para o Windows.\n"
+        f"O mais longo tem {len(str(pior))} caracteres; o Windows aceita até "
+        f"{LIMITE_PASTA} numa pasta e {LIMITE_CAMINHO} num arquivo:\n"
+        f"  {pior}\n"
+        "Nada foi criado.\n"
+        "Conserto: aponte o FLATCAP_ROOT para uma pasta mais perto da raiz do disco "
+        "(ou com nomes mais curtos), ou encurte o nome da pasta do cliente."
+    )
 
 
 # Backend de `preparar`
@@ -692,17 +749,31 @@ def _montar_plano(
     hoje = quando.date()
     banco = None
 
+    pasta_dados = raiz / PASTA_DADOS
     if anexo is not None:
+        nome = nome_do_banco(
+            anexo, hoje, cliente.record_id, maximo=espaco_para_o_nome(pasta_dados)
+        )
         banco = ArquivoPlanejado(
-            caminho=raiz / PASTA_DADOS / nome_do_banco(anexo, hoje, cliente.record_id),
+            caminho=pasta_dados / nome,
             conteudo=anexo.conteudo,
             sha256=hashlib.sha256(anexo.conteudo).hexdigest(),
         )
 
+    subpastas = tuple(raiz / nome for nome in SUBPASTAS)
+    conferir_comprimento(
+        (raiz, *subpastas),
+        (
+            raiz / ARQUIVO_PROJETO,
+            raiz / ARQUIVO_HISTORICO,
+            *((banco.caminho,) if banco is not None else ()),
+        ),
+    )
+
     return Plano(
         cliente=cliente,
         raiz=raiz,
-        subpastas=tuple(raiz / nome for nome in SUBPASTAS),
+        subpastas=subpastas,
         banco=banco,
         projeto_yaml=_texto_projeto_yaml(cliente, banco, hoje),
         historico_md=_texto_historico(cliente, banco, quando),

@@ -85,6 +85,7 @@ from .projeto import (
     STATUS_FINALIZADO,
     STATUS_NAO_INICIADO,
     STATUS_PRONTO,
+    CaminhoLongoError,
     ClienteIncompletoError,
     LayoutAntigoError,
     Plano,
@@ -1075,6 +1076,8 @@ def novo(
         return
     except LayoutAntigoError as erro:
         raise _abortar("Pasta no formato antigo", str(erro)) from erro
+    except CaminhoLongoError as erro:
+        raise _abortar("Caminho longo demais", str(erro)) from erro
     except (RegistroNaoEncontradoError, ClienteIncompletoError) as erro:
         raise _abortar("Solicitação", str(erro)) from erro
     except RedcapError as erro:
