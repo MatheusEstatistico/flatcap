@@ -109,12 +109,46 @@ class TestFalhasDeRede:
             exportar_projeto(cfg)
         assert "VPN" not in str(erro.value)
 
-    @pytest.mark.parametrize(("status", "pista"), [(403, "Token"), (404, "Endereço")])
-    def test_status_de_autorizacao_e_endereco(self, cfg, responder, status, pista):
-        responder(RespostaFalsa(corpo={}, status=status))
+    def test_status_de_endereco(self, cfg, responder):
+        responder(RespostaFalsa(corpo={}, status=404))
         with pytest.raises(RedcapError) as erro:
             exportar_projeto(cfg)
-        assert pista in str(erro.value)
+        assert "Endereço" in str(erro.value)
+
+    def test_403_sem_o_direito_de_exportar_nao_manda_trocar_o_token(self, cfg, responder):
+        """
+        O token vale; falta no projeto o *API Export*. Até a 1.24.10 todo 403 dizia
+        «Token recusado», e o `doctor` mandava trocar um token que estava certo.
+        """
+        responder(
+            RespostaFalsa(corpo={"error": "You do not have API Export privileges"}, status=403)
+        )
+        with pytest.raises(RedcapError) as erro:
+            exportar_projeto(cfg)
+        texto = str(erro.value)
+        assert "User Rights → API Export" in texto
+        assert "You do not have API Export privileges" in texto
+        assert "não o troque" in texto
+
+    def test_403_com_outra_mensagem_do_redcap_mostra_a_mensagem(self, cfg, responder):
+        responder(
+            RespostaFalsa(
+                corpo={"error": "You do not have permissions to use the API"}, status=403
+            )
+        )
+        with pytest.raises(RedcapError) as erro:
+            exportar_projeto(cfg)
+        texto = str(erro.value)
+        assert "You do not have permissions to use the API" in texto
+        assert "API Export" not in texto
+
+    def test_403_sem_corpo_diz_as_duas_causas_na_ordem(self, cfg, responder):
+        responder(RespostaFalsa(conteudo=b"Forbidden", status=403, tipo="text/html"))
+        with pytest.raises(RedcapError) as erro:
+            exportar_projeto(cfg)
+        texto = str(erro.value)
+        assert "token foi recusado" in texto
+        assert texto.index("token foi recusado") < texto.index("User Rights → API Export")
 
     @pytest.mark.parametrize(
         "excecao",

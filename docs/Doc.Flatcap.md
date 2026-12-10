@@ -2147,7 +2147,7 @@ Monta o texto do erro de chaves ausentes, com o próximo passo explícito.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*366 linhas.*
+*395 linhas.*
 
 Camada fina sobre a API do REDCap.
 A API tem três particularidades que este módulo isola, para que nenhuma delas vaze para o resto do
@@ -2220,9 +2220,24 @@ Traduz as falhas de rede que não dependem do corpo.
 
 Devolve a mensagem de erro do REDCap, se o corpo for um erro de aplicação.
 
-### `def _conferir_status(resposta, contexto)`
+### `def _mensagem_do_403(erro)`
 
 *linha 134*
+
+Traduz o 403, que no REDCap tem duas causas e só uma é o token.
+
+Até a 1.24.10 todo 403 virava «Token recusado», sem olhar o corpo. Mas o REDCap
+também devolve 403 quando o token vale e falta, no projeto, o direito de
+exportar pela API — a permissão que o `.env.example` chama de «a que se
+esquece» —, e o `doctor` mandava trocar um token que estava certo. Por isso o
+corpo é lido antes: a mensagem do REDCap que fala em exportar (em inglês, «You
+do not have API Export privileges») é o caso da permissão; qualquer outra é
+mostrada como veio; e, sem corpo, as duas causas vão juntas, a do token
+primeiro, que é a mais comum.
+
+### `def _conferir_status(resposta, contexto)`
+
+*linha 163*
 
 Recusa a resposta HTTP de erro que não trouxe o `{"error": ...}` do REDCap.
 
@@ -2235,19 +2250,19 @@ de chegar aqui, pelo `_erro_no_corpo`.
 
 ### `def _post(cfg, payload)`
 
-*linha 164*
+*linha 193*
 
 Chamada autenticada com resposta JSON, já decodificada.
 
 ### `def _lista_de_dicionarios(corpo, rotulo)`
 
-*linha 201*
+*linha 230*
 
 Confere se a resposta do corpo é uma lista.
 
 ### `def _lista(valores)`
 
-*linha 212*
+*linha 241*
 
 Converte ['a', 'b'] na string 'a,b', que é como o REDCap recebe listas.
 
@@ -2255,7 +2270,7 @@ Converte ['a', 'b'] na string 'a,b', que é como o REDCap recebe listas.
 
 ### `def exportar_projeto(cfg)`
 
-*linha 221*
+*linha 250*
 
 Devolve os metadados do projeto (`content = project`).
 É a chamada mais barata da API e não depende de nenhum registro existir, por isso serve como
@@ -2263,7 +2278,7 @@ teste de conexão no `flatcap doctor`.
 
 ### `def exportar_registros(cfg, fields, records)`
 
-*linha 234*
+*linha 263*
 
 Devolve as respostas do questionário (`content = record`).
   Args:
@@ -2277,13 +2292,13 @@ Os valores vêm crus (`rawOrLabel = raw`), então `intro` chega como "1"/"2" e n
 
 ### `def exportar_metadados(cfg, fields)`
 
-*linha 265*
+*linha 294*
 
 Devolve o dicionário de variáveis do projeto (`content = metadata`).
 
 ### `def exportar_arquivo(cfg, record_id, campo)`
 
-*linha 275*
+*linha 304*
 
 Baixa o anexo de um campo de arquivo (`content = file`, `action = export`).
 Raises:
@@ -2293,7 +2308,7 @@ Raises:
 
 ### `def tem_arquivo(cfg, record_id, campo)`
 
-*linha 312*
+*linha 341*
 
 Responde se existe anexo, sem que quem pergunta precise tratar exceção.
 Custa um download completo: a API do REDCap não oferece uma consulta que responda "existe?"
@@ -2302,23 +2317,23 @@ sem trazer o conteúdo. Por isso é usada apenas sob demanda, pela opção `--co
 
 ### Auxiliares
 
-*linha 329*
+*linha 358*
 
 > Content-Disposition: attachment; filename="banco.xlsx"
 
-*linha 333*
+*linha 362*
 
 > Content-Type: application/vnd...; name="banco.xlsx"  (é onde o REDCap põe)
 
 ### `def _nome_do_anexo(resposta)`
 
-*linha 338*
+*linha 367*
 
 Extrai o nome original do arquivo dos cabeçalhos da resposta.
 
 ### `def _limpar_nome_de_arquivo(bruto)`
 
-*linha 357*
+*linha 386*
 
 Reduz o nome anunciado pelo servidor ao nome de arquivo puro.
 Descarta qualquer componente de caminho (`../`, `C:\`, `/etc/`) antes que ele chegue perto de
