@@ -1,6 +1,6 @@
 # FlatCap — a documentação
 
-> **Versão 1.24.8.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
+> **Versão 1.24.9.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
 > FlatCap é, como se instala, configura e usa, como as pastas se organizam, como o código se
 > divide, e como se testa e se fecha uma versão. A **Parte II** é gerada a partir do código:
 > todo docstring e todo comentário de `src/flatcap/`, módulo por módulo, na ordem do arquivo.

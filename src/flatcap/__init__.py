@@ -1182,4 +1182,4 @@ pode terminar na categoria `Total` da última variável, sem soma nenhuma. A pr�
 cruzamento no terminal segue a mesma regra.
 """
 
-__version__ = "1.24.8"
+__version__ = "1.24.9"
