@@ -89,6 +89,39 @@ class TestConferirOrigem:
             preparar_adicao(root, "42", dentro)
         assert "mova-o para fora" in str(erro.value)
 
+    @pytest.mark.parametrize("nome", ["questionario.pdf", "parecer.docx", "banco"])
+    def test_o_que_o_leitor_nao_abre_e_recusado_antes_de_copiar(
+        self, projeto_com_banco, root, tmp_path, nome
+    ):
+        """
+        Antes da 1.24.10 o PDF virava a versão 01, e só o perfil seguinte o recusava
+        — tarde, porque da cronologia nada se apaga.
+        """
+        raiz = projeto_com_banco()
+        antes = sorted(p.name for p in (raiz / PASTA_DADOS).iterdir())
+        origem = tmp_path / nome
+        origem.write_bytes(b"%PDF-1.4 qualquer coisa")
+        with pytest.raises(ArquivoOrigemError) as erro:
+            preparar_adicao(root, "42", origem)
+        assert "`.xlsx` e `.csv`" in str(erro.value)
+        assert sorted(p.name for p in (raiz / PASTA_DADOS).iterdir()) == antes
+        assert len(ler_ficha(raiz).dados) == 1
+
+    def test_o_pdf_diz_o_que_fazer(self, projeto_com_banco, root, tmp_path):
+        projeto_com_banco()
+        origem = tmp_path / "questionario.pdf"
+        origem.write_bytes(b"%PDF-1.4")
+        with pytest.raises(ArquivoOrigemError) as erro:
+            preparar_adicao(root, "42", origem)
+        assert "PDF não é banco de dados" in str(erro.value)
+
+    @pytest.mark.parametrize("nome", ["banco.xlsx", "BANCO.XLSX", "banco.csv"])
+    def test_as_extensoes_do_leitor_passam(self, projeto_com_banco, root, tmp_path, nome):
+        projeto_com_banco()
+        origem = tmp_path / nome
+        origem.write_bytes(b"qualquer conteudo")
+        assert preparar_adicao(root, "42", origem, agora=AGORA).origem == origem
+
 
 # ── As três regras da cronologia ────────────────────────────────────────────
 

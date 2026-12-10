@@ -62,6 +62,7 @@ from .projeto import (
     PASTA_DADOS,
     anotar,
     espaco_para_o_nome,
+    mensagem_de_formato,
     tamanho_legivel,
 )
 
@@ -429,6 +430,13 @@ def e_candidato_a_banco(caminho: Path) -> bool:
 def _conferir_origem(caminho: Path | str, raiz: Path) -> Path:
     """
     Recusa, com o motivo, tudo o que não pode virar versão.
+
+    A extensão é conferida aqui, antes de copiar, e não só pelo leitor do banco
+    depois: até a 1.24.10, `dados adicionar questionario.pdf --sim` registrava a
+    versão 01, e só o perfil seguinte recusava o PDF — tarde, porque da cronologia
+    nada se apaga. A lista é a do leitor (`EXTENSOES_DE_BANCO`), comparada pelo
+    `suffix` como ele compara: o leitor não abre `.csv.zip`, e por isso o
+    `separar_extensao`, que reconhece duas extensões, não entra aqui.
     """
     origem = Path(caminho).expanduser()
 
@@ -449,6 +457,8 @@ def _conferir_origem(caminho: Path | str, raiz: Path) -> Path:
             "Isso quase sempre é download interrompido ou anexo que não abriu. "
             "Nada foi registrado."
         )
+    if origem.suffix.lower() not in EXTENSOES_DE_BANCO:
+        raise ArquivoOrigemError(mensagem_de_formato(origem) + "\nNada foi registrado.")
 
     resolvido = origem.resolve()
     if resolvido == raiz.resolve() or raiz.resolve() in resolvido.parents:

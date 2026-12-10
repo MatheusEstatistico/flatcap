@@ -2759,7 +2759,7 @@ Diz se o caminho passa do que o Windows aceita (ver `LIMITE_CAMINHO`).
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*926 linhas.*
+*973 linhas.*
 
 A pasta do projeto no disco: decidir o que criar e depois criar.
 
@@ -2931,9 +2931,26 @@ FlatCap de criar uma segunda pasta para um cliente que já tem uma.
 > pasta, é candidato a versão do que é um relatório arquivado. E o `dados.py`
 > não pode importar o `banco.py` — é o `banco.py` que importa o `dados.py`.
 
+### `_CONVERSAO`
+
+*linha 182*
+
+> Formato que aparece na prática, que a gente reconhece e mesmo assim não abre.
+> A mensagem diz o que fazer, porque "formato não suportado" sozinho não ajuda
+> ninguém que acabou de receber o arquivo do cliente.
+
+### `def mensagem_de_formato(caminho)`
+
+*linha 202*
+
+Diz que o FlatCap não abre este arquivo, e o que fazer para que abra.
+
+Mora aqui pelo motivo de `EXTENSOES_DE_BANCO`: o `banco.py` a usa ao abrir, e o
+`dados.py` ao recusar o arquivo antes de copiá-lo para a cronologia.
+
 ### `def pastas_das_analises(raiz)`
 
-*linha 183*
+*linha 230*
 
 As pastas de rodada que existem em `3. Análises/`, em ordem de nome.
 
@@ -2949,7 +2966,7 @@ quem a lê — aqui a pergunta é só qual pasta existe.
 
 ### `def pasta_da_analise(raiz, analise)`
 
-*linha 203*
+*linha 250*
 
 Onde mora a rodada vigente de uma análise: `3. Análises/<analise>/`.
 
@@ -2964,7 +2981,7 @@ das seções do documento se encontrarem sem tradução no meio.
 
 ### `def pasta_da_amostragem(raiz)`
 
-*linha 219*
+*linha 266*
 
 Onde mora tudo da amostra deste projeto: `4. Amostragem/`.
 
@@ -2973,11 +2990,11 @@ lista `analises:`, e o relatório das análises, que varre `3. Análises/`, não
 Uma função, como a `pasta_da_analise`, porque é aqui que a resposta muda no dia em
 que ela mudar.
 
-- *linha 230* — `PREFIXO_REDCAP = "00_redcap_"` — feito dessa forma para manter uma ordem cronológica
+- *linha 277* — `PREFIXO_REDCAP = "00_redcap_"` — feito dessa forma para manter uma ordem cronológica
 
 ### `STATUS_NAO_INICIADO`
 
-*linha 232*
+*linha 279*
 
 > O `status:` do `projeto.yaml`: os seis valores, na ordem do atendimento.
 >
@@ -2994,7 +3011,7 @@ que ela mudar.
 
 ### `class ProjetoError(RuntimeError)`
 
-*linha 264*
+*linha 311*
 
 Falha ao montar a pasta do projeto, já traduzida para o usuário.
 
@@ -3004,13 +3021,13 @@ deve subir com o traceback inteiro.
 
 ### `class RegistroNaoEncontradoError(ProjetoError)`
 
-*linha 274*
+*linha 321*
 
 O REDCap não tem nenhum registro com este `record_id`.
 
 ### `class LayoutAntigoError(ProjetoError)`
 
-*linha 280*
+*linha 327*
 
 A pasta do cliente ainda tem o `projeto.yaml` na raiz — o formato anterior
 à 1.1.0, de quando um cliente tinha um projeto só.
@@ -3022,7 +3039,7 @@ de quem só lê o disco — ver `texto_da_migracao`.
 
 ### `class ClienteIncompletoError(ProjetoError)`
 
-*linha 292*
+*linha 339*
 
 O registro existe, mas não dá para nomear a pasta a partir dele.
 
@@ -3032,7 +3049,7 @@ recusa a produzir uma pasta que você teria de renomear depois.
 
 ### `class CaminhoLongoError(ProjetoError)`
 
-*linha 302*
+*linha 349*
 
 Algum caminho da pasta planejada passa do limite do Windows.
 
@@ -3041,7 +3058,7 @@ as pastas e recusa o primeiro arquivo, e a pasta fica pela metade.
 
 ### `class ProjetoExistenteError(ProjetoError)`
 
-*linha 311*
+*linha 358*
 
 Já existe pasta para **este projeto**. Nada foi mudado.
 
@@ -3054,11 +3071,11 @@ O caminho fica gravado em `.pasta`, isso previne erros de quando a pasta é cria
 
 #### `def __init__(self, mensagem, pasta)`
 
-*linha 323*
+*linha 370*
 
 ### `class ArquivoPlanejado`
 
-*linha 329*
+*linha 376*
 
 Um arquivo já baixado com destino e o recibo pronto -> ainda na memória.
 
@@ -3066,17 +3083,17 @@ O `sha256` é calculado aqui. É a diferença entre o recibo e uma anotação.
 
 #### `def tamanho(self)`
 
-*linha 340*
+*linha 387*
 
 #### `def tamanho_legivel(self)`
 
-*linha 344*
+*linha 391*
 
 Tamanho formatado para o terminal e para o `historico.md`.
 
 ### `class Plano`
 
-*linha 352*
+*linha 399*
 
 Tudo o que será criado, decidido e pronto para escrever.
 
@@ -3087,11 +3104,11 @@ nenhuma decisão.
 
 #### `def tem_anexo(self)`
 
-*linha 372*
+*linha 419*
 
 #### `def pasta_do_cliente(self)`
 
-*linha 376*
+*linha 423*
 
 A pasta do cliente, que é onde a pasta do projeto vai morar.
 
@@ -3100,7 +3117,7 @@ para que um `Plano` montado à mão em teste antigo continue válido.
 
 ### `class Resultado`
 
-*linha 387*
+*linha 434*
 
 O que `executar` de fato criou, e o que não foi planejado.
 
@@ -3109,9 +3126,9 @@ nuvem o `chmod` pode não pegar.
 
 ### `def preparar(cfg, record_id, agora)`
 
-*linha 399*
+*linha 446*
 
-*linha 398*
+*linha 445*
 
 > Casos de uso
 
@@ -3129,11 +3146,11 @@ Raises:
 
 ### `def executar(plano)`
 
-*linha 422*
+*linha 469*
 
 Escreve o plano no disco. Escritor puro: não decide, não consulta a rede.
 
-*linha 429*
+*linha 476*
 
 > `parents=True` cria a pasta do cliente quando ela não existe e a aceita
 > quando existe — mas continua estourando `FileExistsError` se a **última**
@@ -3142,13 +3159,13 @@ Escreve o plano no disco. Escritor puro: não decide, não consulta a rede.
 
 ### `def anotar(raiz, acao, agora)`
 
-*linha 471*
+*linha 518*
 
 Acrescenta uma linha para o `historico.md`.
 
 ### `def frase_do_status(anterior, novo)`
 
-*linha 478*
+*linha 525*
 
 A frase do `historico.md` que diz que o status mudou:
 "Status de `em andamento` para `pronto`."
@@ -3161,13 +3178,13 @@ uma frase só. O de antes vai como estava escrito na ficha (`Em Andamento`, `nov
 
 ### `def marcar_somente_leitura(caminho)`
 
-*linha 492*
+*linha 539*
 
 Tira a permissão de escrita do arquivo. Devolve se conseguiu.
 
 ### `def nome_do_banco(anexo, quando, record_id, maximo)`
 
-*linha 503*
+*linha 550*
 
 Monta `00_redcap_AAAA-MM-DD_<nome original>`.
 
@@ -3177,14 +3194,14 @@ quem anexe o arquivo com o título inteiro do estudo no nome.
 
 ### `def espaco_para_o_nome(pasta)`
 
-*linha 527*
+*linha 574*
 
 Quantos caracteres sobram para o nome de um arquivo dentro de `pasta` sem que
 o caminho completo passe do teto do Excel (`LIMITE_CAMINHO_EXCEL`).
 
 ### `def conferir_comprimento(pastas, arquivos)`
 
-*linha 535*
+*linha 582*
 
 Recusa o plano se alguma pasta ou arquivo passar do limite do Windows.
 
@@ -3196,18 +3213,18 @@ Raises:
 
 ### `def _buscar_cliente(cfg, record_id)`
 
-*linha 560*
+*linha 607*
 
 Traz um único registro do REDCap e normaliza.
 
-*linha 574*
+*linha 621*
 
 > O `record_id` normalizado vem do corpo da resposta; se por alguma razão vier
 > vazio, o que o usuário digitou é a melhor identificação que temos.
 
 ### `def _rotulos_do_formulario(cfg)`
 
-*linha 578*
+*linha 625*
 
 Os rótulos das opções do `fin`, para que a ficha guarde texto e não código.
 
@@ -3223,13 +3240,13 @@ branco cai no alerta `texto_ausente` do relatório e aparece na sua frente.
 
 ### `def _conferir_identificacao(cliente)`
 
-*linha 599*
+*linha 646*
 
 Recusa registro sem matrícula ou sem nome, dizendo qual dos dois falta.
 
 ### `def _destino(cfg, cliente)`
 
-*linha 619*
+*linha 666*
 
 Decide onde a pasta vai ficar. Devolve (pasta do cliente, raiz, cliente é novo).
 
@@ -3254,7 +3271,7 @@ Três conferências, nesta ordem, e cada uma responde a uma pergunta diferente:
 
 ### `def texto_da_migracao(pasta_do_cliente, record_id)`
 
-*linha 692*
+*linha 739*
 
 O diagnóstico da pasta que ficou no formato de antes da 1.1.0.
 
@@ -3266,13 +3283,13 @@ instrução de conserto é como uma delas fica desatualizada.
 
 ### `def _baixar_anexo(cfg, cliente)`
 
-*linha 729*
+*linha 776*
 
 Baixa o banco anexado. Devolve `None` quando o registro não tem anexo.
 
 ### `def _montar_plano(cliente, pasta_cliente, raiz, cliente_novo, anexo, quando)`
 
-*linha 738*
+*linha 785*
 
 Converte cliente + anexo em um `Plano` inteiramente resolvido.
 
@@ -3280,23 +3297,23 @@ Converte cliente + anexo em um `Plano` inteiramente resolvido.
 
 ### `def _texto_projeto_yaml(cliente, banco, hoje)`
 
-*linha 822*
+*linha 869*
 
 Monta o `projeto.yaml`.
 
-*linha 846*
+*linha 893*
 
 > `or None` para que o campo em branco saia `finalidade: null`, do mesmo
 > jeito que o `prazo` — uma linha terminada em dois-pontos parece uma
 > linha que alguém começou e não terminou.
 
-*linha 855*
+*linha 902*
 
 > Aqui dentro, e não no topo: o `ficha.py` importa deste módulo.
 
 ### `def _texto_historico(cliente, banco, quando)`
 
-*linha 860*
+*linha 907*
 
 Monta o `historico.md` com a primeira linha de log já escrita.
 
@@ -3306,23 +3323,23 @@ existe justamente para ser aberto seis meses depois.
 
 ### `def _linha_historico(acao, quando)`
 
-*linha 893*
+*linha 940*
 
 ### Funções auxiliares
 
 ### `def _escrever_texto(caminho, conteudo)`
 
-*linha 899*
+*linha 946*
 
 Escreve texto sempre em UTF-8 e sempre com `\n`.
 
 ### `def _extensao_do_mime(tipo_mime)`
 
-*linha 905*
+*linha 952*
 
 ### `def tamanho_legivel(bytes_)`
 
-*linha 911*
+*linha 958*
 
 Formata o tamanho para leitura humana, com vírgula decimal.
 
@@ -4160,7 +4177,7 @@ aqui, porque não há mais script para indicar.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*590 linhas.*
+*600 linhas.*
 
 Versionamento dos bancos de dados de um projeto.
 
@@ -4196,26 +4213,26 @@ comando que só mexe em arquivo local não deve poder falhar por token expirado.
    pergunta que o roteiro levanta: "o arquivo que o cliente reenviou é realmente
    diferente do anterior, ou ele mandou o mesmo de novo?".
 
-- *linha 74* — `SEQUENCIA_MAXIMA = 99` — o prefixo tem dois dígitos
+- *linha 75* — `SEQUENCIA_MAXIMA = 99` — o prefixo tem dois dígitos
 
-- *linha 76* — `_BLOCO = 1024 * 1024` — 1 MiB por leitura ao calcular o hash
+- *linha 77* — `_BLOCO = 1024 * 1024` — 1 MiB por leitura ao calcular o hash
 
 ### `class DadosError(RuntimeError)`
 
-*linha 79*
+*linha 80*
 
 Falha ao versionar um banco, já traduzida para o usuário.
 
 ### `class ArquivoOrigemError(DadosError)`
 
-*linha 85*
+*linha 86*
 
 O arquivo que você mandou registrar não serve — não existe, é uma pasta,
 está vazio ou já está dentro do próprio projeto.
 
 ### `class VersaoDuplicadaError(DadosError)`
 
-*linha 92*
+*linha 93*
 
 O arquivo é byte a byte idêntico a uma versão já registrada.
 
@@ -4224,17 +4241,17 @@ código 0, como a pasta já existente da Fase 2, para não quebrar script.
 
 #### `def __init__(self, mensagem, versao)`
 
-*linha 100*
+*linha 101*
 
 ### `class DestinoOcupadoError(DadosError)`
 
-*linha 105*
+*linha 106*
 
 O nome calculado para a versão nova já existe no disco.
 
 ### `class PlanoDados`
 
-*linha 112*
+*linha 113*
 
 Tudo o que o `dados adicionar` faria, decidido e ainda não escrito.
 
@@ -4245,53 +4262,53 @@ faz a simulação valer alguma coisa.
 
 #### `def raiz(self)`
 
-*linha 133*
+*linha 134*
 
 #### `def tamanho_legivel(self)`
 
-*linha 137*
+*linha 138*
 
 ### `class ResultadoDados`
 
-*linha 142*
+*linha 143*
 
 O que a execução de fato fez.
 
 ### `class ItemDaLinha`
 
-*linha 153*
+*linha 154*
 
 Uma versão registrada, confrontada com o que está de fato no disco.
 
-- *linha 161* — `confere: bool | None` — None = não conferido, ou arquivo ausente
+- *linha 162* — `confere: bool | None` — None = não conferido, ou arquivo ausente
 
 #### `def presente(self)`
 
-*linha 164*
+*linha 165*
 
 ### `class LinhaDoTempo`
 
-*linha 169*
+*linha 170*
 
 A cronologia das versões, mais as divergências entre a ficha e o disco.
 
 #### `def ausentes(self)`
 
-*linha 180*
+*linha 181*
 
 #### `def alterados(self)`
 
-*linha 184*
+*linha 185*
 
 #### `def integra(self)`
 
-*linha 188*
+*linha 189*
 
 ### Caso de uso: adicionar uma versão
 
 ### `def preparar_adicao(root, identificador, caminho, agora, origem_rotulo)`
 
-*linha 195*
+*linha 196*
 
 Decide tudo o que a adição faria. Não escreve nada, não move nada.
 
@@ -4310,7 +4327,7 @@ Raises:
 
 ### `def executar_adicao(plano)`
 
-*linha 257*
+*linha 258*
 
 Escreve o plano no disco. Não decide mais nada.
 
@@ -4325,26 +4342,26 @@ a nova ainda não escrita, que assusta muito mais ao abrir a pasta.
 Quando dá para desfazer, desfaz: cada etapa registra como voltar atrás, e uma
 falha no meio reverte o que já foi feito antes de propagar o erro.
 
-*linha 284*
+*linha 285*
 
 > 1. A versão nova, copiada (nunca movida: o arquivo do cliente continua
 >    onde ele estava, na sua pasta de downloads ou no anexo do e-mail).
 
-*linha 290*
+*linha 291*
 
 > 2. Conferência do que foi escrito. Um `sha256` gravado na ficha sobre
 >    uma cópia truncada seria um recibo falso — pior do que recibo nenhum.
 
-*linha 303*
+*linha 304*
 
 > 3. Rotação da versão anterior. Renomear dentro da mesma pasta de projeto
 >    é operação de sistema de arquivos, instantânea e sem cópia.
 
-*linha 310*
+*linha 311*
 
 > 4. A ficha. Escrita atômica, dentro de `ficha.py`.
 
-*linha 313*
+*linha 314*
 
 > 5. O histórico. Última porque é a única etapa que, se falhar, não
 >    invalida nada: o registro está na ficha, e a linha do histórico é
@@ -4354,7 +4371,7 @@ falha no meio reverte o que já foi feito antes de propagar o erro.
 
 ### `def linha_do_tempo(raiz, conferir)`
 
-*linha 336*
+*linha 337*
 
 Confronta a lista `dados:` da ficha com o que está de fato no disco.
 
@@ -4374,7 +4391,7 @@ A conferência de `sha256` é o padrão porque, nesta configuração, só o
 a releitura do hash é o que transforma "editei sem querer" em algo visível.
 Use `conferir=False` quando os bancos forem grandes e você só quiser a lista.
 
-*linha 379*
+*linha 380*
 
 > O que sobrou de `presentes` é o que a ficha não conhece — e nem tudo o que
 > a ficha não conhece é banco. As duas pastas guardam outras coisas: o
@@ -4386,7 +4403,7 @@ Use `conferir=False` quando os bancos forem grandes e você só quiser a lista.
 
 ### `def e_candidato_a_banco(caminho)`
 
-*linha 400*
+*linha 401*
 
 Este arquivo, achado na pasta de dados, poderia ser uma versão do banco?
 
@@ -4410,13 +4427,20 @@ Duas formas de responder que sim, e basta uma:
 
 ### `def _conferir_origem(caminho, raiz)`
 
-*linha 429*
+*linha 430*
 
 Recusa, com o motivo, tudo o que não pode virar versão.
 
+A extensão é conferida aqui, antes de copiar, e não só pelo leitor do banco
+depois: até a 1.24.10, `dados adicionar questionario.pdf --sim` registrava a
+versão 01, e só o perfil seguinte recusava o PDF — tarde, porque da cronologia
+nada se apaga. A lista é a do leitor (`EXTENSOES_DE_BANCO`), comparada pelo
+`suffix` como ele compara: o leitor não abre `.csv.zip`, e por isso o
+`separar_extensao`, que reconhece duas extensões, não entra aqui.
+
 ### `def _hash_e_tamanho(caminho)`
 
-*linha 467*
+*linha 477*
 
 Calcula o `sha256` lendo o arquivo em blocos, e devolve o tamanho junto.
 
@@ -4427,11 +4451,11 @@ de uma vez só para calcular um hash de 32 bytes.
 
 ### `def _recusar_duplicata(ficha, sha256)`
 
-*linha 485*
+*linha 495*
 
 ### `def _proxima_sequencia(ficha, raiz)`
 
-*linha 499*
+*linha 509*
 
 O próximo número de versão: um a mais que o maior já usado.
 
@@ -4443,7 +4467,7 @@ criado, senão dois arquivos diferentes carregariam o mesmo índice.
 
 ### `def _rotacoes(raiz)`
 
-*linha 530*
+*linha 540*
 
 Decide o que sai de `1. Dados originais/` e vai para `2. Versões antigas/`.
 
@@ -4455,7 +4479,7 @@ movido por um comando que o usuário chamou para outra coisa.
 
 ### `def _nome_da_versao(sequencia, nome_original, quando, maximo)`
 
-*linha 564*
+*linha 574*
 
 Monta `01_revisado_AAAA-MM-DD_<nome original>`.
 
@@ -4463,11 +4487,11 @@ O nome original é preservado e passa pela mesma `sanitizar` das pastas — ele
 vem de fora, e o que vem de fora não monta caminho. Com `maximo`, ele é
 encurtado (a extensão fica) para o caminho caber no limite do Windows e do Excel.
 
-- *linha 575* — `base = Path(base).name` — segunda barreira contra `../` no nome
+- *linha 585* — `base = Path(base).name` — segunda barreira contra `../` no nome
 
 ### `def _acao_do_historico(plano)`
 
-*linha 582*
+*linha 592*
 
 ## `flatcap/painel.py`
 
@@ -4758,7 +4782,7 @@ a data, o comando e o `record_id`, e a frase diz o resto.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1007 linhas.*
+*967 linhas.*
 
 Abrir o banco de dados de um projeto.
 
@@ -4829,23 +4853,15 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 
 ### `EXTENSOES_SUPORTADAS`
 
-*linha 93*
+*linha 94*
 
 > O nome por onde este módulo é conhecido desde a Fase 4. A lista desceu para o
 > `projeto.py` porque o `dados.py` passou a precisar dela para saber o que, na
 > pasta, é candidato a versão do banco — e ele não pode importar este módulo.
 
-### `_CONVERSAO`
-
-*linha 98*
-
-> Formato que aparece na prática, que a gente reconhece e mesmo assim não abre.
-> A mensagem diz o que fazer, porque "formato não suportado" sozinho não ajuda
-> ninguém que acabou de receber o arquivo do cliente.
-
 ### `FORMATOS_DATA`
 
-*linha 121*
+*linha 103*
 
 > Os formatos de data escritos à mão, na ordem em que são testados. Moram aqui, e
 > não em quem os usa, porque este é o módulo que sabe como o arquivo do cliente
@@ -4854,11 +4870,11 @@ cabeçalho do `perfil.md` e o manifesto de cada análise.
 > resposta. Duas listas de formatos é como um comando lê `03/04` como 3 de abril
 > e o outro como 4 de março.
 
-- *linha 139* — `PROPORCAO_PARA_AFIRMAR = 0.9` — a partir daqui dá para afirmar "a coluna é isto"
+- *linha 121* — `PROPORCAO_PARA_AFIRMAR = 0.9` — a partir daqui dá para afirmar "a coluna é isto"
 
 ### `class BancoError(RuntimeError)`
 
-*linha 142*
+*linha 124*
 
 Falha ao abrir o banco, já traduzida para o usuário.
 
@@ -4868,44 +4884,44 @@ outra exceção é bug de verdade e deve subir com o traceback inteiro.
 
 ### `class BancoNaoRegistradoError(BancoError)`
 
-*linha 152*
+*linha 134*
 
 O projeto existe, mas nenhuma versão do banco foi registrada na ficha.
 
 ### `class BancoAusenteError(BancoError)`
 
-*linha 158*
+*linha 140*
 
 A ficha registra a versão vigente e ela não está no disco.
 
 ### `class FormatoNaoSuportadoError(BancoError)`
 
-*linha 164*
+*linha 146*
 
 O arquivo existe e o FlatCap não abre esse formato.
 
 ### `class BancoIlegivelError(BancoError)`
 
-*linha 170*
+*linha 152*
 
 O formato é suportado, mas o arquivo não abriu — corrompido, protegido por
 senha, ou não é o que a extensão diz.
 
 ### `class BancoVazioError(BancoError)`
 
-*linha 177*
+*linha 159*
 
 O arquivo abriu e não tem linha nenhuma, ou não tem coluna nenhuma.
 
 ### `class AbaInexistenteError(BancoError)`
 
-*linha 183*
+*linha 165*
 
 A planilha pedida em `--aba` não existe na pasta de trabalho.
 
 ### `class Leitura`
 
-*linha 190*
+*linha 172*
 
 Como o arquivo foi lido. Vai inteiro para o cabeçalho do `perfil.md`.
 
@@ -4915,34 +4931,34 @@ ele tomou a errada é vê-las escritas. Um `perfil.md` de 800 linhas gerado a
 partir da aba "Dicionário" em vez da aba "Dados" parece perfeitamente
 normal até alguém reparar no cabeçalho.
 
-- *linha 206* — `avisos: tuple[str, ...] = ()` — o que o leitor teve de relevar para abrir
+- *linha 188* — `avisos: tuple[str, ...] = ()` — o que o leitor teve de relevar para abrir
 
-*linha 207*
+*linha 189*
 
 > Os nomes de coluna que o leitor limpou, como `(antes, depois)`. Ver o fim da
 > docstring do módulo e o `nome_de_coluna`.
 
-*linha 210*
+*linha 192*
 
 > As colunas lidas com vírgula decimal. Ver o fim da docstring do módulo.
 
 #### `def formato(self)`
 
-*linha 214*
+*linha 196*
 
 #### `def outras_abas(self)`
 
-*linha 218*
+*linha 200*
 
 #### `def descrever(self)`
 
-*linha 221*
+*linha 203*
 
 Uma linha dizendo de onde os dados vieram, com o que for pertinente.
 
 ### `class Banco`
 
-*linha 239*
+*linha 221*
 
 O banco aberto, com a procedência junto.
 
@@ -4952,23 +4968,23 @@ de cima leem e não escrevem.
 
 #### `def linhas(self)`
 
-*linha 255*
+*linha 237*
 
 #### `def colunas(self)`
 
-*linha 259*
+*linha 241*
 
 #### `def tamanho_legivel(self)`
 
-*linha 263*
+*linha 245*
 
 ### `def caminho_da_versao(raiz, versao)`
 
-*linha 267*
+*linha 249*
 
 Onde está, no disco, o arquivo de uma versão registrada.
 
-*No módulo, linha 278:*
+*No módulo, linha 260:*
 
 > `versao_vigente` desceu para o `ficha.py` na Fase 6 e continua acessível daqui
 > como `banco.versao_vigente`, porque é deste módulo que os chamadores a importam
@@ -4979,7 +4995,7 @@ Onde está, no disco, o arquivo de uma versão registrada.
 
 ### `def abrir(raiz, aba, conferir)`
 
-*linha 286*
+*linha 268*
 
 Abre a versão vigente do banco de um projeto.
 
@@ -4999,13 +5015,13 @@ Raises:
 
 ### `def abrir_arquivo(caminho, aba)`
 
-*linha 349*
+*linha 331*
 
 Lê um arquivo solto, sem passar pela ficha. Devolve o quadro e como ele foi lido.
 
 ### `_QUEBRA_NO_NOME`
 
-*linha 384*
+*linha 366*
 
 > A quebra de linha dentro de um nome de coluna, com os espaços em volta dela: o
 > `\n` do Alt+Enter, o `\r\n` que alguns exportadores deixam, e os separadores de
@@ -5013,7 +5029,7 @@ Lê um arquivo solto, sem passar pela ficha. Devolve o quadro e como ele foi lid
 
 ### `def nome_de_coluna(nome)`
 
-*linha 390*
+*linha 372*
 
 O nome de uma coluna como o FlatCap o usa: numa linha só e sem espaço nas pontas.
 
@@ -5022,7 +5038,7 @@ nome fica: `pressão sistólica` é o nome que o cliente escolheu.
 
 ### `def _limpar_nomes(quadro)`
 
-*linha 400*
+*linha 382*
 
 Aplica o `nome_de_coluna` ao cabeçalho, no lugar, e devolve o que mudou.
 
@@ -5032,7 +5048,7 @@ denuncia como coluna sem nome), e o que ficaria igual ao de outra coluna — `Se
 e `Sexo ` são duas colunas no arquivo, e renomear a segunda juntaria as duas
 numa variável só. Essa colisão é o `cabecalho_repetido` do `perfil`.
 
-*No módulo, linha 430:*
+*No módulo, linha 412:*
 
 > Um número escrito à brasileira, inteiro numa célula: `70,5`, `-0,25`, `1.234,56`,
 > `1,5E-05` — e o inteiro `70`, que divide a coluna com eles. O ponto só vale como
@@ -5040,7 +5056,7 @@ numa variável só. Essa colisão é o `cabecalho_repetido` do `perfil`.
 
 ### `def _ler_virgula_decimal(quadro, separador)`
 
-*linha 436*
+*linha 418*
 
 Converte, no lugar, as colunas de texto que são inteiras números com vírgula
 decimal, e devolve os nomes delas. Ver o fim da docstring do módulo.
@@ -5052,13 +5068,13 @@ ter pelo menos uma vírgula, e todo valor preenchido precisa casar com
 
 ### `def _numero_pt_br(texto)`
 
-*linha 474*
+*linha 456*
 
 ### Leitura por formato
 
 ### `def _ler_xlsx(caminho, aba)`
 
-*linha 481*
+*linha 463*
 
 Lê uma planilha. Sem `--aba`, lê a primeira e diz quais ficaram de fora.
 
@@ -5077,11 +5093,11 @@ documentada. O que interessa a quem acabou de receber o arquivo do cliente é
 sempre a mesma frase, e não o nome da exceção. O `try` cobre só as duas
 chamadas de leitura, para que bug daqui de dentro continue subindo inteiro.
 
-- *linha 512* — `except AbaInexistenteError:` — noqa: BLE001 - ver a justificativa acima
+- *linha 494* — `except AbaInexistenteError:` — noqa: BLE001 - ver a justificativa acima
 
 ### `def _ler_csv(caminho)`
 
-*linha 518*
+*linha 500*
 
 Lê um `.csv` descobrindo a codificação e o separador.
 
@@ -5098,18 +5114,18 @@ reclamar: tentada antes, aceitaria um arquivo UTF-8 e devolveria "JosÃ©".
 
 #### `def cortar(campos)`
 
-*linha 548*
+*linha 530*
 
-- *linha 556* — `sep=separador,` — o único que aceita uma função no `on_bad_lines`
+- *linha 538* — `sep=separador,` — o único que aceita uma função no `on_bad_lines`
 
-*linha 558*
+*linha 540*
 
 > Sem isto, uma linha com mais campos do que o cabeçalho faz o
 > `pandas` promover a primeira coluna a índice — e a tabela inteira
 > anda uma casa para a esquerda sem que nada avise. Melhor perder o
 > campo sobrando, que fica avisado, do que deslocar tudo em silêncio.
 
-*linha 563*
+*linha 545*
 
 > A linha com campo a mais é cortada na largura do cabeçalho, e não
 > recusada. Até o pandas 3.0 o `index_col=False` cortava sozinho, com um
@@ -5117,11 +5133,11 @@ reclamar: tentada antes, aceitaria um arquivo UTF-8 e devolveria "JosÃ©".
 > digitado num campo de texto travava o banco do cliente com a mensagem
 > de arquivo corrompido. Cortar aqui não depende da versão.
 
-- *linha 583* — `"Download interromp` — noqa: BLE001 - mesma justificativa do `.xlsx`
+- *linha 565* — `"Download interromp` — noqa: BLE001 - mesma justificativa do `.xlsx`
 
 ### `def _decodificar(bruto)`
 
-*linha 594*
+*linha 576*
 
 Descobre a codificação da amostra. Devolve o nome e o texto decodificado.
 
@@ -5136,11 +5152,11 @@ Recuar até a última linha inteira remove a única fonte de falso negativo
 sem enfraquecer o teste: um `.csv` é feito de linhas, e nenhum caractere
 atravessa um `\n`.
 
-- *linha 616* — `for nome` — `strict` de propósito: o erro é o que descarta o palpite.
+- *linha 598* — `for nome` — `strict` de propósito: o erro é o que descarta o palpite.
 
 ### `def _confirmar_no_arquivo_inteiro(conteudo, codificacao)`
 
-*linha 624*
+*linha 606*
 
 Confirma no arquivo inteiro a codificação que a amostra escolheu.
 
@@ -5156,7 +5172,7 @@ UTF-8; `latin-1` aceita qualquer byte.
 
 ### `def _ate_a_ultima_linha(bruto)`
 
-*linha 649*
+*linha 631*
 
 O prefixo cortado no último `\n`, ou ele inteiro se não houver nenhum.
 
@@ -5166,7 +5182,7 @@ encurtar até zero seria pior do que arriscar o corte.
 
 ### `def _separador(amostra)`
 
-*linha 661*
+*linha 643*
 
 Descobre o separador pela primeira linha não vazia.
 
@@ -5182,7 +5198,7 @@ nada na saída denunciava. Então, quando o cabeçalho não tem separador, o
 escolhido é um que também não apareça no resto da amostra: o arquivo tem uma
 coluna, e é assim que ele é lido.
 
-*linha 677*
+*linha 659*
 
 > Só no `\n`: o `splitlines` partiria o cabeçalho num U+2028 colado num nome.
 
@@ -5190,21 +5206,17 @@ coluna, e é assim que ele é lido.
 
 ### `def _item_da_versao(itens, versao)`
 
-*linha 704*
+*linha 686*
 
 ### `def _mensagem_sem_versao(nao_registrados)`
 
-*linha 711*
+*linha 693*
 
 O projeto existe e o banco não. Duas situações diferentes, dois caminhos.
 
-### `def _mensagem_formato(caminho)`
-
-*linha 731*
-
 ### `def formato_de_data(textos, proporcao)`
 
-*linha 753*
+*linha 713*
 
 Descobre se uma coluna de texto é uma data escrita à mão, e em que formato.
 
@@ -5219,7 +5231,7 @@ exigência é que **um único** formato explique a coluna quase toda. Coluna com
 dois formatos misturados não é convertida por ninguém: é devolvida como
 indecidível, que é o que ela é.
 
-*No módulo, linha 786:*
+*No módulo, linha 746:*
 
 > O ano de dois dígitos, e a data depois de hoje
 >
@@ -5233,7 +5245,7 @@ indecidível, que é o que ela é.
 
 ### `class DiagnosticoDeDatas`
 
-*linha 800*
+*linha 760*
 
 O que as datas convertidas de uma coluna afirmam, e o que elas só supõem.
 
@@ -5244,7 +5256,7 @@ o que o cliente procura na planilha.
 
 #### `def seculo_impossivel(self)`
 
-*linha 817*
+*linha 777*
 
 O ano de dois dígitos que cai depois da referência.
 
@@ -5255,7 +5267,7 @@ quatro dígitos pode ser legítima, como a data prevista de um retorno.
 
 ### `def diagnosticar_datas(valores, convertidas, formato, referencia)`
 
-*linha 829*
+*linha 789*
 
 Diagnostica as datas de uma coluna contra a data de referência.
 
@@ -5269,15 +5281,15 @@ Uma data igual à referência não está no futuro; a do dia seguinte está.
 
 ### `def _data_como_escrita(valor)`
 
-*linha 866*
+*linha 826*
 
-*linha 867*
+*linha 827*
 
 > A célula de data de verdade não tem um texto escrito por alguém: sai como a
 
-- *linha 868* — `def` — data se lê, e não como `2045-01-21 00:00:00`.
+- *linha 828* — `def` — data se lê, e não como `2045-01-21 00:00:00`.
 
-*No módulo, linha 874:*
+*No módulo, linha 834:*
 
 > Como um valor do banco se escreve como texto
 >
@@ -5289,13 +5301,13 @@ Uma data igual à referência não está no futuro; a do dia seguinte está.
 > propunha `1.0|2.0`, a dica mandava escrever `1.0=Feminino`, e a descritiva, que
 > escreve `1`, saía com `Feminino 0` e `1 15` na mesma tabela.
 
-*No módulo, linha 885:*
+*No módulo, linha 845:*
 
 > As casas de sempre, e o teto das que uma variável de escala pequena pode ganhar.
 
 ### `def casas_do_resumo(resumo, minimo)`
 
-*linha 890*
+*linha 850*
 
 Quantas casas decimais mostram uma variável numérica: as `minimo` de sempre, ou
 mais quando a escala dela é pequena demais para elas.
@@ -5319,16 +5331,16 @@ isso a conta é por variável, e não por número.
 
 #### `def modulo(chave)`
 
-*linha 915*
+*linha 875*
 
-*linha 923*
+*linha 883*
 
 > Um desvio de 1e-17 numa coluna de valores iguais é resto de ponto flutuante, e
 > não escala: contado, ele pediria doze casas para mostrar `0,3`.
 
 ### `def texto_de_numero(valor, casas)`
 
-*linha 941*
+*linha 901*
 
 Número no formato brasileiro, sem separador de milhar e sem zero à toa.
 
@@ -5338,7 +5350,7 @@ impede o `0,5` da tabela de virar `0.5` no dicionário.
 
 ### `def serie_de_texto(serie)`
 
-*linha 961*
+*linha 921*
 
 Os valores preenchidos como texto, do jeito que eles devem aparecer na tabela.
 
@@ -5357,7 +5369,7 @@ imprime quando a coluna de código tem uma célula vazia. Desceu para cá na
 
 ### `def _mensagem_ilegivel(caminho, erro)`
 
-*linha 997*
+*linha 957*
 
 ## `flatcap/dicionario.py`
 
