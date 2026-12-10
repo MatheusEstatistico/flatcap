@@ -7,6 +7,28 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.24.10] — os consertos pequenos
+
+### Corrigido
+- `flatcap dados adicionar 42 questionario.pdf --sim` registrava a versão 01, e só o perfil
+  seguinte recusava o PDF, quando da cronologia já nada se apagava. O arquivo que o FlatCap
+  não abre — o que não é `.xlsx` nem `.csv`, maiúsculas à parte — é recusado antes de ser
+  copiado, com a mensagem do leitor do banco, que diz como convertê-lo.
+- Todo HTTP 403 do REDCap virava «Token recusado», e o `doctor` mandava trocar um token
+  certo quando faltava ao projeto a permissão *API Export*. O corpo da resposta é lido antes:
+  a falta da permissão é dita como tal, as outras mensagens do REDCap aparecem como vieram, e
+  o 403 sem corpo diz as duas causas possíveis.
+- As dependências ganham piso, e o `numpy`, importado direto, passa a ser declarado. Pela
+  resolução mínima o `matplotlib` saía na 0.86, de 2006, e a instalação quebrava; o
+  `scipy>=1.11` nem instalava com o pandas 3.1. O `scipy` sobe para a 1.17.
+
+### Acrescentado
+- Um aviso quando o `FLATCAP_ROOT` está dentro de um repositório Git — um `.git`, pasta ou
+  arquivo, nele ou numa pasta acima —, em todo comando e numa linha própria do `doctor`, com o
+  estado AVISO: os dados dos clientes ficavam a um `git add .` de outro projeto.
+- O job `minimos` na conferência automática: instala cada dependência pelo piso e roda a
+  suíte offline, no Ubuntu com o Python 3.11.
+
 ## [1.24.9] — a entrada de dados
 
 ### Corrigido

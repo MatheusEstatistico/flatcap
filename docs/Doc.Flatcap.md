@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1185 linhas.*
+*1226 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -1977,6 +1977,47 @@ a frequência, o período e as faixas da descritiva, e o cruzamento —, e é es
 documento passa a conferir, junto com o rótulo. A espécie da tabela entra porque a Tabela 1
 pode terminar na categoria `Total` da última variável, sem soma nenhuma. A prévia do
 cruzamento no terminal segue a mesma regra.
+
+### 1.24.10 — os consertos pequenos
+
+Quatro defeitos da auditoria de 02/12 que não punham número errado no documento, mas
+deixavam o usuário sem saber o que fazer, ou abriam uma porta que não devia estar aberta.
+
+**O `dados adicionar` recusa, antes de copiar, o que o leitor do banco não abre.** O PDF
+virava a versão 01, e só o perfil seguinte dizia «PDF não é banco de dados» — tarde, porque
+da cronologia nada se apaga. O `dados._conferir_origem` passa a conferir a extensão, com a
+lista do leitor (`projeto.EXTENSOES_DE_BANCO`) e a mesma mensagem, que diz como converter
+cada formato conhecido. A mensagem desceu do `banco.py` para o `projeto.py`
+(`mensagem_de_formato`), pelo motivo de a lista já estar lá: o `dados.py` não pode importar
+o `banco.py`. A comparação é pelo `suffix`, como a do leitor, que não abre `.csv.zip`.
+
+**O 403 lê o corpo antes de culpar o token.** O REDCap devolve 403 ao token desconhecido e
+também ao token que vale quando falta, no projeto, o direito de exportar pela API — «a que se
+esquece», no `.env.example`. A mensagem que fala em exportar vira o caso da permissão, com o
+caminho no REDCap (*User Rights* → *API Export*) e o aviso de que o token está certo; outra
+mensagem do REDCap aparece como veio; sem corpo, as duas causas, a do token primeiro. O
+servidor falso da ponta a ponta responde 403 ao token errado, como o REDCap, e ganha o
+`sem_exportar=True`.
+
+**O `FLATCAP_ROOT` dentro de um repositório Git é avisado.** O README pedia a pasta fora de
+qualquer repositório, e ninguém conferia: com um `.git` nela ou acima dela, os bancos e as
+fichas dos clientes ficam a um `git add .` de outro projeto, cujo `.gitignore` não é o do
+FlatCap. O `config.carregar` acha o `.git` — pasta, ou arquivo, que é o das worktrees e dos
+submódulos — perguntando só se ele existe, pasta a pasta até a raiz do disco, sem listar
+nada, e o guarda em `Config.git`. A CLI avisa em amarelo, uma vez por comando, e o `doctor`
+ganha a linha «Fora de repositório Git», com o estado AVISO, que é novo nele: funciona, mas
+não devia ficar assim, e ele sai com código 0. Avisa e não recusa, porque mover a pasta é
+decisão da pessoa.
+
+**As dependências ganham piso, conferido na CI.** Sem piso, a resolução mínima instalava o
+`matplotlib` 0.86, de 2006; o `scipy>=1.11` não instalava com o pandas 3.1, que pede o numpy
+2; e o `numpy`, importado direto pelas análises, nem estava declarado. Cada piso é o menor que
+instala no Python 3.11 e passa a suíte inteira com `--resolution lowest-direct`, e o porquê
+dos que não são óbvios está no `pyproject.toml`. O `scipy` vai para a 1.17, e não para a 1.15
+que a auditoria propôs: o `f_oneway(equal_var=False)` da ANOVA de Welch é da 1.16, e só a 1.17
+dá o IC do t dentro de 10⁻¹² do R — entre a 1.15 e a 1.16.3, quinze testes contra o R
+passavam da régua por até 2 × 10⁻¹¹. O job `minimos` do `conferir.yml` repete a instalação
+pelo piso, no Ubuntu com o Python 3.11, para que um piso não envelheça sem ninguém ver.
 
 ## `flatcap/config.py`
 
