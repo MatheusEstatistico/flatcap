@@ -1,6 +1,6 @@
 # FlatCap — a documentação
 
-> **Versão 1.24.7.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
+> **Versão 1.24.8.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
 > FlatCap é, como se instala, configura e usa, como as pastas se organizam, como o código se
 > divide, e como se testa e se fecha uma versão. A **Parte II** é gerada a partir do código:
 > todo docstring e todo comentário de `src/flatcap/`, módulo por módulo, na ordem do arquivo.
@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1126 linhas.*
+*1140 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -1841,7 +1841,7 @@ rótulo da célula; o desta é dito pelo relatório da amostra, que sabe que a r
 última linha: um campo novo da `TabelaLida`, `ultima_em_destaque`. Ele não vem do `.csv`
 nem do manifesto, e nas outras tabelas fica desligado — o relatório das análises não muda.
 
-### 1.24.8 — em preparação
+### 1.24.8 — o ano de dois dígitos e o caminho longo
 
 **O ano de dois dígitos não vira o século errado em silêncio.** Uma data escrita `21/01/45`
 era lida como 2045: o `strptime` leva `00` a `68` para 2000 a 2068 e `69` a `99` para 1969 a
@@ -1876,6 +1876,20 @@ manifesto, e ninguém o lia de volta: o `relatorio`, o último comando antes de 
 sair, imprimia só os avisos dele. Agora ele imprime também os de cada rodada, com o nome da
 análise na frente, como o `--resumo` do lote, e o que se repete entre as rodadas — os avisos
 do banco vão para toda rodada que o leu — sai uma vez. Só no terminal: o documento não muda.
+
+**O nome do banco cabe no caminho do Windows.** O `flatcap novo` grava o anexo do REDCap com
+o nome que o cliente deu a ele, e há quem anexe o arquivo com o título inteiro do estudo no
+nome. Numa pasta base dentro do OneDrive, o caminho do banco chegou a 267 caracteres; o
+Windows aceita 259, criou as pastas, recusou o arquivo com um `[Errno 2] No such file or
+directory` que não dizia o motivo, e a pasta ficou pela metade. Agora o nome original é
+encurtado pelo fim, com a extensão inteira — `.csv.zip` incluída —, para o caminho completo
+caber em 218 caracteres, o teto do Excel para abrir um arquivo, e não só no do Windows: o
+banco é justamente o arquivo que se abre no Excel. O `flatcap dados adicionar` encurta as
+versões revisadas pela mesma regra (`nomes.encurtar_nome`).
+
+**Quando nem assim cabe, nada é criado.** Se a própria pasta do projeto já passa do limite,
+o `preparar` recusa o plano com um `CaminhoLongoError` — o caminho mais longo e quantos
+caracteres ele tem —, antes de qualquer escrita, em vez de deixar a pasta pela metade.
 
 ### Versão a decidir — os pós-testes
 
