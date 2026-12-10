@@ -674,7 +674,8 @@ def _separador(amostra: str) -> str:
     escolhido é um que também não apareça no resto da amostra: o arquivo tem uma
     coluna, e é assim que ele é lido.
     """
-    linhas = [linha for linha in amostra.splitlines() if linha.strip()]
+    # Só no `\n`: o `splitlines` partiria o cabeçalho num U+2028 colado num nome.
+    linhas = [linha for linha in amostra.split("\n") if linha.strip()]
     cabecalho = linhas[0] if linhas else ""
 
     try:

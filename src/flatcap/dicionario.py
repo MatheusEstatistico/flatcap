@@ -96,6 +96,19 @@ A ressalva do `;` é o conserto de um round-trip quebrado. Com `;` entre campos,
 uma só. A leitura, aceitando `;` dentro da lista, devolvia duas: `Alta` e
 `a pedido`. O arquivo voltava do disco diferente do que tinha sido gravado, que é
 exatamente o que a fusão existe para impedir.
+
+### As linhas do arquivo são partidas só no `\\n`
+
+O `str.splitlines` parte uma linha em oito caracteres além do `\\n` e do `\\r`: o
+U+2028 e o U+2029, o `\\x85`, o `\\x0b`, o `\\x0c` e o `\\x1c` a `\\x1e`. Um valor
+colado do Word traz o U+2028 no meio, o perfil o grava em `categorias_ordem`, e o
+`csv.writer` não põe aspas nele — para o CSV ele não é fim de linha. Até a 1.24.8
+a leitura usava o `splitlines`, e a categoria `Pronto`, U+2028, `Socorro` partia a
+linha em duas: todo comando que lê o dicionário recusava com «A variável `Socorro`
+tem tipo `sim`», uma variável e uma linha que não existem, e o projeto travava. O
+nome de coluna é limpo desde a 1.14.1; o valor não pode ser, porque é a chave da
+categoria no banco. A leitura parte só no `\\n` (`linhas_do_texto`), o mesmo que o
+`csv.reader` faz, e o perfil acusa os três que o padrão de controle dele não pegava.
 """
 
 from __future__ import annotations
@@ -474,7 +487,7 @@ def _tabela(
     explicativo — o que o editor de texto e o Excel mostram. Até a 1.13.0 era a
     posição depois dos comentários, e "linhas 2 e 4" eram as linhas 17 e 19.
     """
-    todas = texto.splitlines()
+    todas = linhas_do_texto(texto)
     puladas = linhas_de_comentario(todas)
     linhas = todas[puladas:]
     conteudo = "\n".join(linhas).rstrip()
@@ -520,6 +533,21 @@ def _tabela(
         registros.append((numero, dict(zip(campos, completos, strict=True))))
 
     return campos, registros, separador
+
+
+def linhas_do_texto(texto: str) -> list[str]:
+    """
+    As linhas de um `.csv` do FlatCap, partidas só no `\\n`, com o `\\r` do fim tirado.
+
+    Não o `str.splitlines`, que parte também no U+2028, no U+2029, no `\\x85`, no
+    `\\x0b`, no `\\x0c` e no `\\x1c` a `\\x1e` — separadores que chegam num valor
+    colado do Word, e que o `csv.writer` grava sem aspas porque não são fim de linha
+    para ele. Até a 1.24.8, `Pronto`, U+2028, `Socorro` numa categoria partia a linha
+    do dicionário em duas, e todo comando recusava com «A variável `Socorro` tem tipo
+    `sim`»: uma variável e uma linha que não existem. Pública porque o
+    `relatorio.tabela_do_texto` lê as tabelas das análises com a mesma regra.
+    """
+    return [linha.removesuffix("\r") for linha in texto.split("\n")]
 
 
 def linhas_de_comentario(linhas: Sequence[str]) -> int:

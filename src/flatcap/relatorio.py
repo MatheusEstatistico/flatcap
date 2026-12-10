@@ -148,7 +148,7 @@ from pathlib import Path
 from typing import Any
 
 from .dados import linha_do_tempo
-from .dicionario import ARQUIVO_DICIONARIO, Linha, linhas_de_comentario
+from .dicionario import ARQUIVO_DICIONARIO, Linha, linhas_de_comentario, linhas_do_texto
 from .dicionario import ler as ler_dicionario
 from .ficha import (
     Ficha,
@@ -1153,8 +1153,9 @@ def tabela_do_texto(
     # Os comentários são só os do começo, como no `dicionario.csv`: depois do
     # cabeçalho das colunas, uma linha começada por `#` é uma categoria — o `#N/D`
     # que o Excel deixa numa célula com erro de fórmula. Até a 1.13.0 ela saía da
-    # tabela do documento e virava nota, e o `Total` deixava de somar.
-    todas = texto.splitlines()
+    # tabela do documento e virava nota, e o `Total` deixava de somar. As linhas são
+    # partidas só no `\n`: a categoria com U+2028 é uma linha só (`linhas_do_texto`).
+    todas = linhas_do_texto(texto)
     puladas = linhas_de_comentario(todas)
     comentarios = [
         linha.lstrip().lstrip("#").strip() for linha in todas[:puladas] if linha.strip()

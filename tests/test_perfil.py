@@ -314,6 +314,19 @@ class TestDetectoresCorrigir:
         assert "caractere_de_controle" not in _codigos(perfilado(bancos.completo()))
 
 
+    @pytest.mark.parametrize("separador", ["\u2028", "\u2029", "\x85"])
+    def test_separador_de_linha_do_word_e_caractere_de_controle(self, perfilado, separador):
+        """
+        O U+2028, o U+2029 e o `\\x85` não se veem na planilha e partem a linha de
+        quem lê com `splitlines`; o padrão de controle só pegava o C0.
+        """
+        quadro = bancos.completo()
+        quadro["local"] = [f"Pronto{separador}Socorro", "Enfermaria"] * (len(quadro) // 2)
+        achado = next(
+            a for a in perfilado(quadro).achados if a.codigo == "caractere_de_controle"
+        )
+        assert achado.exemplos == (repr(f"Pronto{separador}Socorro"),)
+
 class TestDetectoresConfirmar:
     """
     Os que dizem "é decisão do cliente, e ele precisa ser perguntado".

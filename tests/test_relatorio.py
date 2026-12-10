@@ -407,6 +407,27 @@ class TestTabelaDoTexto:
         assert do_texto.linhas == escrita.linhas
         assert do_texto.titulo == "Tamanho da amostra"
 
+    @pytest.mark.parametrize(
+        "separador", ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e"]
+    )
+    def test_separador_de_linha_numa_categoria_nao_parte_a_linha(self, separador):
+        """
+        REGRESSÃO da 1.24.9. A categoria `Pronto`, U+2028, `Socorro` chega ao `.csv`
+        da frequência como está no banco; o `splitlines` a partia em duas linhas da
+        tabela, cada uma com metade das células.
+        """
+        from flatcap.manifesto import Tabela
+
+        escrita = Tabela(
+            nome="freq_local.csv",
+            especie="frequencia",
+            variavel="local",
+            titulo="Local",
+            colunas=("local", "n"),
+            linhas=((f"Pronto{separador}Socorro", "3"), ("Enfermaria", "2"), ("Total", "5")),
+        )
+        assert tabela_do_texto(escrita.texto(), caminho="freq_local.csv").linhas == escrita.linhas
+
     def test_sem_linha_de_dados_e_ilegivel(self):
         with pytest.raises(TabelaIlegivelError, match="nenhuma linha de dados"):
             tabela_do_texto("# Só o título\n", caminho="vazia.csv")

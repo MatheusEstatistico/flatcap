@@ -240,7 +240,9 @@ _NUMERO_EN = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^[+-]?\d+(?:\.\d+)
 _VIRGULA_DECIMAL = re.compile(r"^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$")
 _ESPACOS = re.compile(r"\s+")
 # Controle C0 e DEL; tabulação e quebra de linha ficam de fora, são texto legível.
-_CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# O `\x85`, o U+2028 e o U+2029 entram desde a 1.24.9: não se veem na planilha, e
+# partem a linha de quem lê com `str.splitlines`, como os do C0 que já estavam aqui.
+_CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]")
 
 _MARCA_GERACAO = "<!-- flatcap perfil"
 
