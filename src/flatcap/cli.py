@@ -2797,9 +2797,11 @@ def _tabela_do_cruzamento(par: ParCruzado) -> Table:
         else:
             tabela.add_column(Text(nome), justify = "right", no_wrap = True)
 
-    for celulas in par.tabela.linhas:
+    ultima = len(par.tabela.linhas) - 1
+    for posicao, celulas in enumerate(par.tabela.linhas):
+        # A soma é a última linha; uma categoria `Total` no meio não é ela.
         estilo = (
-            "bold" if celulas[0] == ROTULO_TOTAL
+            "bold" if posicao == ultima and celulas[0] == ROTULO_TOTAL
             else "dim" if celulas[0] == ROTULO_FALTANTE
             else ""
         )

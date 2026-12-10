@@ -50,6 +50,20 @@ def documento(projeto_com_rodada):
     return escrever_um
 
 
+def _pintadas(quadro) -> list[int]:
+    """As linhas da tabela com o verde da linha `Total`."""
+    from docx.oxml.ns import qn
+
+    from flatcap.documento import FUNDO_TOTAL
+
+    return [
+        indice
+        for indice, linha in enumerate(quadro.rows)
+        if any(s.get(qn("w:fill")) == FUNDO_TOTAL
+               for celula in linha.cells for s in celula._tc.iter(qn("w:shd")))
+    ]
+
+
 def _textos(doc) -> list[str]:
     return [p.text for p in doc.paragraphs if p.text.strip()]
 
@@ -314,6 +328,42 @@ class TestSecoes:
                     assert all(t.bold for t in trechos if t.text.strip())
                     return
         pytest.fail("nenhuma tabela do documento tem linha Total")
+
+    def test_a_categoria_total_nao_sai_como_a_soma(self, documento):
+        """
+        REGRESSÃO da 1.24.9. Numa variável com as categorias `Parcial` e `Total`, as
+        duas linhas «Total» saíam verdes e em negrito: a categoria e a soma. O
+        destaque era decidido pelo texto da célula; agora é a última linha.
+        """
+        import bancos
+
+        quadro = bancos.completo()
+        quadro["sexo"] = quadro["sexo"].replace({"Feminino": "Parcial", "Masculino": "Total"})
+        doc, _ = documento(quadro)
+        (tabela,) = [
+            q for q in doc.tables
+            if [linha.cells[0].text.strip() for linha in q.rows].count("Total") == 2
+        ]
+        assert _pintadas(tabela) == [len(tabela.rows) - 1]
+
+    def test_tabela_sem_soma_que_termina_na_categoria_total_nao_pinta(
+        self, documento, tmp_path
+    ):
+        """
+        A Tabela 1 com `cirurgia` (`Parcial`, `Total`) como última variável termina
+        numa linha «Total» que é categoria. Só as tabelas que somam pintam a última.
+        """
+        from dataclasses import replace
+
+        _, plano = documento()
+        secao = plano.secoes[0]
+        tabela = secao.tabelas[0]
+        assert tabela.linhas[-1][0] == "Total"
+        tabela = replace(tabela, especie="caracterizacao")
+        primeira = replace(secao, tabelas=(tabela,), figuras=(), na_primeira_pagina=True)
+        doc = _com_formulas(plano, tmp_path, *plano.relatorio.metodologia, secoes=(primeira,))
+        (quadro,) = doc.tables
+        assert _pintadas(quadro) == []
 
     def test_o_rotulo_a_esquerda_e_o_numero_a_direita(self, documento):
         from docx.enum.text import WD_ALIGN_PARAGRAPH
