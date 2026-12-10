@@ -14,6 +14,8 @@
 #   ponta-a-ponta  o `flatcap` como subprocesso contra o REDCap falso
 #   pacote         monta o sdist e o wheel, confere-os e instala o wheel num venv novo;
 #                  não publica nem guarda nada
+#   minimos        instala cada dependência pelo piso do pyproject.toml e roda a suíte
+#                  offline, no Ubuntu com o Python 3.11
 
 name: conferir
 
@@ -110,3 +112,21 @@ jobs:
           "$RUNNER_TEMP/limpo/bin/pip" install dist/*.whl
           "$RUNNER_TEMP/limpo/bin/flatcap" --version
           "$RUNNER_TEMP/limpo/bin/flatcap" --help
+
+  # Os pisos do `pyproject.toml` são promessa: sem conferir, um deles envelhece sem
+  # ninguém ver, como o `scipy>=1.11` que já não instalava com o pandas 3.1. O
+  # `--resolution lowest-direct` instala cada dependência direta no piso dela. Só no
+  # Python 3.11, que é o piso do próprio FlatCap.
+  minimos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install uv
+      - run: uv pip install --system --resolution lowest-direct -e ".[dev]"
+      - run: python tools/ritual.py --so pytest
