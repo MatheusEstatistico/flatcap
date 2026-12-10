@@ -182,12 +182,16 @@ class TestCaminhoLongo:
         assert nome.endswith(".csv.zip")
 
     def test_preparar_encurta_o_banco_para_caber_no_excel(self, tmp_path, redcap):
-        fundo = tmp_path / ("p" * 25) / ("q" * 25)
-        fundo.mkdir(parents=True)
+        # A pasta base fica com 90 caracteres, seja qual for o `tmp_path` da máquina:
+        # o do Windows já passa de 90, e a de 90 deixa o banco precisando encurtar.
+        sobra = 90 - len(str(tmp_path)) - 1
+        fundo = tmp_path / ("p" * sobra) if sobra > 0 else tmp_path
+        fundo.mkdir(parents=True, exist_ok=True)
         cfg = Config(api_url="https://x/redcap/api/", token="0" * 32, root=fundo)
         redcap([REGISTRO], anexo=ArquivoRedcap(nome=self.TITULO, conteudo=b"x", tipo_mime=""))
         plano = preparar(cfg, "42", agora=AGORA)
         assert len(str(plano.banco.caminho)) <= LIMITE_CAMINHO_EXCEL
+        assert len(plano.banco.caminho.name) < len("00_redcap_2026-09-09_" + self.TITULO)
         assert plano.banco.caminho.name.endswith(".csv.zip")
 
     def test_pasta_longa_demais_e_recusada_antes_de_escrever(self, tmp_path, redcap):
