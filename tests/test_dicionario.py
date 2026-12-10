@@ -44,6 +44,10 @@ def _escrever(tmp_path, conteudo: str, nome: str = ARQUIVO_DICIONARIO):
 
 CABECALHO = "variavel;rotulo;tipo;categorias_ordem;faixas;no_banco\n"
 
+# Os separadores de linha que o `str.splitlines` reconhece além do `\n` e do `\r`: os
+# que chegam num valor colado do Word ou de outro sistema.
+SEPARADORES_DE_LINHA = ["\u2028", "\u2029", "\x85", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e"]
+
 
 # ── Formato ─────────────────────────────────────────────────────────────────
 
@@ -115,6 +119,28 @@ class TestLeitura:
         with pytest.raises(DicionarioInvalidoError) as erro:
             ler_arquivo(caminho)
         assert SEPARADOR_LISTA in str(erro.value)
+
+    @pytest.mark.parametrize("valor", [">=60", "<=60", "!=60"])
+    def test_valor_com_igual_tem_mensagem_propria(self, tmp_path, valor):
+        """
+        REGRESSÃO da 1.24.9. `<60|>=60` era lido como `<60`, o código `>` com o
+        rótulo `60`: a tabela saía errada, com avisos que não diziam por quê.
+        """
+        caminho = _escrever(tmp_path, CABECALHO + f"faixa_etaria;;categorica;<60|{valor};;sim\n")
+        with pytest.raises(DicionarioInvalidoError) as erro:
+            ler_arquivo(caminho)
+        mensagem = str(erro.value)
+        assert f"`{valor}`" in mensagem
+        assert "60 ou mais" in mensagem
+        assert "em branco" in mensagem
+
+    def test_categoria_que_e_so_sinal_sem_igual_continua_valendo(self, tmp_path):
+        caminho = _escrever(tmp_path, CABECALHO + "v;;categorica;<|>;;sim\n")
+        assert ler_arquivo(caminho)[0].categorias_ordem == ("<", ">")
+
+    def test_rotulo_com_igual_continua_valendo(self, tmp_path):
+        caminho = _escrever(tmp_path, CABECALHO + "v;;categorica;1=Sim = confirmado|2=Não;;sim\n")
+        assert ler_arquivo(caminho)[0].categorias_ordem == ("1", "2")
 
     def test_arquivo_vazio_manda_regerar(self, tmp_path):
         caminho = _escrever(tmp_path, "")
@@ -216,6 +242,40 @@ class TestFaixas:
         assert ler_arquivo(caminho)[0].faixas == ("18,5", "25", "30")
 
 
+    def test_ponto_de_milhar_recusa_com_as_duas_leituras(self, tmp_path):
+        """
+        REGRESSÃO da 1.24.9. `0|1.000|2.500|5.000` era lido como 0, 1, 2,5 e 5, e a
+        renda saía inteira em «(acima da última faixa)», com um aviso de casos fora
+        das faixas que não dizia por quê.
+        """
+        caminho = _escrever(tmp_path, CABECALHO + "renda;;numerica;;0|1.000|2.500|5.000;sim\n")
+        with pytest.raises(DicionarioInvalidoError) as erro:
+            ler_arquivo(caminho)
+        mensagem = str(erro.value)
+        assert "`1.000`" in mensagem
+        assert "`1000`" in mensagem
+        assert "`1`" in mensagem
+
+    def test_ponto_de_milhar_repetido_recusa(self, tmp_path):
+        caminho = _escrever(tmp_path, CABECALHO + "renda;;numerica;;0|12.345.678;sim\n")
+        with pytest.raises(DicionarioInvalidoError) as erro:
+            ler_arquivo(caminho)
+        assert "`12345678`" in str(erro.value)
+
+    @pytest.mark.parametrize(
+        ("escrito", "esperado"),
+        [
+            ("0|18|30|120", ("0", "18", "30", "120")),
+            ("0,5|1,25", ("0,5", "1,25")),
+            ("0.5|1.25", ("0.5", "1.25")),
+            ("0,5|1,000", ("0,5", "1,000")),
+        ],
+    )
+    def test_o_que_continua_aceito(self, tmp_path, escrito, esperado):
+        """A vírgula é o decimal, e o ponto sem três dígitos depois também."""
+        caminho = _escrever(tmp_path, CABECALHO + f"v;;numerica;;{escrito};sim\n")
+        assert ler_arquivo(caminho)[0].faixas == esperado
+
 class TestIdaEVolta:
     """
     O que foi escrito precisa voltar igual. É o arquivo em que a reunião inteira
@@ -254,6 +314,20 @@ class TestIdaEVolta:
         linha = Linha(variavel="desfecho", tipo=CATEGORICA, categorias_ordem=("Alta; a pedido",))
         caminho = _escrever(tmp_path, texto_do_dicionario((linha,)))
         assert ler_arquivo(caminho)[0].categorias_ordem == ("Alta; a pedido",)
+
+    @pytest.mark.parametrize("separador", SEPARADORES_DE_LINHA)
+    def test_separador_de_linha_num_valor_sobrevive(self, tmp_path, separador):
+        """
+        REGRESSÃO da 1.24.9. `Pronto`, U+2028, `Socorro` — um valor colado do Word —
+        entrava no dicionário pelo perfil, e a leitura, com o `splitlines`, partia a
+        linha nele: todo comando recusava com «A variável `Socorro` tem tipo `sim`»,
+        uma variável e uma linha que não existem.
+        """
+        valor = f"Pronto{separador}Socorro"
+        linha = Linha(variavel="local", tipo=CATEGORICA, categorias_ordem=(valor, "Enfermaria"))
+        idade = Linha(variavel="idade", tipo=NUMERICA)
+        caminho = _escrever(tmp_path, texto_do_dicionario((linha, idade)))
+        assert ler_arquivo(caminho) == (linha, idade)
 
     def test_categoria_com_espaco_no_fim_sobrevive(self, tmp_path):
         """

@@ -58,6 +58,18 @@ específico: o `perfil.md` é um documento que você leva impresso para a reuni�
 onde você **rabisca**. Regerá-lo apaga o rabisco. A simulação mostra o
 diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 `perfil.md` que está lá vai ser substituído, e de quando ele é.
+
+## O que o dicionário não consegue guardar não é proposto
+
+A ordem das categorias que o perfil propõe vai para o `categorias_ordem`, onde o
+`|` separa a lista e o `=` separa o código do rótulo. Um valor com `|` ou com `=`
+não tem como ser escrito ali, e a proposta fica em branco, com um achado de nota
+que diz o porquê: `categoria_com_barra` e, desde a 1.24.9, `categoria_com_igual`.
+Até a 1.24.8 o `=` passava: `<60|>=60` ia para o dicionário, o `>=60` era lido
+como o código `>` com o rótulo `60`, e a tabela saía com uma categoria a mais, de
+n = 0. Pelo mesmo motivo, o `caractere_de_controle` acusa também o U+2028, o
+U+2029 e o `\\x85`, que partiam a linha do dicionário de quem o lia com
+`splitlines`.
 """
 
 from __future__ import annotations
@@ -240,7 +252,9 @@ _NUMERO_EN = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^[+-]?\d+(?:\.\d+)
 _VIRGULA_DECIMAL = re.compile(r"^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+),\d+$")
 _ESPACOS = re.compile(r"\s+")
 # Controle C0 e DEL; tabulação e quebra de linha ficam de fora, são texto legível.
-_CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# O `\x85`, o U+2028 e o U+2029 entram desde a 1.24.9: não se veem na planilha, e
+# partem a linha de quem lê com `str.splitlines`, como os do C0 que já estavam aqui.
+_CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]")
 
 _MARCA_GERACAO = "<!-- flatcap perfil"
 
@@ -601,6 +615,22 @@ def _perfilar_coluna(
                     "A ordem das categorias ficou em branco no dicionário porque `|` é o "
                     "separador da lista. Preencha `categorias_ordem` à mão, ou peça ao "
                     "cliente para tirar a barra do valor."
+                ),
+            )
+        )
+
+    if tipo == CATEGORICA and not sugeridas and any("=" in valor for valor, _ in categorias):
+        achados.append(
+            Achado(
+                codigo="categoria_com_igual",
+                gravidade=NOTA,
+                variavel=nome,
+                titulo="categoria com `=` no valor",
+                detalhe=(
+                    "A ordem das categorias ficou em branco no dicionário porque `=` é o "
+                    "sinal do rótulo: `>=60` seria lido como o código `>` com o rótulo "
+                    "`60`. Para escolher a ordem, peça ao cliente para recodificar o "
+                    "valor sem o sinal (`60 ou mais`); senão, deixe em branco."
                 ),
             )
         )
@@ -1205,7 +1235,8 @@ def _categorias_sugeridas(
     precisa preencher do zero. Empate resolve em ordem alfabética, para que duas
     execuções seguidas produzam o mesmo arquivo.
 
-    Fica em branco quando algum valor contém `|`, que é o separador da lista.
+    Fica em branco quando algum valor contém `|`, que é o separador da lista, ou `=`,
+    que é o sinal do rótulo: `>=60` seria lido como o código `>`.
     """
     if tipo != CATEGORICA or not categorias or unicos > LIMITE_CATEGORIAS:
         return ()
@@ -1214,7 +1245,7 @@ def _categorias_sugeridas(
         for achado in achados
     ):
         return ()
-    if any("|" in valor for valor, _ in categorias):
+    if any("|" in valor or "=" in valor for valor, _ in categorias):
         return ()
     return tuple(valor for valor, _ in categorias)
 

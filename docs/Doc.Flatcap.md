@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1142 linhas.*
+*1185 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -1934,6 +1934,49 @@ sai com as mesmas tabelas, byte a byte; o que muda nele é o texto do
 **A metodologia ganha uma frase** quando algum pós-teste saiu, com os testes dos pares que
 rodaram e o Holm, e a do nível de significância passa a dizer «fora dos pós-testes, não houve
 correção para comparações múltiplas».
+
+### 1.24.9 — a entrada de dados
+
+Quatro defeitos em que um dado fora do comum, vindo do cliente, punha número errado no
+documento ou travava o projeto, sempre sem um aviso que apontasse a causa. Os quatro foram
+reproduzidos com bancos inventados na auditoria de 02/12, e cada um tem o teste que o
+reproduz.
+
+**O separador de linha num valor não parte mais o dicionário.** Um valor colado do Word
+traz o U+2028 no meio — `Pronto`, U+2028, `Socorro` —, o perfil o grava em
+`categorias_ordem`, e o `csv.writer` não põe aspas nele, porque para o CSV ele não é fim de
+linha. A leitura usava o `str.splitlines`, que parte também nele, no U+2029, no `\x85`, no
+`\x0b`, no `\x0c` e no `\x1c` a `\x1e`: a linha virava duas, e todo comando que lê o
+dicionário recusava com «A variável `Socorro` tem tipo `sim`», uma variável e uma linha que
+não existem. O nome de coluna é limpo desde a 1.14.1; o valor não pode ser, porque é a chave
+da categoria no banco. O dicionário e as tabelas das análises passam a ser lidos partindo só
+no `\n` (`dicionario.linhas_do_texto`), e o perfil acusa o U+2028, o U+2029 e o `\x85` em
+«Corrigir antes de começar», como já acusava o `\x1f`.
+
+**Um valor com `=` não entra em `categorias_ordem`.** A divisão do código e do rótulo é no
+primeiro `=`, e continua: `1=Sim = confirmado` é um rótulo com `=` dentro. Mas então o valor
+`>=60` de uma faixa etária vira o código `>` com o rótulo `60`, e não há como escrevê-lo de
+outro jeito. O perfil, que propunha `<60|>=60`, deixa a lista em branco quando algum valor tem
+`=`, como já fazia com o `|`, com o achado `categoria_com_igual`; e a leitura recusa o código
+que é só sinal de comparação — `<`, `>`, `!` —, com as duas saídas: recodificar o valor no
+banco (`60 ou mais`) ou deixar a lista em branco, e a ordem sai a da frequência.
+
+**O ponto de milhar nas faixas é recusado, e nunca lido.** Com `0|1.000|2.500|5.000`, a
+leitura trocava a vírgula pelo ponto e lia `1.000` como 1, e a renda saía inteira em
+«(acima da última faixa)», com um aviso de casos fora das faixas que não dizia por quê. Quem
+escreve faixa de renda escreve o milhar com ponto; quem escreve com ferramenta em inglês
+escreve o decimal com ponto. O ponto seguido de exatamente três dígitos tem as duas leituras,
+e nada no arquivo diz qual é a certa: a leitura do dicionário recusa e mostra as duas, com o
+que escrever para cada uma. Ler o ponto como milhar seria a mesma adivinhação ao contrário. A
+vírgula continua sendo o decimal — `1,000` é 1 —, e `0.5|1.25` continua aceito.
+
+**A linha de soma é marcada pela posição.** O verde e o negrito da linha `Total` no `.docx`
+eram decididos pelo texto da primeira célula, e uma variável com as categorias `Parcial` e
+`Total` saía com duas linhas de soma. A soma é sempre a última linha das tabelas que a têm —
+a frequência, o período e as faixas da descritiva, e o cruzamento —, e é essa posição que o
+documento passa a conferir, junto com o rótulo. A espécie da tabela entra porque a Tabela 1
+pode terminar na categoria `Total` da última variável, sem soma nenhuma. A prévia do
+cruzamento no terminal segue a mesma regra.
 
 ## `flatcap/config.py`
 
@@ -4715,7 +4758,7 @@ a data, o comando e o `record_id`, e a frase diz o resto.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1006 linhas.*
+*1007 linhas.*
 
 Abrir o banco de dados de um projeto.
 
@@ -5139,25 +5182,29 @@ nada na saída denunciava. Então, quando o cabeçalho não tem separador, o
 escolhido é um que também não apareça no resto da amostra: o arquivo tem uma
 coluna, e é assim que ele é lido.
 
+*linha 677*
+
+> Só no `\n`: o `splitlines` partiria o cabeçalho num U+2028 colado num nome.
+
 ### Mensagens
 
 ### `def _item_da_versao(itens, versao)`
 
-*linha 703*
+*linha 704*
 
 ### `def _mensagem_sem_versao(nao_registrados)`
 
-*linha 710*
+*linha 711*
 
 O projeto existe e o banco não. Duas situações diferentes, dois caminhos.
 
 ### `def _mensagem_formato(caminho)`
 
-*linha 730*
+*linha 731*
 
 ### `def formato_de_data(textos, proporcao)`
 
-*linha 752*
+*linha 753*
 
 Descobre se uma coluna de texto é uma data escrita à mão, e em que formato.
 
@@ -5172,7 +5219,7 @@ exigência é que **um único** formato explique a coluna quase toda. Coluna com
 dois formatos misturados não é convertida por ninguém: é devolvida como
 indecidível, que é o que ela é.
 
-*No módulo, linha 785:*
+*No módulo, linha 786:*
 
 > O ano de dois dígitos, e a data depois de hoje
 >
@@ -5186,7 +5233,7 @@ indecidível, que é o que ela é.
 
 ### `class DiagnosticoDeDatas`
 
-*linha 799*
+*linha 800*
 
 O que as datas convertidas de uma coluna afirmam, e o que elas só supõem.
 
@@ -5197,7 +5244,7 @@ o que o cliente procura na planilha.
 
 #### `def seculo_impossivel(self)`
 
-*linha 816*
+*linha 817*
 
 O ano de dois dígitos que cai depois da referência.
 
@@ -5208,7 +5255,7 @@ quatro dígitos pode ser legítima, como a data prevista de um retorno.
 
 ### `def diagnosticar_datas(valores, convertidas, formato, referencia)`
 
-*linha 828*
+*linha 829*
 
 Diagnostica as datas de uma coluna contra a data de referência.
 
@@ -5222,15 +5269,15 @@ Uma data igual à referência não está no futuro; a do dia seguinte está.
 
 ### `def _data_como_escrita(valor)`
 
-*linha 865*
-
 *linha 866*
+
+*linha 867*
 
 > A célula de data de verdade não tem um texto escrito por alguém: sai como a
 
-- *linha 867* — `def` — data se lê, e não como `2045-01-21 00:00:00`.
+- *linha 868* — `def` — data se lê, e não como `2045-01-21 00:00:00`.
 
-*No módulo, linha 873:*
+*No módulo, linha 874:*
 
 > Como um valor do banco se escreve como texto
 >
@@ -5242,13 +5289,13 @@ Uma data igual à referência não está no futuro; a do dia seguinte está.
 > propunha `1.0|2.0`, a dica mandava escrever `1.0=Feminino`, e a descritiva, que
 > escreve `1`, saía com `Feminino 0` e `1 15` na mesma tabela.
 
-*No módulo, linha 884:*
+*No módulo, linha 885:*
 
 > As casas de sempre, e o teto das que uma variável de escala pequena pode ganhar.
 
 ### `def casas_do_resumo(resumo, minimo)`
 
-*linha 889*
+*linha 890*
 
 Quantas casas decimais mostram uma variável numérica: as `minimo` de sempre, ou
 mais quando a escala dela é pequena demais para elas.
@@ -5272,16 +5319,16 @@ isso a conta é por variável, e não por número.
 
 #### `def modulo(chave)`
 
-*linha 914*
+*linha 915*
 
-*linha 922*
+*linha 923*
 
 > Um desvio de 1e-17 numa coluna de valores iguais é resto de ponto flutuante, e
 > não escala: contado, ele pediria doze casas para mostrar `0,3`.
 
 ### `def texto_de_numero(valor, casas)`
 
-*linha 940*
+*linha 941*
 
 Número no formato brasileiro, sem separador de milhar e sem zero à toa.
 
@@ -5291,7 +5338,7 @@ impede o `0,5` da tabela de virar `0.5` no dicionário.
 
 ### `def serie_de_texto(serie)`
 
-*linha 960*
+*linha 961*
 
 Os valores preenchidos como texto, do jeito que eles devem aparecer na tabela.
 
@@ -5310,13 +5357,13 @@ imprime quando a coluna de código tem uma célula vazia. Desceu para cá na
 
 ### `def _mensagem_ilegivel(caminho, erro)`
 
-*linha 996*
+*linha 997*
 
 ## `flatcap/dicionario.py`
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*889 linhas.*
+*995 linhas.*
 
 O `dicionario.csv` — a decisão da reunião, escrita em um arquivo.
 
@@ -5414,9 +5461,22 @@ uma só. A leitura, aceitando `;` dentro da lista, devolvia duas: `Alta` e
 `a pedido`. O arquivo voltava do disco diferente do que tinha sido gravado, que é
 exatamente o que a fusão existe para impedir.
 
+#### As linhas do arquivo são partidas só no `\n`
+
+O `str.splitlines` parte uma linha em oito caracteres além do `\n` e do `\r`: o
+U+2028 e o U+2029, o `\x85`, o `\x0b`, o `\x0c` e o `\x1c` a `\x1e`. Um valor
+colado do Word traz o U+2028 no meio, o perfil o grava em `categorias_ordem`, e o
+`csv.writer` não põe aspas nele — para o CSV ele não é fim de linha. Até a 1.24.8
+a leitura usava o `splitlines`, e a categoria `Pronto`, U+2028, `Socorro` partia a
+linha em duas: todo comando que lê o dicionário recusava com «A variável `Socorro`
+tem tipo `sim`», uma variável e uma linha que não existem, e o projeto travava. O
+nome de coluna é limpo desde a 1.14.1; o valor não pode ser, porque é a chave da
+categoria no banco. A leitura parte só no `\n` (`linhas_do_texto`), o mesmo que o
+`csv.reader` faz, e o perfil acusa os três que o padrão de controle dele não pegava.
+
 ### `SEPARADOR_ROTULO`
 
-*linha 133*
+*linha 147*
 
 > Entre o valor que está no banco e o texto que sai na tabela:
 > `categorias_ordem = 1=Feminino|2=Masculino`.
@@ -5428,7 +5488,7 @@ exatamente o que a fusão existe para impedir.
 
 ### `_BOM`
 
-*linha 143*
+*linha 157*
 
 > O BOM vai no texto, e não na codificação da gravação, porque quem grava é o
 > `escrever_atomico` do `ficha.py` — que existe para o `projeto.yaml` e escreve
@@ -5440,13 +5500,13 @@ exatamente o que a fusão existe para impedir.
 
 ### `class DicionarioError(RuntimeError)`
 
-*linha 174*
+*linha 188*
 
 Falha ao ler ou escrever o `dicionario.csv`, já traduzida para o usuário.
 
 ### `class DicionarioInvalidoError(DicionarioError)`
 
-*linha 180*
+*linha 194*
 
 O arquivo existe e não dá para interpretar.
 
@@ -5455,24 +5515,24 @@ metade das variáveis, e nada na saída denunciaria a metade que faltou.
 
 #### `def __init__(self, mensagem, caminho)`
 
-*linha 188*
+*linha 202*
 
 ### `class Linha`
 
-*linha 194*
+*linha 208*
 
 Uma variável no dicionário.
 
 Imutável como todo dado que circula no FlatCap. A fusão não altera linha:
 ela escolhe entre a que existe e a proposta, e a que existe sempre ganha.
 
-*linha 205*
+*linha 219*
 
 > Os **códigos**, na ordem, do jeito que eles aparecem no banco. É por eles
 > que a descritiva casa a tabela com a coluna; o rótulo é outra coisa e mora
 > logo abaixo.
 
-*linha 212*
+*linha 226*
 
 > `(código, rótulo)`, só para os códigos que ganharam um. Pares e não `dict`
 > porque tudo o que circula no FlatCap é imutável, e um `dict` dentro de uma
@@ -5480,17 +5540,17 @@ ela escolhe entre a que existe e a proposta, e a que existe sempre ganha.
 
 #### `def analisavel(self)`
 
-*linha 218*
+*linha 232*
 
 Se esta variável entra na descritiva da Fase 5.
 
 #### `def tem_rotulos(self)`
 
-*linha 225*
+*linha 239*
 
 #### `def rotulo_de(self, codigo)`
 
-*linha 228*
+*linha 242*
 
 Como esta categoria se escreve na tabela e no gráfico.
 
@@ -5502,7 +5562,7 @@ valor **é** o rótulo, e não há nada a resolver.
 Quem chama não precisa saber qual das duas está lidando — que é a razão
 de isto ser um método aqui e não um `if` em cada lugar que imprime.
 
-*linha 242*
+*linha 256*
 
 > `1=` (o `=` digitado e o rótulo esquecido) cai no código. O
 > par continua guardado, porque é ele que permite à descritiva
@@ -5511,29 +5571,29 @@ de isto ser um método aqui e não um `if` em cada lugar que imprime.
 
 ### `class Fusao`
 
-*linha 251*
+*linha 265*
 
 O resultado de cruzar o dicionário que existe com o que o banco mostra agora.
 
 #### `def total(self)`
 
-*linha 265*
+*linha 279*
 
 #### `def mudou(self)`
 
-*linha 269*
+*linha 283*
 
 ### Localização
 
 ### `def caminho_do_dicionario(raiz)`
 
-*linha 276*
+*linha 290*
 
 ### Leitura
 
 ### `def ler(raiz)`
 
-*linha 283*
+*linha 297*
 
 Lê o `dicionario.csv` de um projeto. Devolve vazio quando o arquivo não existe.
 
@@ -5545,11 +5605,11 @@ Raises:
 
 ### `def ler_arquivo(caminho)`
 
-*linha 298*
+*linha 312*
 
 Lê um `dicionario.csv` a partir do caminho, sem passar pela pasta do projeto.
 
-*linha 310*
+*linha 324*
 
 > O nome não é aparado: ele é a chave que casa a linha com a coluna do banco,
 > e o `perfil` o grava exatamente como a coluna se chama — `Idade `, com o
@@ -5561,7 +5621,7 @@ Lê um `dicionario.csv` a partir do caminho, sem passar pela pasta do projeto.
 
 ### `def fundir(existentes, sugestoes)`
 
-*linha 358*
+*linha 372*
 
 Cruza o dicionário que já existe com o que o banco mostra agora.
 
@@ -5575,7 +5635,7 @@ estão mais no banco vão para o fim, na ordem em que estavam. Isso mantém o
 arquivo lado a lado com a planilha na tela — e junta no rodapé o que já não
 tem correspondência, em vez de deixar buracos no meio.
 
-*linha 385*
+*linha 399*
 
 > A linha que existe vence inteira; `no_banco` é o único campo que o
 > FlatCap mantém, porque não é decisão de ninguém — é um fato do banco.
@@ -5584,13 +5644,13 @@ tem correspondência, em vez de deixar buracos no meio.
 
 ### `def texto_do_dicionario(linhas, colunas)`
 
-*linha 411*
+*linha 425*
 
 Monta o conteúdo do arquivo. Sem tocar no disco, para o `--sim` poder mostrá-lo.
 
 ### `def escrever(raiz, fusao)`
 
-*linha 428*
+*linha 442*
 
 Grava o `dicionario.csv`. Escrita atômica, pela mesma razão do `projeto.yaml`:
 o arquivo guarda as decisões da reunião, e meio arquivo é pior do que nenhum.
@@ -5599,13 +5659,13 @@ o arquivo guarda as decisões da reunião, e meio arquivo é pior do que nenhum.
 
 ### `def _ler_texto(caminho)`
 
-*linha 441*
+*linha 455*
 
 Lê aceitando UTF-8 com e sem BOM, e cp1252 para o arquivo salvo pelo Excel.
 
 ### `def _tabela(texto, caminho)`
 
-*linha 454*
+*linha 468*
 
 Separa cabeçalho e registros, descobrindo o separador de campos.
 
@@ -5626,17 +5686,31 @@ O número de cada registro é a **linha do arquivo**, contando o cabeçalho
 explicativo — o que o editor de texto e o Excel mostram. Até a 1.13.0 era a
 posição depois dos comentários, e "linhas 2 e 4" eram as linhas 17 e 19.
 
-- *linha 495* — `except StopIteration:` — pragma: no cover - `conteudo` não vazio garante uma linha
+- *linha 509* — `except StopIteration:` — pragma: no cover - `conteudo` não vazio garante uma linha
 
-*linha 509*
+*linha 523*
 
 > `line_num` conta as linhas físicas que o leitor já consumiu, e um campo
 > entre aspas pode atravessar mais de uma; somado ao que foi pulado, é a
 > linha do arquivo em que o registro termina.
 
+### `def linhas_do_texto(texto)`
+
+*linha 539*
+
+As linhas de um `.csv` do FlatCap, partidas só no `\n`, com o `\r` do fim tirado.
+
+Não o `str.splitlines`, que parte também no U+2028, no U+2029, no `\x85`, no
+`\x0b`, no `\x0c` e no `\x1c` a `\x1e` — separadores que chegam num valor
+colado do Word, e que o `csv.writer` grava sem aspas porque não são fim de linha
+para ele. Até a 1.24.8, `Pronto`, U+2028, `Socorro` numa categoria partia a linha
+do dicionário em duas, e todo comando recusava com «A variável `Socorro` tem tipo
+`sim`»: uma variável e uma linha que não existem. Pública porque o
+`relatorio.tabela_do_texto` lê as tabelas das análises com a mesma regra.
+
 ### `def linhas_de_comentario(linhas)`
 
-*linha 525*
+*linha 554*
 
 Quantas linhas do começo são cabeçalho explicativo: as começadas por `#` e as
 vazias, até a primeira que não é nenhuma das duas.
@@ -5651,30 +5725,30 @@ categoria some do documento e continua no `.csv`.
 
 ### `def _separador_de_campos(linhas)`
 
-*linha 545*
+*linha 574*
 
 `;` ou `,`. Decide pela linha de cabeçalho, que é a que tem os dois nomes fixos.
 
 ### `def _normalizar_nome(nome)`
 
-*linha 553*
+*linha 582*
 
 `Categorias_Ordem` e `categorias ordem` são a mesma coluna. O arquivo é editado
 no Excel, e o Excel ajuda a mudar maiúscula sem que ninguém peça.
 
 ### `def _sem_acento(texto)`
 
-*linha 562*
+*linha 591*
 
 ### `def _tipo(valor, variavel, numero, caminho)`
 
-*linha 567*
+*linha 596*
 
 Aceita `Categórica`, `CATEGORICA` e `categorica`; recusa o resto, dizendo o que vale.
 
 ### `def _lista(valor, separador_de_campos, aparar)`
 
-*linha 590*
+*linha 619*
 
 Quebra `Feminino|Masculino` — e também `Feminino;Masculino`, que é o que o
 roteiro escreve e o que sai quando o campo vem entre aspas de outra ferramenta.
@@ -5706,9 +5780,23 @@ descritiva avisa — `valor(es) no banco fora da ordem declarada` e
 a célula certa. O contrário não tem conserto: aparando, a categoria com
 espaço fica impossível de declarar, e nada na saída diz por quê.
 
+### `_PONTO_DE_MILHAR`
+
+*linha 672*
+
+> `1.000`, `2.500`, `12.345.678`: o ponto seguido de exatamente três dígitos, que
+> pode ser o milhar de quem escreve renda ou o decimal de quem escreve `1.000` por 1.
+
+### `_SINAIS_DE_COMPARACAO`
+
+*linha 676*
+
+> Os sinais que sobram antes do `=` quando o valor do banco é uma comparação:
+> `>=60`, `<=60`, `!=0`.
+
 ### `def _categorias(valor, variavel, numero, caminho, separador_de_campos)`
 
-*linha 643*
+*linha 681*
 
 Separa `1=Feminino|2=Masculino` no código e no rótulo de cada categoria.
 
@@ -5742,14 +5830,32 @@ e o `espaco_sobrando` do `perfil.py` existe justamente para você poder
 declarar a primeira. Com `=`, o sinal é a fronteira e o espaço ao redor dele
 é digitação: `1 = Feminino` é o código `1`.
 
+#### Um valor com `=` não cabe aqui
+
+Com a divisão no primeiro `=`, o valor `>=60` de uma faixa etária vira o
+código `>` com o rótulo `60`, e não há como escrevê-lo de outro jeito. Até a
+1.24.8 o perfil propunha `<60|>=60`, e a tabela saía com uma categoria `60`
+de n = 0 e o `>=60` no fim, com dois avisos que não apontavam a causa. Agora o
+perfil deixa a coluna em branco quando algum valor tem `=`, como já fazia com
+o `|`, e a leitura recusa o código que é só sinal de comparação (`<`, `>`,
+`!`), dizendo as duas saídas: recodificar o valor no banco ou deixar a lista
+em branco. Um código como `IMC` de `IMC=30` não tem como ser distinguido de um
+`1=Feminino`, e passa — por isso o perfil não o propõe.
+
 Raises:
 
-    DicionarioInvalidoError: código repetido na mesma célula, ou `=` sem
-        código antes dele.
+    DicionarioInvalidoError: código repetido na mesma célula, `=` sem
+        código antes dele, ou código que é só sinal de comparação.
+
+*linha 760*
+
+> `>=60` partido no primeiro `=` dá o código `>`: um código só de sinal de
+> comparação é um valor do banco que tem `=` dentro, e não tem como ser
+> escrito aqui. Ver «Um valor com `=` não cabe em `categorias_ordem`».
 
 ### `def _faixas(valor, variavel, numero, caminho, separador_de_campos)`
 
-*linha 732*
+*linha 800*
 
 As faixas precisam ser números em ordem crescente, e é aqui que isso é conferido.
 
@@ -5757,39 +5863,57 @@ Conferir na leitura e não na Fase 5 é deliberado: o erro é de digitação, e 
 momento de descobrir uma digitação errada é enquanto o arquivo está aberto na
 sua frente — não daqui a duas semanas, no meio da geração das tabelas.
 
+#### O ponto de milhar é recusado, e nunca lido
+
+A vírgula é o decimal, aqui como no resto do FlatCap, e o ponto é aceito como
+decimal para o arquivo que veio de ferramenta em inglês (`0.5|1.25`). Mas quem
+escreve faixa de renda escreve o milhar com ponto: até a 1.24.8,
+`0|1.000|2.500|5.000` era lido como 0, 1, 2,5 e 5, a renda saía inteira em
+«(acima da última faixa)», e o aviso dizia «60 casos fora das faixas», sem a
+causa. O ponto seguido de exatamente três dígitos tem duas leituras, e nada no
+arquivo diz qual é a certa: a leitura recusa e mostra as duas. Ler o ponto como
+milhar seria a mesma adivinhação ao contrário, e erraria o `1.000` de quem quis
+dizer 1. A vírgula fica de fora da recusa: `1,000` é 1, como em todo lugar.
+
+### `def _mensagem_ponto_de_milhar(parte, variavel, numero, caminho)`
+
+*linha 859*
+
+As leituras possíveis de `1.000` em `faixas`, para quem vai escolher uma.
+
 ### `def _booleano(valor)`
 
-*linha 775*
+*linha 881*
 
 `no_banco` ausente vale `sim`: um dicionário escrito à mão, ou herdado de uma
 versão anterior do formato, descreve variáveis que existem.
 
 ### `def _mensagem_campos_demais(caminho, numero, campos, valores)`
 
-*linha 786*
+*linha 892*
 
 ### Backend: escrita
 
 ### `def _com_no_banco(linha, presente)`
 
-*linha 804*
+*linha 910*
 
 ### `def _colunas_de(linhas)`
 
-*linha 819*
+*linha 925*
 
 As seis colunas do formato, mais as que o usuário tenha criado, na ordem em
 que apareceram.
 
 ### `def _escrever_categoria(linha, codigo)`
 
-*linha 832*
+*linha 938*
 
 ### `def _campo(linha, nome)`
 
-*linha 839*
+*linha 945*
 
-*linha 847*
+*linha 953*
 
 > Remonta `codigo=rotulo` para os que têm rótulo, e devolve o código
 > sozinho para os que não têm. É o que faz o arquivo voltar ao disco
@@ -5797,13 +5921,13 @@ que apareceram.
 > aqui também, e um `=` que some na primeira gravação é uma edição sua
 > desfeita pelo programa.
 
-*No módulo, linha 862:*
+*No módulo, linha 968:*
 
 > Usado pelo `perfil.py` para montar a sugestão sem conhecer o formato do arquivo.
 
 ### `class Sugestao`
 
-*linha 866*
+*linha 972*
 
 O que a automação propõe para uma variável, antes de encontrar o que já existe.
 
@@ -5813,13 +5937,13 @@ listas são separadas por `|`.
 
 #### `def como_linha(self)`
 
-*linha 881*
+*linha 987*
 
 ## `flatcap/perfil.py`
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1806 linhas.*
+*1837 linhas.*
 
 O perfil do banco — o que você leva para a reunião.
 
@@ -5879,21 +6003,33 @@ onde você **rabisca**. Regerá-lo apaga o rabisco. A simulação mostra o
 diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 `perfil.md` que está lá vai ser substituído, e de quando ele é.
 
+### O que o dicionário não consegue guardar não é proposto
+
+A ordem das categorias que o perfil propõe vai para o `categorias_ordem`, onde o
+`|` separa a lista e o `=` separa o código do rótulo. Um valor com `|` ou com `=`
+não tem como ser escrito ali, e a proposta fica em branco, com um achado de nota
+que diz o porquê: `categoria_com_barra` e, desde a 1.24.9, `categoria_com_igual`.
+Até a 1.24.8 o `=` passava: `<60|>=60` ia para o dicionário, o `>=60` era lido
+como o código `>` com o rótulo `60`, e a tabela saía com uma categoria a mais, de
+n = 0. Pelo mesmo motivo, o `caractere_de_controle` acusa também o U+2028, o
+U+2029 e o `\x85`, que partiam a linha do dicionário de quem o lia com
+`splitlines`.
+
 ### `CORRIGIR`
 
-*linha 107*
+*linha 119*
 
 > Gravidade de um achado. Não é "erro/aviso": é o que fazer com ele na reunião.
 
-- *linha 108* — `CORRIGIR = "corrigir"` — o banco precisa mudar antes de a análise começar
+- *linha 120* — `CORRIGIR = "corrigir"` — o banco precisa mudar antes de a análise começar
 
-- *linha 109* — `CONFIRMAR = "confirmar"` — é decisão do cliente, e ele precisa ser perguntado
+- *linha 121* — `CONFIRMAR = "confirmar"` — é decisão do cliente, e ele precisa ser perguntado
 
-- *linha 110* — `NOTA = "nota"` — fica registrado, não exige conversa
+- *linha 122* — `NOTA = "nota"` — fica registrado, não exige conversa
 
 ### `CODIGOS_VOLATEIS`
 
-*linha 114*
+*linha 126*
 
 > Os achados cujos valores **vão deixar de existir** quando o banco for
 > corrigido. É um eixo diferente da gravidade, e confundir os dois foi um
@@ -5909,7 +6045,7 @@ diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 
 ### `CODIGOS_ESTAVEIS`
 
-*linha 133*
+*linha 145*
 
 > O outro lado da trava: os achados de `CONFIRMAR` cujos valores **continuam**
 > existindo depois de o cliente decidir.
@@ -5928,7 +6064,7 @@ diagnóstico inteiro na tela — nunca é uma rodada perdida — e diz quando o
 
 ### `def codigo_classificado(codigo)`
 
-*linha 159*
+*linha 171*
 
 Este detector já foi classificado em volátil ou estável?
 
@@ -5939,28 +6075,28 @@ coluna que ele denuncia.
 
 ### `PROPORCAO_PARA_AFIRMAR`
 
-*linha 176*
+*linha 188*
 
 > Limiares. Todos aqui em cima, com nome, porque um número solto no meio de uma
 > função é uma decisão que ninguém consegue rever depois.
 
-- *linha 178* — `PROPORCAO_PARA_AFIRMAR = 0.9` — "esta coluna é número/data escrito como texto"
+- *linha 190* — `PROPORCAO_PARA_AFIRMAR = 0.9` — "esta coluna é número/data escrito como texto"
 
-- *linha 179* — `LIMITE_CATEGORIAS = 25` — acima disso, a lista de valores não vai por extenso
+- *linha 191* — `LIMITE_CATEGORIAS = 25` — acima disso, a lista de valores não vai por extenso
 
-- *linha 181* — `LIMITE_UNICOS_CODIGO = 10` — numérica inteira com até 10 valores: candidata a código
+- *linha 193* — `LIMITE_UNICOS_CODIGO = 10` — numérica inteira com até 10 valores: candidata a código
 
-- *linha 182* — `LIMITE_VALOR_CODIGO = 20` — ...e valores pequenos: código é 0/1, 1/2, 1 a 5
+- *linha 194* — `LIMITE_VALOR_CODIGO = 20` — ...e valores pequenos: código é 0/1, 1/2, 1 a 5
 
-- *linha 183* — `LIMITE_FALTANTES = 0.20` — a partir daqui, faltante vira assunto de reunião
+- *linha 195* — `LIMITE_FALTANTES = 0.20` — a partir daqui, faltante vira assunto de reunião
 
-- *linha 184* — `PROPORCAO_TEXTO_LIVRE = 0.90` — quase todo valor diferente: texto livre ou identificador
+- *linha 196* — `PROPORCAO_TEXTO_LIVRE = 0.90` — quase todo valor diferente: texto livre ou identificador
 
-- *linha 185* — `MINIMO_PARA_HEURISTICA = 20` — abaixo disso, proporção não quer dizer nada
+- *linha 197* — `MINIMO_PARA_HEURISTICA = 20` — abaixo disso, proporção não quer dizer nada
 
 ### `_formato_de_data`
 
-*linha 230*
+*linha 242*
 
 > A lista de formatos de data e a detecção passaram para `banco.py` na Fase 5: o
 > detector `data_como_texto` daqui e a conversão que a descritiva faz precisam dar
@@ -5969,25 +6105,27 @@ coluna que ele denuncia.
 
 ### `_NUMERO_PTBR`
 
-*linha 236*
+*linha 248*
 
 > `1.234,56` e `1234,56` — o jeito brasileiro.
 
 ### `_NUMERO_EN`
 
-*linha 238*
+*linha 250*
 
 > `1,234.56` e `1234.56` — o jeito que sai de ferramenta em inglês.
 
 ### `_CONTROLE`
 
-*linha 242*
+*linha 254*
 
 > Controle C0 e DEL; tabulação e quebra de linha ficam de fora, são texto legível.
+> O `\x85`, o U+2028 e o U+2029 entram desde a 1.24.9: não se veem na planilha, e
+> partem a linha de quem lê com `str.splitlines`, como os do C0 que já estavam aqui.
 
 ### `class Achado`
 
-*linha 249*
+*linha 263*
 
 Uma coisa observada no banco que exige atenção.
 
@@ -5996,67 +6134,67 @@ procurar; "a coluna sexo tem F, f, Feminino e feminino " faz ele achar.
 
 #### `def peso(self)`
 
-*linha 265*
+*linha 279*
 
 ### `class Coluna`
 
-*linha 270*
+*linha 284*
 
 Uma variável do banco, já medida.
 
 #### `def preenchidos(self)`
 
-*linha 291*
+*linha 305*
 
 #### `def proporcao_faltante(self)`
 
-*linha 295*
+*linha 309*
 
 #### `def resumo_numerico(self)`
 
-*linha 299*
+*linha 313*
 
 #### `def como_sugestao(self)`
 
-*linha 302*
+*linha 316*
 
 ### `class Perfil`
 
-*linha 312*
+*linha 326*
 
 O banco inteiro, medido. É daqui que saem o `perfil.md` e o terminal.
 
 #### `def raiz(self)`
 
-*linha 330*
+*linha 344*
 
 #### `def total_colunas(self)`
 
-*linha 334*
+*linha 348*
 
 #### `def tamanho_legivel(self)`
 
-*linha 338*
+*linha 352*
 
 #### `def por_gravidade(self, gravidade)`
 
-*linha 341*
+*linha 355*
 
 #### `def a_corrigir(self)`
 
-*linha 345*
+*linha 359*
 
 #### `def a_confirmar(self)`
 
-*linha 349*
+*linha 363*
 
 #### `def limpo(self)`
 
-*linha 353*
+*linha 367*
 
 ### `class PlanoPerfil`
 
-*linha 358*
+*linha 372*
 
 Tudo o que o `perfil` faria, decidido e ainda não escrito.
 
@@ -6066,15 +6204,15 @@ exatamente o que seria gravado, e não uma aproximação.
 
 #### `def raiz(self)`
 
-*linha 376*
+*linha 390*
 
 #### `def dicionario_existia(self)`
 
-*linha 380*
+*linha 394*
 
 ### `class ResultadoPerfil`
 
-*linha 385*
+*linha 399*
 
 O que a execução de fato escreveu.
 
@@ -6082,7 +6220,7 @@ O que a execução de fato escreveu.
 
 ### `def preparar_perfil(raiz, aba, conferir, agora)`
 
-*linha 397*
+*linha 411*
 
 Abre a versão vigente do banco, diagnostica e monta os dois arquivos.
 
@@ -6102,7 +6240,7 @@ Raises:
 
 ### `def executar_perfil(plano)`
 
-*linha 441*
+*linha 455*
 
 Escreve o `dicionario.csv` e o `perfil.md`. Não decide mais nada.
 
@@ -6114,7 +6252,7 @@ de uma falha no meio resolve, em vez de agravar.
 
 ### `def perfilar(banco, ficha, quando)`
 
-*linha 470*
+*linha 484*
 
 Mede o banco. Função pura: recebe o quadro aberto, devolve o diagnóstico.
 
@@ -6122,7 +6260,7 @@ Separada de `preparar_perfil` porque é o miolo testável — dá para jogar um
 `DataFrame` montado à mão aqui dentro e afirmar sobre os achados, sem pasta de
 projeto, sem ficha e sem disco.
 
-*linha 482*
+*linha 496*
 
 > `quadro.iloc[:, i]` e não `quadro[nome]`: nome repetido devolveria um
 > `DataFrame` no lugar de uma coluna, e o perfil quebraria justamente no banco
@@ -6132,12 +6270,12 @@ projeto, sem ficha e sem disco.
 
 ### `def _perfilar_coluna(serie, nome, posicao, linhas, referencia)`
 
-*linha 514*
+*linha 528*
 
 Mede uma coluna. A referência é a data do perfil: é contra ela que uma data
 escrita com o ano em dois dígitos cai, ou não, no futuro.
 
-*linha 546*
+*linha 560*
 
 > A coluna que precisa de rótulo, e o momento em que se descobre que ela
 > precisa.
@@ -6167,7 +6305,7 @@ escrita com o ano em dois dígitos cai, ou não, no futuro.
 
 ### `def _achados_gerais(quadro, colunas, duplicadas, linhas, ajustados)`
 
-*linha 629*
+*linha 659*
 
 O que se vê olhando o banco inteiro, e não uma coluna de cada vez.
 
@@ -6175,31 +6313,31 @@ O que se vê olhando o banco inteiro, e não uma coluna de cada vez.
 o quadro já chega com o nome novo, e é por aqui que o antigo continua aparecendo
 no checklist.
 
-*linha 696*
+*linha 726*
 
 > Os que o leitor limpou, com o nome de antes e o de agora; e os que ficaram como
 > vieram porque a limpeza os faria colidir com outra coluna.
 
 ### `def _achados_numericos(nome, preenchidos)`
 
-*linha 764*
+*linha 794*
 
 O código de faltante disfarçado de número — 99, 999 — é o achado clássico.
 
 ### `def _achados_textuais(nome, textos, referencia)`
 
-*linha 797*
+*linha 827*
 
 Os detectores do roteiro que se aplicam a coluna de texto, mais os que
 aparecem sempre junto com eles.
 
-*linha 812*
+*linha 842*
 
 > Num `.csv` separado por `;` a vírgula já é lida como decimal (`banco.py`),
 > coluna inteira ou nada. Se a coluna chegou aqui como texto, o motivo
 > costuma ser o valor que não é número, e é ele que precisa aparecer.
 
-*linha 858*
+*linha 888*
 
 > O ano de dois dígitos substitui o `data_como_texto` da mesma coluna: os
 > dois na lista fariam a reunião discutir duas vezes a mesma coluna, e o do
@@ -6207,7 +6345,7 @@ aparecem sempre junto com eles.
 
 ### `def _achado_do_ano_com_dois_digitos(nome, textos, diagnostico)`
 
-*linha 955*
+*linha 985*
 
 A data escrita com o ano em dois dígitos: o século que o leitor escolheu.
 
@@ -6219,15 +6357,15 @@ descritiva chama: os dois comandos não podem discordar sobre a mesma coluna.
 
 ### `def _depois_de_hoje(quantas)`
 
-*linha 991*
+*linha 1021*
 
 ### `def _achados_de_preenchimento(nome, faltantes, linhas, unicos)`
 
-*linha 995*
+*linha 1025*
 
 ### `def _achados_mistos(nome, serie)`
 
-*linha 1048*
+*linha 1078*
 
 Tipos misturados na mesma coluna: número e texto convivendo.
 
@@ -6241,7 +6379,7 @@ das duas versões e erra na outra, em silêncio.
 
 ### `def _sugerir(nome, serie, textos, unicos, faltantes, linhas)`
 
-*linha 1106*
+*linha 1136*
 
 A sugestão que vai para o `dicionario.csv`, e o motivo dela.
 
@@ -6249,11 +6387,11 @@ A ordem das regras é a decisão: a primeira que casa vence. O motivo viaja
 junto porque uma sugestão sem justificativa não dá para conferir — e conferir
 é literalmente o que se pede que você faça com este arquivo.
 
-*linha 1132*
+*linha 1162*
 
 > Antes do ramo numérico: `record_id` é número, e saía `numerica` com média e Shapiro-Wilk.
 
-*linha 1137*
+*linha 1167*
 
 > Três testes, e os dois últimos são o que segura o palpite. Só "poucos
 > valores distintos" classificaria como código toda coluna numérica de um
@@ -6263,7 +6401,7 @@ junto porque uma sugestão sem justificativa não dá para conferir — e confer
 
 ### `def _categorias_sugeridas(tipo, categorias, unicos, achados)`
 
-*linha 1181*
+*linha 1211*
 
 A ordem proposta para `categorias_ordem`: da mais frequente para a menos.
 
@@ -6285,40 +6423,41 @@ ordem errada que você corrige é melhor do que uma coluna em branco que você
 precisa preencher do zero. Empate resolve em ordem alfabética, para que duas
 execuções seguidas produzam o mesmo arquivo.
 
-Fica em branco quando algum valor contém `|`, que é o separador da lista.
+Fica em branco quando algum valor contém `|`, que é o separador da lista, ou `=`,
+que é o sinal do rótulo: `>=60` seria lido como o código `>`.
 
 ### Auxiliares de leitura da série
 
 ### `def _e_numerica(serie)`
 
-*linha 1225*
+*linha 1256*
 
 ### `def _e_data(serie)`
 
-*linha 1231*
+*linha 1262*
 
 ### `def _e_booleana(serie)`
 
-*linha 1235*
+*linha 1266*
 
 ### `def _tipos_de(serie)`
 
-*linha 1239*
+*linha 1270*
 
 Quantos tipos de Python convivem na coluna. Um só, quase sempre.
 
 ### `def _tipo_lido(serie)`
 
-*linha 1248*
+*linha 1279*
 
 Como o leitor entendeu a coluna, em português, para a tabela do perfil.
 
-*linha 1253*
+*linha 1284*
 
 > Coluna sem nenhum valor chega como `float64` por convenção do pandas, e
 > anunciá-la como "decimal" seria descrever a convenção, não o banco.
 
-*linha 1262*
+*linha 1293*
 
 > `_tipos_de` e não `serie.dtype == object`: o dtype responde "como o pandas
 > guardou isto", e a pergunta é "quantas naturezas convivem aqui". No pandas
@@ -6329,17 +6468,17 @@ Como o leitor entendeu a coluna, em português, para a tabela do perfil.
 
 ### `def _so_inteiros(preenchidos)`
 
-*linha 1273*
+*linha 1304*
 
 ### `def _textos(preenchidos)`
 
-*linha 1284*
+*linha 1315*
 
 Os valores como texto, sem tirar espaço: o espaço sobrando é um dos achados.
 
 ### `def _exemplos(preenchidos)`
 
-*linha 1293*
+*linha 1324*
 
 Alguns valores para reconhecer a coluna.
 
@@ -6350,7 +6489,7 @@ documento que vai para a mesa da reunião custa uma pergunta.
 
 ### `def _contagem(preenchidos)`
 
-*linha 1314*
+*linha 1345*
 
 Valores e quantas vezes cada um aparece, do mais frequente para o menos.
 
@@ -6367,35 +6506,35 @@ tabela nunca encontrava.
 
 ### `def _resumo_numerico(preenchidos)`
 
-*linha 1334*
+*linha 1365*
 
-- *linha 1339* — `except (TypeError, ValueError):` — pragma: no cover - dtype numérico sempre converte
+- *linha 1370* — `except (TypeError, ValueError):` — pragma: no cover - dtype numérico sempre converte
 
 ### Auxiliares de texto
 
 ### `def _e_numero(texto)`
 
-*linha 1355*
+*linha 1386*
 
 ### `def _variacoes_de_grafia(textos)`
 
-*linha 1362*
+*linha 1393*
 
 Agrupa valores que só diferem em acento, caixa ou espaço.
 
 ### `def _chave(texto)`
 
-*linha 1378*
+*linha 1409*
 
 A forma canônica de um texto: sem acento, sem caixa, sem espaço sobrando.
 
 ### `def _parece_identificador(nome)`
 
-*linha 1387*
+*linha 1418*
 
 ### `def _nomes_repetidos(nomes)`
 
-*linha 1392*
+*linha 1423*
 
 Nomes de coluna que colidem, das duas formas em que isso acontece.
 
@@ -6406,15 +6545,15 @@ são nomes diferentes para o `pandas` e a mesma variável para o cliente.
 
 ### `def _encurtar(texto, limite)`
 
-*linha 1422*
+*linha 1453*
 
 ### `def _porcentagem(fracao)`
 
-*linha 1427*
+*linha 1458*
 
 ### `def _numero(valor, casas)`
 
-*linha 1431*
+*linha 1462*
 
 Número no formato brasileiro, sem zero à toa: `52,5` e não `52,50`.
 
@@ -6426,15 +6565,15 @@ dela é pequena. Até a 1.14.0 eram sempre duas, e uma concentração na casa de
 
 ### `def texto_do_perfil(perfil, fusao)`
 
-*linha 1453*
+*linha 1484*
 
 Monta o `perfil.md` inteiro. Sem tocar no disco, para o `--sim` mostrá-lo.
 
 ### `def _md_cabecalho(perfil)`
 
-*linha 1469*
+*linha 1500*
 
-*linha 1471*
+*linha 1502*
 
 > `rotulo_do_projeto` e não `raiz.name`: desde a 1.1.0 o nome da pasta é
 > `Projeto 006`, que não identifica ninguém — e este título encabeça o
@@ -6442,18 +6581,18 @@ Monta o `perfil.md` inteiro. Sem tocar no disco, para o `--sim` mostrá-lo.
 
 ### `def _md_avisos(perfil)`
 
-*linha 1515*
+*linha 1546*
 
 ### `def _md_checklist(perfil)`
 
-*linha 1525*
+*linha 1556*
 
 A parte que existe para ser lida em voz alta na reunião.
 
 Vem antes das tabelas de propósito: é o que exige decisão. As tabelas são
 consulta, e consulta se procura quando precisa.
 
-*linha 1555*
+*linha 1586*
 
 > Mais folgado do que na tabela: aqui o exemplo é o que faz o
 > cliente encontrar o valor na planilha, e cortado pela metade
@@ -6461,11 +6600,11 @@ consulta, e consulta se procura quando precisa.
 
 ### `def _md_variaveis(perfil)`
 
-*linha 1565*
+*linha 1596*
 
 ### `def _md_categoricas(perfil, fusao)`
 
-*linha 1603*
+*linha 1634*
 
 Os valores observados de cada categórica, que é o que se olha para preencher
 `categorias_ordem`.
@@ -6478,17 +6617,17 @@ vira ler a tabela em voz alta. Enquanto ele não responde, a coluna não existe
 
 ### `def _md_numericas(perfil)`
 
-*linha 1672*
+*linha 1703*
 
 O resumo de cada numérica, que é o que se olha para decidir as faixas.
 
 ### `def _md_dicionario(perfil, fusao)`
 
-*linha 1705*
+*linha 1736*
 
 ### `def _celula(texto)`
 
-*linha 1755*
+*linha 1786*
 
 Um valor do banco dentro de uma célula de tabela markdown.
 
@@ -6498,7 +6637,7 @@ toma com colchete e o `rich`.
 
 ### `def _geracao_anterior(caminho)`
 
-*linha 1766*
+*linha 1797*
 
 Quando o `perfil.md` que está no disco foi gerado.
 
@@ -6508,7 +6647,7 @@ com as suas anotações da reunião, é outra.
 
 ### `def _acao_do_historico(plano)`
 
-*linha 1791*
+*linha 1822*
 
 ## `flatcap/manifesto.py`
 
@@ -17343,7 +17482,7 @@ Depois do primeiro «pelo teste», os outros ficam «pelo de Mann-Whitney».
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1668 linhas.*
+*1669 linhas.*
 
 O relatório — o passo final do fluxo, e o que a Fase 6 automatiza.
 
@@ -18073,9 +18212,10 @@ O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM 
 > Os comentários são só os do começo, como no `dicionario.csv`: depois do
 > cabeçalho das colunas, uma linha começada por `#` é uma categoria — o `#N/D`
 > que o Excel deixa numa célula com erro de fórmula. Até a 1.13.0 ela saía da
-> tabela do documento e virava nota, e o `Total` deixava de somar.
+> tabela do documento e virava nota, e o `Total` deixava de somar. As linhas são
+> partidas só no `\n`: a categoria com U+2028 é uma linha só (`linhas_do_texto`).
 
-*linha 1175*
+*linha 1176*
 
 > O primeiro comentário é o título do arquivo; o título do manifesto é o
 > mesmo texto e tem precedência, para que o documento e o índice não possam
@@ -18085,7 +18225,7 @@ O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM 
 
 ### `_MARCADOR`
 
-*linha 1199*
+*linha 1200*
 
 > O que ocupa o lugar de um campo que veio em branco.
 >
@@ -18101,7 +18241,7 @@ O `caminho` só dá o nome ao arquivo e às mensagens; nada é lido dele. O BOM 
 
 ### `def montar_abertura(ficha, texto_padrao)`
 
-*linha 1216*
+*linha 1217*
 
 Os parágrafos da primeira página: o texto fixo, a finalidade, os objetivos.
 
@@ -18122,7 +18262,7 @@ estiver escrito na constante hoje.
 
 ### `def _paragrafos(texto)`
 
-*linha 1248*
+*linha 1249*
 
 Cada quebra de linha do campo `notes` vira um parágrafo do documento.
 
@@ -18136,7 +18276,7 @@ linha aqui".
 
 ### `def conferir_texto(ficha)`
 
-*linha 1264*
+*linha 1265*
 
 Quais campos da primeira página vieram em branco.
 
@@ -18150,7 +18290,7 @@ abre com a mesma primeira página, e o campo em branco precisa do mesmo aviso l�
 
 ### `def _conferir_banco(raiz, ficha, rodadas, conferir)`
 
-*linha 1305*
+*linha 1306*
 
 As rodadas ainda descrevem a versão vigente do banco?
 
@@ -18173,11 +18313,11 @@ versões diferentes são dois — que é a informação que interessa, porque a�
 documento está misturando números de dois bancos e as análises que ele nomeia
 são as que precisam ser refeitas.
 
-- *linha 1371* — `except OSError:` — pragma: no cover - o disco já foi lido várias vezes até aqui
+- *linha 1372* — `except OSError:` — pragma: no cover - o disco já foi lido várias vezes até aqui
 
 ### `def _conferir_dicionario(raiz, rodadas)`
 
-*linha 1409*
+*linha 1410*
 
 O `dicionario.csv` de hoje é o que dirigiu as rodadas?
 
@@ -18211,13 +18351,13 @@ Perguntar a pergunta a todas as rodadas faria toda categórica do dicionário
 ser dada como «entrou depois» em um projeto que só rodou a normalidade —
 um alerta dentro do documento do cliente, sobre nada.
 
-- *linha 1447* — `except Exception as erro:` — noqa: BLE001 - ver a justificativa acima
+- *linha 1448* — `except Exception as erro:` — noqa: BLE001 - ver a justificativa acima
 
-*linha 1469*
+*linha 1470*
 
 > Quais colunas do banco cada rodada tocou, e qual rodada tocou primeiro.
 
-*linha 1475*
+*linha 1476*
 
 > Os itens que **são** uma variável. O tipo, o rótulo, as faixas e as categorias só existem
 > para eles: uma seção que fala de doze colunas não tem um tipo do
@@ -18225,7 +18365,7 @@ um alerta dentro do documento do cliente, sobre nada.
 
 ### `def _faixas_mudaram(faixas, detalhes)`
 
-*linha 1553*
+*linha 1554*
 
 Compara os cortes do dicionário com os que a rodada usou.
 
@@ -18233,11 +18373,11 @@ O manifesto guarda `origem` (`dicionario` ou `quartis`) e os `cortes` já
 arredondados. As três formas de divergir são: faixas preenchidas depois de a
 rodada ter usado quartis, faixas apagadas, e cortes diferentes.
 
-- *linha 1577* — `except ValueError:` — pragma: no cover - o dicionario.py já validou na leitura
+- *linha 1578* — `except ValueError:` — pragma: no cover - o dicionario.py já validou na leitura
 
 ### `def _categorias_mudaram(linha, detalhes)`
 
-*linha 1588*
+*linha 1589*
 
 Compara o `categorias_ordem` do dicionário com o que a rodada usou.
 
@@ -18250,13 +18390,13 @@ antes de a chave existir não é comparado: ausência ali não é «sem rótulo�
 
 ### `def _mensagem_ilegivel(caminho, erro)`
 
-*linha 1612*
+*linha 1613*
 
 ### `def _acao_do_historico(plano, status_trocado)`
 
-*linha 1623*
+*linha 1624*
 
-*linha 1640*
+*linha 1641*
 
 > A mesma frase do `flatcap status <id> --pronto`: quem lê o histórico procura uma.
 
@@ -18264,7 +18404,7 @@ antes de a chave existir não é comparado: ausência ali não é «sem rótulo�
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1866 linhas.*
+*1896 linhas.*
 
 O `.docx` do relatório.
 
@@ -18361,24 +18501,29 @@ uma página em branco. O cabeçalho, o rodapé e a numeração das páginas cont
 seção de antes.
 
 **A última linha da tabela sai em negrito quando é o `Total`.** Uma tabela de
-frequência é lida de cima para baixo até o total; é a linha em que o olho para.
+frequência é lida de cima para baixo até o total; é a linha em que o olho para. A
+soma é reconhecida pela **posição** — a última linha das tabelas que somam, a
+frequência, o período, as faixas e o cruzamento —, e não pelo texto: até a 1.24.8
+qualquer linha com `Total` na primeira célula saía verde, e uma variável com as
+categorias `Parcial` e `Total` saía com duas linhas de soma, uma delas de 28 casos
+num total de 60.
 
 **A figura ocupa a largura útil da página, seja qual for o modelo.** A margem é
 lida da seção do documento, e não fixada em centímetros: um modelo institucional
 com margem de 3 cm receberia uma imagem estourando a mancha se o número fosse
 fixo.
 
-- *linha 136* — `if TYPE_CHECKING:` — só para as anotações: importar `relatorio` aqui criaria um ciclo
+- *linha 141* — `if TYPE_CHECKING:` — só para as anotações: importar `relatorio` aqui criaria um ciclo
 
 ### `ESTILO_TITULO`
 
-*linha 139*
+*linha 144*
 
 > As filas de estilo. O primeiro nome de cada uma é o do FlatCap, que só existe
 > se você o criou no modelo; o segundo é o nativo do Word, que existe em quase
 > todo `.docx`; o terceiro degrau é a formatação à mão, mais abaixo.
 
-*No módulo, linha 149:*
+*No módulo, linha 154:*
 
 > `ARQUIVO_TEMPLATE` é importado do `projeto.py`, lá em cima, e reexportado por
 > este módulo — é daqui que ele sempre foi importado. Ele estava escrito duas
@@ -18389,7 +18534,7 @@ fixo.
 
 ### `ARQUIVO_DECISOES`
 
-*linha 156*
+*linha 161*
 
 > A folha de decisões que mora ao lado do modelo.
 >
@@ -18400,25 +18545,26 @@ fixo.
 
 ### `TINTA`
 
-*linha 164*
+*linha 169*
 
 > A mesma paleta do `graficos.py`, para que a figura e a página não briguem.
 
-- *linha 168* — `FUNDO_AVISO = "FBEFC8"` — o amarelo do painel de aviso da CLI, em papel
+- *linha 173* — `FUNDO_AVISO = "FBEFC8"` — o amarelo do painel de aviso da CLI, em papel
 
-- *linha 170* — `TINTA_LINHA = "0B0B0B"` — as réguas da tabela, na mesma tinta do texto
+- *linha 175* — `TINTA_LINHA = "0B0B0B"` — as réguas da tabela, na mesma tinta do texto
 
 ### `FUNDO_TOTAL`
 
-*linha 172*
+*linha 177*
 
 > O fundo da linha `Total`.
 >
 > Esta cor mora no código, e não no `template.docx`, e a exceção tem motivo. O
 > Word sabe pintar a última linha de uma tabela — é a banda «Última linha» do
 > estilo. Mas a última linha nem sempre é o `Total`: no resumo de uma numérica
-> ela é `Q3`, e a banda pintaria o desvio-padrão de verde. O destaque depende do
-> **conteúdo** da célula, e conteúdo é justamente o que o estilo não enxerga.
+> ela é `Q3`, e a banda pintaria o desvio-padrão de verde. O destaque depende da
+> espécie da tabela e do rótulo da última linha (`_termina_na_soma`), e isso é
+> justamente o que o estilo não enxerga.
 >
 > A outra linha que leva este verde é a última da tabela da amostra, o tamanho da
 > amostra (`TabelaLida.ultima_em_destaque`): ali o destaque é dito pelo relatório da
@@ -18431,23 +18577,31 @@ fixo.
 
 ### `_REGUA_GROSSA`
 
-*linha 190*
+*linha 196*
 
 > As três linhas da tabela: topo, sob o cabeçalho, base. Nenhuma vertical.
 
-- *linha 191* — `_REGUA_GROSSA = 12` — oitavos de ponto — topo e base
+- *linha 197* — `_REGUA_GROSSA = 12` — oitavos de ponto — topo e base
 
-- *linha 192* — `_REGUA_FINA = 4` — sob o cabeçalho
+- *linha 198* — `_REGUA_FINA = 4` — sob o cabeçalho
 
 ### `_RECUO_CM`
 
-*linha 199*
+*linha 205*
 
 > O recuo das categorias debaixo da variável, na Tabela 1.
 
+### `_ESPECIES_COM_SOMA`
+
+*linha 210*
+
+> As tabelas que terminam na linha de soma: a frequência, o período e as faixas da
+> descritiva, e o cruzamento. A soma é sempre a última linha delas, e é pela posição
+> que ela é reconhecida — o texto `Total` sozinho também é o de uma categoria.
+
 ### `FONTE`
 
-*linha 204*
+*linha 215*
 
 > A fonte do documento padrão. Escrita explicitamente, e não herdada do tema do
 > `.docx`, porque o tema é o que muda quando o arquivo passa por outra versão do
@@ -18460,7 +18614,7 @@ fixo.
 
 ### `CABECALHO_PADRAO`
 
-*linha 214*
+*linha 225*
 
 > O que vai escrito no cabeçalho do modelo padrão. Uma linha, discreta, no canto
 > direito — é onde a identidade institucional entra sem custar uma página inteira.
@@ -18468,7 +18622,7 @@ fixo.
 
 ### `_LINHAS_PARA_MANTER_JUNTA`
 
-*linha 219*
+*linha 230*
 
 > Até este tamanho, a tabela não se parte na quebra de página. Acima dele, ela
 > se parte e o cabeçalho se repete — uma distribuição no tempo de dois anos tem
@@ -18477,7 +18631,7 @@ fixo.
 
 ### `_FATIA_DO_ROTULO`
 
-*linha 225*
+*linha 236*
 
 > A largura da primeira coluna das tabelas, em fração da mancha. A primeira
 > coluna é rótulo — `(abaixo da primeira faixa)`, `Ensino fundamental` — e as
@@ -18486,21 +18640,21 @@ fixo.
 
 ### `_EMU_POR_CM`
 
-*linha 232*
+*linha 243*
 
 > A repartição pelo conteúdo, das tabelas com mais de uma coluna de texto. São
 > estimativas para Arial 9,5 — a fonte das tabelas —, com folga: um número que
 > quebra no meio é pior do que uma coluna um pouco mais larga do que precisava.
 
-- *linha 237* — `_RESPIRO_CM = 0.4` — as margens da célula, 0,12 de cada lado, e um fio de ar
+- *linha 248* — `_RESPIRO_CM = 0.4` — as margens da célula, 0,12 de cada lado, e um fio de ar
 
-- *linha 238* — `_MINIMO_NUMERICO_CM = 1.2` — para a coluna `n` não virar um fio
+- *linha 249* — `_MINIMO_NUMERICO_CM = 1.2` — para a coluna `n` não virar um fio
 
-- *linha 239* — `_TEXTO_NATURAL = 40` — caracteres: acima disto, a coluna de texto aceita quebrar
+- *linha 250* — `_TEXTO_NATURAL = 40` — caracteres: acima disto, a coluna de texto aceita quebrar
 
 ### `_FOLGA_DA_PALAVRA`
 
-*linha 241*
+*linha 252*
 
 > Um caractere a mais para a palavra mais longa de uma coluna de texto. Os 0,19 cm
 > são a média, e palavra com `m`, `w` ou maiúscula passa dela: `Spearman`, na coluna
@@ -18510,7 +18664,7 @@ fixo.
 
 ### `class Estilos`
 
-*linha 250*
+*linha 261*
 
 Os estilos que este modelo oferece, já resolvidos.
 
@@ -18523,7 +18677,7 @@ em um estilo e metade em outro.
 
 ### `def escrever(relatorio, caminho, template)`
 
-*linha 271*
+*linha 282*
 
 Escreve o `.docx` do relatório. Devolve o caminho escrito.
 
@@ -18534,7 +18688,7 @@ Args:
     template: o `.docx` que empresta estilos, cabeçalho, rodapé e capa.
         Sem ele, o documento sai com os estilos padrão desta função.
 
-*linha 311*
+*linha 322*
 
 > A primeira página já tem conteúdo? É disso que depende a quebra antes da
 > primeira seção, mais abaixo. O texto de abertura responde quase sempre; a
@@ -18542,21 +18696,21 @@ Args:
 > página com um parágrafo ou uma caixa amarela dentro não é uma página em
 > branco. As duas funções são chamadas antes do `or`: as duas escrevem.
 
-- *linha 322* — `deitada = False` — a seção do Word aberta agora está em paisagem
+- *linha 333* — `deitada = False` — a seção do Word aberta agora está em paisagem
 
-*linha 325*
+*linha 336*
 
 > A tabela deitada abre uma seção do Word em paisagem antes da seção do
 > relatório, e a primeira seção que não começa com uma tabela deitada volta ao
 > retrato. A quebra de seção já abre a página.
 
-*linha 334*
+*linha 345*
 
 > A seção que continua a primeira página — a tabela do relatório da amostra,
 > logo depois da conta escrita — não tem título nem quebra: a legenda da tabela
 > já diz o que ela é, e o título repetiria a legenda.
 
-*linha 350*
+*linha 361*
 
 > A primeira variável começa em página nova, para que a abertura fique
 > sozinha na primeira, e a primeira depois da Tabela 1 também. É
@@ -18568,7 +18722,7 @@ Args:
 
 ### `def _encolher_o_fim(documento)`
 
-*linha 381*
+*linha 392*
 
 O parágrafo vazio do fim do documento, encolhido a um ponto.
 
@@ -18581,7 +18735,7 @@ nada muda.
 
 ### `def _abrir(template)`
 
-*linha 409*
+*linha 420*
 
 Abre o modelo, ou monta o documento padrão quando não há modelo.
 
@@ -18590,11 +18744,11 @@ vira exceção crua: o `python-docx` estoura com `PackageNotFoundError`, que
 não diz nada a quem escolheu o arquivo. Vira `RelatorioError`, com o que
 fazer.
 
-- *linha 425* — `except Exception as erro:` — noqa: BLE001 - o docx estoura de várias formas
+- *linha 436* — `except Exception as erro:` — noqa: BLE001 - o docx estoura de várias formas
 
 ### `def _documento_padrao()`
 
-*linha 437*
+*linha 448*
 
 O documento de quem ainda não tem modelo: A4, margens de 2,5 cm, rodapé com o
 número da página.
@@ -18612,7 +18766,7 @@ documento do primeiro dia sairia com uma cara que ninguém escolheu.
 
 ### `def _texto_padrao(documento, relatorio, estilos)`
 
-*linha 474*
+*linha 485*
 
 Os parágrafos fixos que abrem todo relatório. Devolve se escreveu algum.
 
@@ -18638,7 +18792,7 @@ cima que um dia decida não imprimir marcador nenhum.
 
 ### `def _metodologia(documento, relatorio, estilos)`
 
-*linha 507*
+*linha 518*
 
 O subtítulo da metodologia e o parágrafo dela. Devolve se escreveu algum.
 
@@ -18655,18 +18809,18 @@ fórmulas em destaque, que saem como equações do Word (`_equacao`). A frase qu
 apresenta uma fórmula em destaque fica presa a ela, e a legenda do «Onde:», presa a
 si mesma: nenhuma das duas termina uma página separada do que explica.
 
-*linha 554*
+*linha 565*
 
 > A frase que apresenta a fórmula termina em dois-pontos, e a fórmula
 > continua a frase: o respiro entre as duas é metade do de um parágrafo.
 
 ### `def _tem_conteudo(bloco)`
 
-*linha 562*
+*linha 573*
 
 ### `def _corrido(documento, texto, estilos)`
 
-*linha 566*
+*linha 577*
 
 Um parágrafo de texto corrido: o estilo do corpo, justificado, 8 pt depois.
 
@@ -18674,7 +18828,7 @@ Um parágrafo de texto corrido: o estilo do corpo, justificado, 8 pt depois.
 
 ### `FONTE_DA_FORMULA`
 
-*linha 579*
+*linha 590*
 
 > A fonte das equações do Word. Fica fora do modelo de propósito: é a que o próprio Word
 > usa nas equações, e a fonte do corpo — a Arial — não tem os sinais matemáticos com o
@@ -18682,7 +18836,7 @@ Um parágrafo de texto corrido: o estilo do corpo, justificado, 8 pt depois.
 
 ### `def _corrido_com_formulas(documento, paragrafo, estilos, colado)`
 
-*linha 585*
+*linha 596*
 
 Um parágrafo de texto corrido com fórmula no meio da linha — `com N = 1700 unidades`.
 
@@ -18692,19 +18846,19 @@ esticaria a altura da linha (ver o `formulas.py`); a que tem fração sai como e
 na linha. A linha de uma lista (`junto`) sai à esquerda, e `colado` tira o respiro
 de baixo, quando a linha seguinte é da mesma lista.
 
-*linha 609*
+*linha 620*
 
 > Um só dos dois: no Word, índice e expoente são o mesmo atributo, e
 > desligar um apaga o outro.
 
-*linha 616*
+*linha 627*
 
 > O texto de dentro guarda os espaços: são eles que separam a fórmula das
 > palavras em volta. Só as pontas do parágrafo se aparam, como no `_corrido`.
 
 ### `def _equacao(documento, equacao, estilos)`
 
-*linha 632*
+*linha 643*
 
 Uma fórmula em destaque: um parágrafo só dela, com a equação do Word centralizada.
 
@@ -18714,36 +18868,36 @@ na altura de uma linha de texto.
 
 ### `def _equacao_na_linha(formula)`
 
-*linha 655*
+*linha 666*
 
 A fórmula como equação do Word, o `m:oMath`.
 
 ### `def _encher(pai, formula)`
 
-*linha 662*
+*linha 673*
 
 ### `def _omml(elemento)`
 
-*linha 667*
+*linha 678*
 
 Uma peça da fórmula no XML de equação do Word (OMML). Cada peça tem a sua estrutura
 lá — a fração (`m:f`), a potência (`m:sSup`), o índice (`m:sSub`), os parênteses
 (`m:d`) —, e é ela que faz o Word desenhar a fração empilhada e o expoente no alto.
 
-*linha 696*
+*linha 707*
 
 > Os parênteses são o padrão do Word, e só os outros se escrevem.
 
 ### `_TEM_ALGARISMO`
 
-*linha 706*
+*linha 717*
 
 > O número sai como texto comum dentro da equação, e não como símbolo matemático: como
 > símbolo, a vírgula decimal é pontuação, e o Word põe um espaço depois dela — `384, 15`.
 
 ### `def _corrida(texto, em_pe)`
 
-*linha 711*
+*linha 722*
 
 Um trecho da equação, o `m:r`. A letra sai em itálico, que é o padrão da equação do
 Word; o que vem `em_pe` — operador e palavra — leva o estilo «normal» (`m:sty p`), e o
@@ -18751,11 +18905,11 @@ número, o texto comum (`m:nor`).
 
 ### `def _filho(pai, etiqueta)`
 
-*linha 734*
+*linha 745*
 
 ### `def _caixa_de_aviso(documento, alerta, estilos)`
 
-*linha 740*
+*linha 751*
 
 Um alerta, em uma caixa amarela de uma célula só.
 
@@ -18765,7 +18919,7 @@ resolve a primeira e o negrito do título resolve a segunda.
 
 ### `def _escrever_tabela(documento, tabela, numero, estilos)`
 
-*linha 777*
+*linha 788*
 
 Uma tabela do `.csv`, com a legenda em cima. As notas do `.csv` não vêm
 junto: ver o comentário no fim da função.
@@ -18775,17 +18929,17 @@ O texto das células atravessa intacto: `28,7` no arquivo é `28,7` no Word. A
 pelo começo, e número à direita, porque se lê pela unidade. Ver
 `_colunas_de_texto`.
 
-*linha 820*
+*linha 831*
 
 > A letra do teste colada ao p sai sobrescrita, nas tabelas com a legenda
 > embaixo. A primeira coluna é rótulo: uma categoria `3b` não perde o `b`.
 
-*linha 839*
+*linha 850*
 
 > Um rótulo e números — toda tabela da descritiva — ficam na repartição de
 > sempre. Mais de uma coluna de texto é outra tabela, e reparte pelo conteúdo.
 
-*linha 854*
+*linha 865*
 
 > As notas do `.csv` — os dois denominadores, a convenção de fechamento das
 > faixas — são lidas pelo `relatorio.py` e **não** são impressas: saíram na
@@ -18796,7 +18950,7 @@ pelo começo, e número à direita, porque se lê pela unidade. Ver
 
 ### `def _rodape(documento, linhas, estilos)`
 
-*linha 863*
+*linha 874*
 
 O que sai embaixo da Tabela 1: a legenda dos testes e a frase dos percentuais, em
 letra pequena, presos à tabela — a última linha dela se prende ao primeiro, e cada
@@ -18808,7 +18962,7 @@ escreve.
 
 ### `def _repartir_larguras(quadro, largura_util, colunas)`
 
-*linha 889*
+*linha 900*
 
 Dá à coluna do rótulo o espaço que ela precisa, e reparte o resto.
 
@@ -18822,7 +18976,7 @@ este módulo toma.
 
 ### `def _larguras_pelo_conteudo(tabela, de_texto, largura_util)`
 
-*linha 915*
+*linha 926*
 
 A repartição das tabelas com mais de uma coluna de texto: cada coluna pelo que
 ela carrega.
@@ -18851,20 +19005,20 @@ sempre — que pelo menos é previsível.
 
 #### `def em_emu(caracteres)`
 
-*linha 944*
+*linha 955*
 
 #### `def textos(posicao)`
 
-*linha 947*
+*linha 958*
 
-*linha 993*
+*linha 1004*
 
 > A soma das palavras mais longas cabia, mas a ordem da divisão pode ter dado a
 > uma coluna curta o que faltou a uma longa. Estourar a mancha da página nunca.
 
 ### `def _fixar_larguras(quadro, larguras)`
 
-*linha 1000*
+*linha 1011*
 
 Aplica largura por coluna e desliga o autoajuste.
 
@@ -18873,7 +19027,7 @@ A largura precisa ser escrita em **toda** célula da coluna, e não só no
 documento que sai certo em um e torto no outro é um documento que ainda dá
 trabalho.
 
-*linha 1009*
+*linha 1020*
 
 > `autofit = False` já escreve `<w:tblLayout w:type="fixed"/>` no lugar certo
 > do `tblPr`. Acrescentar outro à mão deixava dois no mesmo elemento, o
@@ -18883,7 +19037,7 @@ trabalho.
 
 ### `def _escrever_figura(documento, figura, numero, estilos)`
 
-*linha 1022*
+*linha 1033*
 
 Uma figura, na largura útil da página do modelo.
 
@@ -18893,11 +19047,11 @@ sobe como a exceção do `python-docx` (`UnrecognizedImageError`, que nem é
 `OSError`): vira `RelatorioError` com o nome do arquivo, e o
 `executar_relatorio` devolve o relatório anterior ao lugar.
 
-- *linha 1039* — `except Exception as erro:` — noqa: BLE001 - a leitura de imagem estoura de várias formas
+- *linha 1050* — `except Exception as erro:` — noqa: BLE001 - a leitura de imagem estoura de várias formas
 
 ### `def _legenda(documento, texto, estilos)`
 
-*linha 1052*
+*linha 1063*
 
 A legenda de uma tabela ou de uma figura, sempre acima do objeto.
 
@@ -18905,7 +19059,7 @@ Quando o modelo tem um estilo de legenda, ele manda inteiro — nem tamanho,
 nem cor, nem negrito são forçados por aqui. É o degrau de baixo da fila que
 escreve à mão, e só ele.
 
-*linha 1074*
+*linha 1085*
 
 > Legenda nunca fica órfã no pé da página: ela anda com o objeto que nomeia.
 > Sem isto, `Figura 2. Escolaridade` termina uma página e a figura começa a
@@ -18915,11 +19069,11 @@ escreve à mão, e só ele.
 
 ### `def _paragrafo(documento, texto, estilo, tamanho, negrito, italico, cor, espaco_antes, espaco_depois)`
 
-*linha 1083*
+*linha 1094*
 
 ### `def _texto(paragrafo, conteudo, tamanho, negrito, italico, cor, estilo, aplicar_estilo)`
 
-*linha 1105*
+*linha 1116*
 
 Escreve o texto e formata à mão só o que o estilo não resolveu.
 
@@ -18929,19 +19083,19 @@ o código passaria por cima da decisão que você tomou no Word, que é
 exatamente o que a separação template/código existe para impedir. Tamanho e
 cor só entram quando não há estilo para mandar neles.
 
-- *linha 1127* — `except KeyError:` — pragma: no cover - o estilo veio da resolução
+- *linha 1138* — `except KeyError:` — pragma: no cover - o estilo veio da resolução
 
-*linha 1130*
+*linha 1141*
 
 > O XML do Word recusa esses caracteres e o lxml levanta ValueError; o perfil já os acusa.
 
 ### `def _alinhar(paragrafo, de_texto)`
 
-*linha 1144*
+*linha 1155*
 
 ### `_CELULA_NUMERICA`
 
-*linha 1148*
+*linha 1159*
 
 > Uma célula que se lê como número: `15`, `26,8`, `+0,45`, `−1,2`, `< 0,001`,
 > `100,0%` — e a data `01/03/2026`, que numa tabela de período se alinha com os
@@ -18950,20 +19104,20 @@ cor só entram quando não há estilo para mandar neles.
 
 ### `_LETRA_COLADA`
 
-*linha 1156*
+*linha 1167*
 
 > A letra do teste colada ao p na Tabela 1 — `0,026a`, `< 0,001b` —, e a letra de cada
 > teste na legenda embaixo dela — `a t de Welch; b Mann-Whitney.`.
 
 ### `_FORA_DO_XML`
 
-*linha 1160*
+*linha 1171*
 
 > O que o XML 1.0 não aceita: controle C0 (menos tab, LF e CR), surrogate solto, U+FFFE/FFFF.
 
 ### `def _colunas_de_texto(tabela)`
 
-*linha 1164*
+*linha 1175*
 
 As posições das colunas que são texto e vão à esquerda.
 
@@ -18980,33 +19134,33 @@ Pelo conteúdo, e não por uma marca no `.csv`, porque o `.csv` é o que a anál
 escreve e o que você abre no Excel — acrescentar a ele uma linha de metadado de
 alinhamento seria pôr apresentação dentro do dado.
 
-- *linha 1185* — `if tabela.rodape:` — na Tabela 1, o p com a letra do teste é número
+- *linha 1196* — `if tabela.rodape:` — na Tabela 1, o p com a letra do teste é número
 
 ### `def _letra_do_teste(celula)`
 
-*linha 1193*
+*linha 1204*
 
 `0,026a` → `0,026` e `a`; o que não é um número com a letra colada fica inteiro.
 
 ### `def _largura_util(documento)`
 
-*linha 1201*
+*linha 1212*
 
 A mancha da página: largura menos as duas margens, lida da seção.
 
 ### `def _resolver_estilos(documento)`
 
-*linha 1209*
+*linha 1220*
 
 Percorre as filas e devolve o primeiro nome que o modelo tem.
 
 #### `def primeiro(fila)`
 
-*linha 1215*
+*linha 1226*
 
 ### `def _limpar_fim(documento)`
 
-*linha 1231*
+*linha 1242*
 
 Descarta os parágrafos vazios do fim do modelo.
 
@@ -19017,7 +19171,7 @@ inteira em branco, o que faz o documento parecer defeituoso já na abertura.
 
 ### `def _propriedades(documento, relatorio)`
 
-*linha 1248*
+*linha 1259*
 
 Os metadados do arquivo, que o Windows mostra sem ninguém abrir o documento.
 
@@ -19028,7 +19182,7 @@ pode não existir: o relatório da amostra sai de um projeto que só tem o
 
 ### `def _salvar_atomico(documento, caminho)`
 
-*linha 1272*
+*linha 1283*
 
 Grava o documento inteiro ou não grava nada.
 
@@ -19044,7 +19198,7 @@ O temporário é o do `ficha.temporario_ao_lado`, que respeita o `umask`: o
 
 ### `def _manter_junta(quadro, com_rodape, recuo)`
 
-*linha 1302*
+*linha 1313*
 
 Impede que uma tabela curta se parta na quebra de página.
 
@@ -19063,19 +19217,19 @@ parte, e o `Não` do AVC não abre a página seguinte longe do `Sim`.
 
 #### `def prender(linha)`
 
-*linha 1321*
+*linha 1332*
 
-*linha 1326*
+*linha 1337*
 
 > O rodapé da Tabela 1 anda com ela: a última linha se prende a ele, e a tabela
 > que se parte leva junto, do outro lado, a última linha e o rodapé.
 
-*linha 1330*
+*linha 1341*
 
 > A linha recuada `i` dos dados é a `i + 1` da tabela, debaixo do cabeçalho: a de
 > cima dela é a `i`.
 
-*linha 1340*
+*linha 1351*
 
 > A tabela longa parte, e é o cabeçalho repetido que resolve a leitura do
 > outro lado. Com uma exceção: o `Total`. Sozinho no alto de uma página,
@@ -19084,9 +19238,23 @@ parte, e o `Não` do AVC não abre a página seguinte longe do `Sim`.
 > nela. As duas categorias antes dele vão junto, o que basta para a faixa
 > nunca aparecer desacompanhada.
 
+### `def _termina_na_soma(tabela)`
+
+*linha 1362*
+
+A última linha da tabela é a soma: a espécie é das que somam, e o rótulo é `Total`.
+
+Até a 1.24.8 o destaque era decidido só pelo texto da primeira célula, e numa
+variável `cirurgia` com as categorias `Parcial` e `Total` as duas linhas «Total»
+saíam verdes e em negrito — a categoria, com 28 casos, e a soma, com 60. A soma
+é sempre a última linha das tabelas que a têm (`_ESPECIES_COM_SOMA`), e é por
+essa posição que ela passa a ser reconhecida. A espécie entra porque a última
+linha da Tabela 1 pode ser a categoria `Total` da última variável, sem soma
+nenhuma; o rótulo continua conferido porque a soma sempre o tem.
+
 ### `def _nova_secao(documento, deitada)`
 
-*linha 1351*
+*linha 1381*
 
 Abre uma seção do Word em página nova: em paisagem, para a tabela deitada, ou de
 volta ao retrato, depois dela.
@@ -19099,7 +19267,7 @@ diferente, que é a da capa, nem o recomeço da numeração das páginas.
 
 ### `def _repetir_cabecalho(linha)`
 
-*linha 1392*
+*linha 1422*
 
 Marca a primeira linha como cabeçalho, para o Word repeti-la a cada página.
 
@@ -19109,17 +19277,17 @@ metade de baixo é uma coluna de números sem nome.
 
 ### `def _sombrear(celula, cor)`
 
-*linha 1406*
+*linha 1436*
 
 ### `def _bordas_da_tabela(tabela, cor, espessura)`
 
-*linha 1414*
+*linha 1444*
 
 Uma borda em volta de tudo. Serve a caixa de aviso, que é uma célula só.
 
 ### `def _bordas_de_tres_linhas(quadro, cor)`
 
-*linha 1427*
+*linha 1457*
 
 Topo, sob o cabeçalho, base. Nenhuma vertical.
 
@@ -19131,11 +19299,11 @@ o cliente pôr dois relatórios lado a lado.
 
 ### `def _lado_da_borda(nome, espessura, cor)`
 
-*linha 1445*
+*linha 1475*
 
 ### `def _escrever_bordas(tabela, lados)`
 
-*linha 1454*
+*linha 1484*
 
 Escreve `w:tblBorders`, com `none` explícito no que não foi pedido.
 
@@ -19143,13 +19311,13 @@ O `none` precisa ser escrito: sem ele, o lado herda a borda do estilo de
 tabela do modelo, e uma tabela de três linhas herdaria as verticais de um
 `Table Grid` institucional sem nada no código dizendo de onde elas vieram.
 
-*linha 1472*
+*linha 1502*
 
 > `tblBorders` vem antes de `tblLayout` e `tblLook` no esquema do OOXML.
 
 ### `def _rodape_com_pagina(secao)`
 
-*linha 1480*
+*linha 1510*
 
 O rodapé do documento padrão: `página N`, centralizado.
 
@@ -19159,13 +19327,13 @@ como instrução (`PAGE`) e o Word calcula na hora de exibir. Escrever o número
 
 ### `def _campo(paragrafo, instrucao, tamanho)`
 
-*linha 1496*
+*linha 1526*
 
 ### O modelo
 
 ### `def escrever_template(caminho)`
 
-*linha 1518*
+*linha 1548*
 
 Escreve um `template.docx` com os estilos do FlatCap já definidos.
 
@@ -19179,7 +19347,7 @@ procura antes de qualquer outro. Mude a fonte de `FlatCap Corpo` e o
 documento inteiro muda; ponha o logotipo no cabeçalho e ele aparece em todas
 as páginas de todos os relatórios.
 
-*linha 1541*
+*linha 1571*
 
 > As propriedades do arquivo são o único lugar de dentro do `.docx` em que
 > cabe uma explicação: elas aparecem no Word em Arquivo → Informações, não são
@@ -19188,14 +19356,14 @@ as páginas de todos os relatórios.
 
 ### `_NOTA_DO_MODELO`
 
-*linha 1554*
+*linha 1584*
 
 > O `dc:description` do OOXML tem limite de 255 caracteres — daí a nota ser um
 > ponteiro para a folha de decisões, e não a explicação inteira.
 
 ### `def _escrever_decisoes(caminho)`
 
-*linha 1564*
+*linha 1594*
 
 Escreve a folha de decisões ao lado do modelo, se ela ainda não existir.
 
@@ -19207,7 +19375,7 @@ a fusão do `dicionario.csv` existe para impedir.
 
 ### `def _fonte_do_estilo(estilo, nome)`
 
-*linha 1580*
+*linha 1610*
 
 Escreve a fonte nos quatro atributos do `w:rFonts`, e não só em dois.
 
@@ -19222,7 +19390,7 @@ convivem, quem vence depende da versão do Word.
 
 ### `def _fixar_tema(documento)`
 
-*linha 1602*
+*linha 1632*
 
 Põe a mesma fonte também no tema do documento.
 
@@ -19237,7 +19405,7 @@ mexe em outra coisa — e ele não tem como descobrir por quê.
 
 ### `def _definir_estilos(documento)`
 
-*linha 1625*
+*linha 1655*
 
 Cria os estilos `FlatCap *`, cada um herdando de um nativo do Word.
 
@@ -19260,13 +19428,13 @@ variável no painel de navegação do Word e num sumário, e `FlatCap Legenda` d
 
 #### `def criar(nome, base, tipo)`
 
-*linha 1650*
+*linha 1680*
 
-- *linha 1656* — `except KeyError:` — pragma: no cover - as bases são nativas do Word
+- *linha 1686* — `except KeyError:` — pragma: no cover - as bases são nativas do Word
 
 ### `def _estilo_de_tabela(documento)`
 
-*linha 1699*
+*linha 1729*
 
 Cria `FlatCap Tabela` — as três linhas, dentro do modelo.
 
@@ -19287,7 +19455,7 @@ cabeçalho" sem precisar saber quantas linhas a tabela tem.
 
 ### `def _margens_da_celula(cm)`
 
-*linha 1748*
+*linha 1778*
 
 O respiro entre a régua e o texto. Sem ele a tabela de três linhas fica
 apertada — sem verticais, é o espaço que separa as colunas.
@@ -20317,7 +20485,7 @@ o vigente.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*5106 linhas.*
+*5108 linhas.*
 
 Interface de linha de comando do FlatCap.
 
@@ -21107,9 +21275,13 @@ apagada são as mesmas marcas que o `.docx` vai dar a elas.
 > dicionário, e um `Idade [anos]` perderia o colchete como marcação do rich —
 > o cuidado que o `_abortar` já toma com as mensagens de erro.
 
+*linha 2802*
+
+> A soma é a última linha; uma categoria `Total` no meio não é ela.
+
 ### `def _arvore_do_cruzamento(plano)`
 
-*linha 2810*
+*linha 2812*
 
 Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
@@ -21117,7 +21289,7 @@ Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
 ### `def associacao(identificador, aba, rapido, sim, env)`
 
-*linha 2854*
+*linha 2856*
 
 Testa a associação entre pares de variáveis categóricas.
 
@@ -21142,26 +21314,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2900*
+*linha 2902*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_associacao(plano)`
 
-*linha 2938*
+*linha 2940*
 
 O que a associação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_associacao(plano)`
 
-*linha 2950*
+*linha 2952*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_associacao(associacao)`
 
-*linha 2992*
+*linha 2994*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21170,11 +21342,11 @@ dois formatadores para o mesmo p é como o terminal diz `0.042` enquanto o
 arquivo diz `0,042`. O p abaixo de 0,05 sai em negrito: é o destaque de quem
 lê a simulação, e ele fica no terminal — o documento não marca nada.
 
-- *linha 3005* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
+- *linha 3007* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
 
 ### `def _nota_da_associacao(associacao)`
 
-*linha 3028*
+*linha 3030*
 
 Por que cada par foi para o teste em que foi, e quantos testes são.
 
@@ -21184,7 +21356,7 @@ ir para o documento.
 
 ### `def _arvore_da_associacao(plano)`
 
-*linha 3065*
+*linha 3067*
 
 Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
@@ -21192,7 +21364,7 @@ Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
 ### `def correlacao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3108*
+*linha 3110*
 
 Correlaciona pares de variáveis: Pearson, Spearman ou Kendall.
 
@@ -21220,7 +21392,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3161*
+*linha 3163*
 
 > O `pandas`, o `scipy` e o `matplotlib` entram aqui dentro, como em todo
 > comando que abre o banco: o `listar`, que roda várias vezes por dia, não deve
@@ -21228,19 +21400,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_correlacao(plano)`
 
-*linha 3202*
+*linha 3204*
 
 O que a correlação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_correlacao(plano)`
 
-*linha 3214*
+*linha 3216*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_correlacao(correlacao)`
 
-*linha 3256*
+*linha 3258*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21250,11 +21422,11 @@ o arquivo diz `0,31`. O p abaixo de 0,05 sai em negrito, e o método escrito na
 ficha contra a regra sai em amarelo: são destaques de quem lê a simulação, e
 ficam no terminal — o documento não marca nada.
 
-- *linha 3270* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
+- *linha 3272* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
 
 ### `def _nota_da_correlacao(correlacao)`
 
-*linha 3295*
+*linha 3297*
 
 Por que cada par foi para o método em que foi, e quantos testes são.
 
@@ -21265,7 +21437,7 @@ a regra teria escolhido.
 
 ### `def _arvore_da_correlacao(plano)`
 
-*linha 3339*
+*linha 3341*
 
 Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
@@ -21273,7 +21445,7 @@ Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
 ### `def comparacao(identificador, aba, rapido, sim, env)`
 
-*linha 3397*
+*linha 3399*
 
 Compara: contra um valor de referência, entre grupos ou entre medidas.
 
@@ -21311,26 +21483,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3456*
+*linha 3458*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_comparacao(plano)`
 
-*linha 3494*
+*linha 3496*
 
 O que a comparação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_comparacao(plano)`
 
-*linha 3507*
+*linha 3509*
 
 Quem, qual banco, se dá para confiar nele, e quantos itens entram.
 
 ### `def _tabelas_da_comparacao(comparacao)`
 
-*linha 3549*
+*linha 3551*
 
 Uma tabela por delineamento, com as mesmas células do `.csv`.
 
@@ -21344,18 +21516,18 @@ O p abaixo de 0,05 sai em negrito, e a linha sem teste ou com o método escrito
 contra a regra sai com a coluna `teste` em amarelo: são destaques de quem lê a
 simulação, e ficam no terminal — o documento não marca nada.
 
-*linha 3566*
+*linha 3568*
 
 > n, referência e p-valor: números, à direita. Pelo nome, e não pela posição —
 > cada delineamento tem as suas colunas.
 
-*linha 3570*
+*linha 3572*
 
 > O pós-teste fica no `.csv` e no documento; aqui, uma frase por item, na nota.
 
 ### `def _nota_da_comparacao(comparacao)`
 
-*linha 3611*
+*linha 3613*
 
 Por que cada item foi para o teste em que foi, e quantos testes são.
 
@@ -21366,7 +21538,7 @@ escolheu um teste que ainda não existe, a frase sai em amarelo.
 
 ### `def _arvore_da_comparacao(plano)`
 
-*linha 3659*
+*linha 3661*
 
 Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
@@ -21374,7 +21546,7 @@ Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
 ### `def regressao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3715*
+*linha 3717*
 
 Ajusta modelos de regressão: linear simples, linear múltipla ou logística.
 
@@ -21404,42 +21576,42 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_regressao(plano)`
 
-*linha 3806*
+*linha 3808*
 
 O que a regressão mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_regressao(plano)`
 
-*linha 3820*
+*linha 3822*
 
 Quem, qual banco, se dá para confiar nele, e quantos modelos entram.
 
 ### `def _tabela_da_regressao(regressao)`
 
-*linha 3862*
+*linha 3864*
 
 O resumo, uma linha por modelo, com as mesmas células do `regressao.csv`. O p
 do modelo abaixo de 0,05 sai em negrito, e o modelo que não saiu, em amarelo.
 
-- *linha 3871* — `if posicao in (3, 6):` — n e p-valor: números, à direita
+- *linha 3873* — `if posicao in (3, 6):` — n e p-valor: números, à direita
 
 ### `def _tabelas_dos_coeficientes(regressao)`
 
-*linha 3888*
+*linha 3890*
 
 Uma tabela por modelo ajustado, com as células do `coef_*.csv` dele e o título
 dele em cima. A linha da categoria de referência sai apagada.
 
 ### `def _nota_da_regressao(regressao)`
 
-*linha 3915*
+*linha 3917*
 
 Por que cada modelo é o que é — as mesmas frases das notas do `.csv` —, e
 quantos saíram.
 
 ### `def _arvore_da_regressao(plano)`
 
-*linha 3946*
+*linha 3948*
 
 Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
@@ -21447,7 +21619,7 @@ Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
 ### `def caracterizacao(identificador, aba, rapido, sim, env)`
 
-*linha 4008*
+*linha 4010*
 
 Monta a Tabela 1: a caracterização dos participantes, por grupo.
 
@@ -21477,26 +21649,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4059*
+*linha 4061*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_caracterizacao(plano)`
 
-*linha 4101*
+*linha 4103*
 
 O que a caracterização mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_caracterizacao(plano)`
 
-*linha 4114*
+*linha 4116*
 
 Quem, qual banco, se dá para confiar nele, e quantas tabelas entram.
 
 ### `def _tabelas_da_caracterizacao(caracterizacao)`
 
-*linha 4156*
+*linha 4158*
 
 Uma tabela por item, com as mesmas células do `.csv`, e o rodapé dela embaixo.
 
@@ -21506,11 +21678,11 @@ documento. O p abaixo de 0,05 sai em negrito, e a linha sem teste numa tabela qu
 leva o p sai com o traço apagado: são destaques de quem lê a simulação, e ficam no
 terminal.
 
-- *linha 4176* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
+- *linha 4178* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
 
 ### `def _nota_da_caracterizacao(caracterizacao)`
 
-*linha 4198*
+*linha 4200*
 
 Por que cada linha saiu na forma e no teste em que saiu, e quantos testes são.
 
@@ -21520,7 +21692,7 @@ documento. A linha sem teste numa tabela que leva o p sai em amarelo.
 
 ### `def _arvore_da_caracterizacao(plano)`
 
-*linha 4233*
+*linha 4235*
 
 Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
@@ -21528,50 +21700,50 @@ Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
 ### `class _Tela`
 
-*linha 4279*
+*linha 4281*
 
 O que o terminal sabe de uma análise: como mostrá-la antes de escrever, a frase
 de depois de escrita e a linha dela na tabela do lote.
 
 ### `def _sem_teste(quantos)`
 
-*linha 4290*
+*linha 4292*
 
 ### `def _resumo_da_descritiva(plano)`
 
-*linha 4294*
+*linha 4296*
 
 ### `def _resumo_da_normalidade(plano)`
 
-*linha 4301*
+*linha 4303*
 
 ### `def _resumo_do_cruzamento(plano)`
 
-*linha 4309*
+*linha 4311*
 
 ### `def _resumo_da_associacao(plano)`
 
-*linha 4314*
+*linha 4316*
 
 ### `def _resumo_da_correlacao(plano)`
 
-*linha 4322*
+*linha 4324*
 
 ### `def _resumo_da_regressao(plano)`
 
-*linha 4330*
+*linha 4332*
 
 ### `def _resumo_da_comparacao(plano)`
 
-*linha 4339*
+*linha 4341*
 
 ### `def _resumo_da_caracterizacao(plano)`
 
-*linha 4347*
+*linha 4349*
 
 ### `_NA_TELA`
 
-*linha 4355*
+*linha 4357*
 
 > Pelo nome da análise, o mesmo do `analises.REGISTRO` — e há teste que exige os dois
 > iguais: uma análise que o lote rodasse sem estar aqui seria uma análise que ele não
@@ -21580,7 +21752,7 @@ de depois de escrita e a linha dela na tabela do lote.
 
 ### `def analisar(identificador, aba, sem_graficos, rapido, resumo, sim, env)`
 
-*linha 4388*
+*linha 4390*
 
 Roda, de uma vez, as análises da lista `analises:` do projeto.yaml.
 
@@ -21605,21 +21777,21 @@ Para rodar uma análise só, o comando dela continua valendo.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4443*
+*linha 4445*
 
 > O `analises.py` não traz o `pandas`; quem traz é cada análise, no `preparar_*`
 > dela. O import fica aqui dentro pelo mesmo motivo dos outros comandos.
 
-*linha 4470*
+*linha 4472*
 
 > Um painel por recusa, com o título da análise — o mesmo painel que o
 > comando dela abriria —, e o fecho do lote por último.
 
 #### `def ao_escrever(feita)`
 
-*linha 4509*
+*linha 4511*
 
-*linha 4521*
+*linha 4523*
 
 > Ctrl+C no meio do lote. O `click` diria só «Aborted!», e aqui a pergunta
 > que sobra é qual análise ficou escrita e qual ficou pela metade — a mesma
@@ -21627,19 +21799,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _notas(erro)`
 
-*linha 4546*
+*linha 4548*
 
 As notas que o `executar_analises` prende ao erro: onde o lote parou.
 
 ### `def _regua_da_etapa(posicao, total, etapa)`
 
-*linha 4553*
+*linha 4555*
 
 A linha que abre a saída de cada análise, com a posição dela no lote.
 
 ### `def _cabecalho_do_lote(plano)`
 
-*linha 4564*
+*linha 4566*
 
 Quem, qual banco, se dá para confiar nele, e quantas análises a lista pede.
 
@@ -21648,7 +21820,7 @@ versão vigente da ficha.
 
 ### `def _tabela_do_lote(plano)`
 
-*linha 4608*
+*linha 4610*
 
 Uma linha por análise, na ordem da lista: o que entra nela, quantos arquivos, e
 se a rodada é a primeira ou refaz uma anterior.
@@ -21659,7 +21831,7 @@ par que não tinha casos para o teste.
 
 ### `def _avisos_das_etapas(plano)`
 
-*linha 4636*
+*linha 4638*
 
 Os avisos de cada análise, para o `--resumo`, que não mostra a saída delas.
 
@@ -21668,7 +21840,7 @@ sete cópias do mesmo aviso de leitura esconderiam o que é de cada uma.
 
 ### `def _arvore_do_lote(plano)`
 
-*linha 4657*
+*linha 4659*
 
 Desenha o que `executar_analises` escreveria, lendo o próprio plano.
 
@@ -21680,7 +21852,7 @@ logo acima. Aqui é o lote inteiro de uma vez — o que vai para
 
 ### `def relatorio(identificador, template, titulo, rapido, sim, env)`
 
-*linha 4703*
+*linha 4705*
 
 Monta o relatório .docx a partir das análises já rodadas.
 
@@ -21714,7 +21886,7 @@ Escrito o documento, o `status:` do projeto.yaml passa para `pronto`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4763*
+*linha 4765*
 
 > Nem `pandas` nem `matplotlib` entram neste comando: o relatório lê os
 > manifestos e os `.csv` das rodadas, e é só isso. O `python-docx` entra só
@@ -21722,7 +21894,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def template(saida, sim, env)`
 
-*linha 4843*
+*linha 4845*
 
 Escreve o modelo .docx que o relatório usa, para você ajustar no Word.
 
@@ -21739,7 +21911,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_relatorio(plano)`
 
-*linha 4915*
+*linha 4917*
 
 Quem, de quais análises, sobre qual banco, com qual modelo e qual título.
 
@@ -21752,7 +21924,7 @@ de executar, que é exatamente o que a simulação existe para evitar.
 
 ### `def _tabela_do_relatorio(relatorio)`
 
-*linha 4956*
+*linha 4958*
 
 Uma linha por seção do documento, com os arquivos que entram nela.
 
@@ -21764,7 +21936,7 @@ pergunta deixou de ser «o que entrou?» e passou a ser «o que entrou, e de
 qual rodada?». O nome aparece uma vez por bloco, e não repetido em toda
 linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
-*linha 4977*
+*linha 4979*
 
 > `rodadas` vazio é o `Relatorio` montado à mão — em teste, ou por uma
 > camada de cima que não passou pela varredura. A tabela continua saindo,
@@ -21772,7 +21944,7 @@ linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
 ### `def _alertas_no_terminal(relatorio)`
 
-*linha 5014*
+*linha 5016*
 
 Os avisos que também vão para dentro do documento.
 
@@ -21781,7 +21953,7 @@ que sobra depois de o arquivo ser anexado a um e-mail.
 
 ### `def _fora_do_relatorio(relatorio)`
 
-*linha 5041*
+*linha 5043*
 
 As variáveis que **nenhuma** análise descreveu, e por quê.
 
@@ -21796,7 +21968,7 @@ reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_do_relatorio(plano)`
 
-*linha 5073*
+*linha 5075*
 
 Desenha o que `executar_relatorio` escreveria, lendo o próprio plano.
 

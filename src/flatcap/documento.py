@@ -96,7 +96,12 @@ uma página em branco. O cabeçalho, o rodapé e a numeração das páginas cont
 seção de antes.
 
 **A última linha da tabela sai em negrito quando é o `Total`.** Uma tabela de
-frequência é lida de cima para baixo até o total; é a linha em que o olho para.
+frequência é lida de cima para baixo até o total; é a linha em que o olho para. A
+soma é reconhecida pela **posição** — a última linha das tabelas que somam, a
+frequência, o período, as faixas e o cruzamento —, e não pelo texto: até a 1.24.8
+qualquer linha com `Total` na primeira célula saía verde, e uma variável com as
+categorias `Parcial` e `Total` saía com duas linhas de soma, uma delas de 28 casos
+num total de 60.
 
 **A figura ocupa a largura útil da página, seja qual for o modelo.** A margem é
 lida da seção do documento, e não fixada em centímetros: um modelo institucional
@@ -174,8 +179,9 @@ TINTA_LINHA = "0B0B0B"  # as réguas da tabela, na mesma tinta do texto
 # Esta cor mora no código, e não no `template.docx`, e a exceção tem motivo. O
 # Word sabe pintar a última linha de uma tabela — é a banda «Última linha» do
 # estilo. Mas a última linha nem sempre é o `Total`: no resumo de uma numérica
-# ela é `Q3`, e a banda pintaria o desvio-padrão de verde. O destaque depende do
-# **conteúdo** da célula, e conteúdo é justamente o que o estilo não enxerga.
+# ela é `Q3`, e a banda pintaria o desvio-padrão de verde. O destaque depende da
+# espécie da tabela e do rótulo da última linha (`_termina_na_soma`), e isso é
+# justamente o que o estilo não enxerga.
 #
 # A outra linha que leva este verde é a última da tabela da amostra, o tamanho da
 # amostra (`TabelaLida.ultima_em_destaque`): ali o destaque é dito pelo relatório da
@@ -200,6 +206,11 @@ _TABELA_PT = 9.5
 _RECUO_CM = 0.4
 
 _ROTULO_TOTAL = "Total"
+
+# As tabelas que terminam na linha de soma: a frequência, o período e as faixas da
+# descritiva, e o cruzamento. A soma é sempre a última linha delas, e é pela posição
+# que ela é reconhecida — o texto `Total` sozinho também é o de uma categoria.
+_ESPECIES_COM_SOMA = frozenset({"frequencia", "periodo", "faixas", "cruzamento"})
 
 # A fonte do documento padrão. Escrita explicitamente, e não herdada do tema do
 # `.docx`, porque o tema é o que muda quando o arquivo passa por outra versão do
@@ -809,8 +820,8 @@ def _escrever_tabela(
     recuadas = frozenset(tabela.recuo)
     for indice, valores in enumerate(tabela.linhas):
         linha = quadro.add_row()
-        destaque = (bool(valores) and valores[0].strip() == _ROTULO_TOTAL) or (
-            tabela.ultima_em_destaque and indice == tabela.total - 1
+        destaque = indice == tabela.total - 1 and (
+            tabela.ultima_em_destaque or _termina_na_soma(tabela)
         )
         for posicao in range(tabela.largura):
             valor = valores[posicao] if posicao < len(valores) else ""
@@ -1346,6 +1357,25 @@ def _manter_junta(quadro, com_rodape: bool = False, recuo: tuple[int, ...] = ())
     if len(linhas) >= 4 and linhas[-1].cells[0].text.strip() == _ROTULO_TOTAL:
         prender(linhas[-2])
         prender(linhas[-3])
+
+
+def _termina_na_soma(tabela: TabelaLida) -> bool:
+    """
+    A última linha da tabela é a soma: a espécie é das que somam, e o rótulo é `Total`.
+
+    Até a 1.24.8 o destaque era decidido só pelo texto da primeira célula, e numa
+    variável `cirurgia` com as categorias `Parcial` e `Total` as duas linhas «Total»
+    saíam verdes e em negrito — a categoria, com 28 casos, e a soma, com 60. A soma
+    é sempre a última linha das tabelas que a têm (`_ESPECIES_COM_SOMA`), e é por
+    essa posição que ela passa a ser reconhecida. A espécie entra porque a última
+    linha da Tabela 1 pode ser a categoria `Total` da última variável, sem soma
+    nenhuma; o rótulo continua conferido porque a soma sempre o tem.
+    """
+    return (
+        tabela.especie in _ESPECIES_COM_SOMA
+        and bool(tabela.linhas)
+        and tabela.linhas[-1][0].strip() == _ROTULO_TOTAL
+    )
 
 
 def _nova_secao(documento, deitada: bool) -> None:

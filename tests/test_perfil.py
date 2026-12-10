@@ -314,6 +314,19 @@ class TestDetectoresCorrigir:
         assert "caractere_de_controle" not in _codigos(perfilado(bancos.completo()))
 
 
+    @pytest.mark.parametrize("separador", ["\u2028", "\u2029", "\x85"])
+    def test_separador_de_linha_do_word_e_caractere_de_controle(self, perfilado, separador):
+        """
+        O U+2028, o U+2029 e o `\\x85` não se veem na planilha e partem a linha de
+        quem lê com `splitlines`; o padrão de controle só pegava o C0.
+        """
+        quadro = bancos.completo()
+        quadro["local"] = [f"Pronto{separador}Socorro", "Enfermaria"] * (len(quadro) // 2)
+        achado = next(
+            a for a in perfilado(quadro).achados if a.codigo == "caractere_de_controle"
+        )
+        assert achado.exemplos == (repr(f"Pronto{separador}Socorro"),)
+
 class TestDetectoresConfirmar:
     """
     Os que dizem "é decisão do cliente, e ele precisa ser perguntado".
@@ -494,6 +507,16 @@ class TestCategoriasSugeridas:
         assert _coluna(perfil, "escolaridade").categorias_sugeridas == ()
         assert "categoria_com_barra" in _codigos(perfil)
 
+
+    def test_categoria_com_igual_fica_em_branco_e_avisa(self, perfilado):
+        """
+        REGRESSÃO da 1.24.9. O perfil propunha `<60|>=60`, e o dicionário lia o
+        `>=60` como o código `>` com o rótulo `60`: a tabela saía com uma categoria
+        `60` de n = 0 e o `>=60` no fim, com dois avisos que não apontavam a causa.
+        """
+        perfil = perfilado(bancos.com_categoria_com_igual())
+        assert _coluna(perfil, "faixa_etaria").categorias_sugeridas == ()
+        assert "categoria_com_igual" in _codigos(perfil)
 
 # ── Contagem, e a fidelidade ao arquivo ─────────────────────────────────────
 

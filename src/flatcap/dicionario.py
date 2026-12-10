@@ -96,12 +96,26 @@ A ressalva do `;` é o conserto de um round-trip quebrado. Com `;` entre campos,
 uma só. A leitura, aceitando `;` dentro da lista, devolvia duas: `Alta` e
 `a pedido`. O arquivo voltava do disco diferente do que tinha sido gravado, que é
 exatamente o que a fusão existe para impedir.
+
+### As linhas do arquivo são partidas só no `\\n`
+
+O `str.splitlines` parte uma linha em oito caracteres além do `\\n` e do `\\r`: o
+U+2028 e o U+2029, o `\\x85`, o `\\x0b`, o `\\x0c` e o `\\x1c` a `\\x1e`. Um valor
+colado do Word traz o U+2028 no meio, o perfil o grava em `categorias_ordem`, e o
+`csv.writer` não põe aspas nele — para o CSV ele não é fim de linha. Até a 1.24.8
+a leitura usava o `splitlines`, e a categoria `Pronto`, U+2028, `Socorro` partia a
+linha em duas: todo comando que lê o dicionário recusava com «A variável `Socorro`
+tem tipo `sim`», uma variável e uma linha que não existem, e o projeto travava. O
+nome de coluna é limpo desde a 1.14.1; o valor não pode ser, porque é a chave da
+categoria no banco. A leitura parte só no `\\n` (`linhas_do_texto`), o mesmo que o
+`csv.reader` faz, e o perfil acusa os três que o padrão de controle dele não pegava.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import re
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -474,7 +488,7 @@ def _tabela(
     explicativo — o que o editor de texto e o Excel mostram. Até a 1.13.0 era a
     posição depois dos comentários, e "linhas 2 e 4" eram as linhas 17 e 19.
     """
-    todas = texto.splitlines()
+    todas = linhas_do_texto(texto)
     puladas = linhas_de_comentario(todas)
     linhas = todas[puladas:]
     conteudo = "\n".join(linhas).rstrip()
@@ -520,6 +534,21 @@ def _tabela(
         registros.append((numero, dict(zip(campos, completos, strict=True))))
 
     return campos, registros, separador
+
+
+def linhas_do_texto(texto: str) -> list[str]:
+    """
+    As linhas de um `.csv` do FlatCap, partidas só no `\\n`, com o `\\r` do fim tirado.
+
+    Não o `str.splitlines`, que parte também no U+2028, no U+2029, no `\\x85`, no
+    `\\x0b`, no `\\x0c` e no `\\x1c` a `\\x1e` — separadores que chegam num valor
+    colado do Word, e que o `csv.writer` grava sem aspas porque não são fim de linha
+    para ele. Até a 1.24.8, `Pronto`, U+2028, `Socorro` numa categoria partia a linha
+    do dicionário em duas, e todo comando recusava com «A variável `Socorro` tem tipo
+    `sim`»: uma variável e uma linha que não existem. Pública porque o
+    `relatorio.tabela_do_texto` lê as tabelas das análises com a mesma regra.
+    """
+    return [linha.removesuffix("\r") for linha in texto.split("\n")]
 
 
 def linhas_de_comentario(linhas: Sequence[str]) -> int:
@@ -640,6 +669,15 @@ def _lista(
     return tuple(parte for parte in partes if parte.strip())
 
 
+# `1.000`, `2.500`, `12.345.678`: o ponto seguido de exatamente três dígitos, que
+# pode ser o milhar de quem escreve renda ou o decimal de quem escreve `1.000` por 1.
+_PONTO_DE_MILHAR = re.compile(r"^-?\d{1,3}(?:\.\d{3})+$")
+
+# Os sinais que sobram antes do `=` quando o valor do banco é uma comparação:
+# `>=60`, `<=60`, `!=0`.
+_SINAIS_DE_COMPARACAO = "<>!"
+
+
 def _categorias(
     valor: str | None,
     variavel: str,
@@ -680,9 +718,21 @@ def _categorias(
     declarar a primeira. Com `=`, o sinal é a fronteira e o espaço ao redor dele
     é digitação: `1 = Feminino` é o código `1`.
 
+    ## Um valor com `=` não cabe aqui
+
+    Com a divisão no primeiro `=`, o valor `>=60` de uma faixa etária vira o
+    código `>` com o rótulo `60`, e não há como escrevê-lo de outro jeito. Até a
+    1.24.8 o perfil propunha `<60|>=60`, e a tabela saía com uma categoria `60`
+    de n = 0 e o `>=60` no fim, com dois avisos que não apontavam a causa. Agora o
+    perfil deixa a coluna em branco quando algum valor tem `=`, como já fazia com
+    o `|`, e a leitura recusa o código que é só sinal de comparação (`<`, `>`,
+    `!`), dizendo as duas saídas: recodificar o valor no banco ou deixar a lista
+    em branco. Um código como `IMC` de `IMC=30` não tem como ser distinguido de um
+    `1=Feminino`, e passa — por isso o perfil não o propõe.
+
     Raises:
-        DicionarioInvalidoError: código repetido na mesma célula, ou `=` sem
-            código antes dele.
+        DicionarioInvalidoError: código repetido na mesma célula, `=` sem
+            código antes dele, ou código que é só sinal de comparação.
     """
     partes = _lista(valor, separador_de_campos, aparar=False)
     codigos: list[str] = []
@@ -704,6 +754,24 @@ def _categorias(
                 f"2{SEPARADOR_ROTULO}Masculino\n\n"
                 "Se a coluna do banco já tem o texto, não precisa de sinal nenhum:\n"
                 f"  Feminino{SEPARADOR_LISTA}Masculino",
+                caminho,
+            )
+
+        # `>=60` partido no primeiro `=` dá o código `>`: um código só de sinal de
+        # comparação é um valor do banco que tem `=` dentro, e não tem como ser
+        # escrito aqui. Ver «Um valor com `=` não cabe em `categorias_ordem`».
+        if tem_rotulo and set(codigo) <= set(_SINAIS_DE_COMPARACAO):
+            raise DicionarioInvalidoError(
+                f"A variável `{variavel}` (linha {numero} de {caminho.name}) tem "
+                f"`{parte}` em `categorias_ordem`, e o `{SEPARADOR_ROTULO}` aí é lido "
+                f"como o sinal do rótulo: `{parte}` vira o código "
+                f"`{codigo}` com o rótulo `{rotulo}`.\n\n"
+                f"Um valor do banco com `{SEPARADOR_ROTULO}` dentro não tem como ser "
+                "escrito nesta coluna. Duas saídas:\n"
+                "  - recodifique o valor no banco, sem o sinal — `60 ou mais` no "
+                "lugar de `>=60` —, e escreva a lista com os valores novos;\n"
+                "  - ou deixe `categorias_ordem` em branco: as categorias saem na "
+                "ordem da frequência, com o valor do banco como rótulo.",
                 caminho,
             )
 
@@ -742,6 +810,18 @@ def _faixas(
     Conferir na leitura e não na Fase 5 é deliberado: o erro é de digitação, e o
     momento de descobrir uma digitação errada é enquanto o arquivo está aberto na
     sua frente — não daqui a duas semanas, no meio da geração das tabelas.
+
+    ## O ponto de milhar é recusado, e nunca lido
+
+    A vírgula é o decimal, aqui como no resto do FlatCap, e o ponto é aceito como
+    decimal para o arquivo que veio de ferramenta em inglês (`0.5|1.25`). Mas quem
+    escreve faixa de renda escreve o milhar com ponto: até a 1.24.8,
+    `0|1.000|2.500|5.000` era lido como 0, 1, 2,5 e 5, a renda saía inteira em
+    «(acima da última faixa)», e o aviso dizia «60 casos fora das faixas», sem a
+    causa. O ponto seguido de exatamente três dígitos tem duas leituras, e nada no
+    arquivo diz qual é a certa: a leitura recusa e mostra as duas. Ler o ponto como
+    milhar seria a mesma adivinhação ao contrário, e erraria o `1.000` de quem quis
+    dizer 1. A vírgula fica de fora da recusa: `1,000` é 1, como em todo lugar.
     """
     partes = _lista(valor, separador_de_campos)
     if not partes:
@@ -749,6 +829,10 @@ def _faixas(
 
     numeros: list[float] = []
     for parte in partes:
+        if _PONTO_DE_MILHAR.match(parte):
+            raise DicionarioInvalidoError(
+                _mensagem_ponto_de_milhar(parte, variavel, numero, caminho), caminho
+            )
         try:
             numeros.append(float(parte.replace(",", ".")))
         except ValueError as erro:
@@ -770,6 +854,28 @@ def _faixas(
         )
 
     return partes
+
+
+def _mensagem_ponto_de_milhar(parte: str, variavel: str, numero: int, caminho: Path) -> str:
+    """As leituras possíveis de `1.000` em `faixas`, para quem vai escolher uma."""
+    inteiro = parte.replace(".", "")
+    inicio = (
+        f"A variável `{variavel}` (linha {numero} de {caminho.name}) tem `{parte}` em "
+        "`faixas`, "
+    )
+    if parte.count(".") > 1:
+        return (
+            inicio + f"com o ponto de milhar. O FlatCap não lê o ponto como milhar: "
+            f"escreva `{inteiro}`."
+        )
+    decimal = f"{float(parte):g}".replace(".", ",")
+    return (
+        inicio + "que pode ser lido de dois jeitos:\n"
+        f"  - {inteiro}, com o ponto de milhar: escreva `{inteiro}`;\n"
+        f"  - {decimal}, com o ponto decimal: escreva `{decimal}`.\n"
+        "O FlatCap não escolhe por você. A vírgula é o decimal, como no resto do "
+        "dicionário."
+    )
 
 
 def _booleano(valor: str | None) -> bool:

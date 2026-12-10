@@ -236,6 +236,16 @@ def com_categoria_com_barra() -> pd.DataFrame:
     return quadro
 
 
+def com_categoria_com_igual() -> pd.DataFrame:
+    """
+    Uma faixa etária escrita como comparação, `<60` e `>=60`: o `=` é o sinal do
+    rótulo no dicionário, e o `>=60` seria lido como o código `>`.
+    """
+    quadro = completo()
+    quadro["faixa_etaria"] = _repetir(["<60", ">=60"])
+    return quadro
+
+
 def com_categoria_com_ponto_e_virgula() -> pd.DataFrame:
     """
     Uma variável de **uma categoria só**, contendo `;` no valor.

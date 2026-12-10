@@ -7,6 +7,24 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.24.9] — a entrada de dados
+
+### Corrigido
+- Um valor com o separador de linha invisível que vem colando do Word — `Pronto`, U+2028,
+  `Socorro` — partia a linha do `dicionario.csv`, e todo comando recusava com «A variável
+  `Socorro` tem tipo `sim`», uma variável e uma linha que não existem. O dicionário e as
+  tabelas das análises são lidos partindo só no fim de linha, e o perfil acusa o U+2028, o
+  U+2029 e o `\x85` como caractere de controle.
+- Um valor com `=`, como `>=60`, ia para `categorias_ordem` e era lido como o código `>` com
+  o rótulo `60`: a tabela saía com uma categoria a mais, de n = 0. O perfil deixa a lista em
+  branco (`categoria_com_igual`), e a leitura do dicionário recusa, dizendo como recodificar o
+  valor ou deixar a lista em branco.
+- O ponto de milhar em `faixas` — `0|1.000|2.500|5.000` — era lido como decimal, e a renda
+  saía inteira acima da última faixa. A leitura recusa o ponto seguido de três dígitos,
+  mostrando as duas leituras e como escrever cada uma; a vírgula continua sendo o decimal.
+- Uma categoria chamada `Total` saía verde e em negrito no `.docx`, como a linha de soma. A
+  soma é reconhecida pela posição: a última linha das tabelas que somam.
+
 ## [1.24.8] — o ano de dois dígitos, o caminho longo e os pós-testes
 
 Os pós-testes são função nova e pediriam uma 1.25; entraram na 1.24.8 porque foram mesclados

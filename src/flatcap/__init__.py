@@ -1137,6 +1137,49 @@ sai com as mesmas tabelas, byte a byte; o que muda nele é o texto do
 **A metodologia ganha uma frase** quando algum pós-teste saiu, com os testes dos pares que
 rodaram e o Holm, e a do nível de significância passa a dizer «fora dos pós-testes, não houve
 correção para comparações múltiplas».
+
+## 1.24.9 — a entrada de dados
+
+Quatro defeitos em que um dado fora do comum, vindo do cliente, punha número errado no
+documento ou travava o projeto, sempre sem um aviso que apontasse a causa. Os quatro foram
+reproduzidos com bancos inventados na auditoria de 02/12, e cada um tem o teste que o
+reproduz.
+
+**O separador de linha num valor não parte mais o dicionário.** Um valor colado do Word
+traz o U+2028 no meio — `Pronto`, U+2028, `Socorro` —, o perfil o grava em
+`categorias_ordem`, e o `csv.writer` não põe aspas nele, porque para o CSV ele não é fim de
+linha. A leitura usava o `str.splitlines`, que parte também nele, no U+2029, no `\\x85`, no
+`\\x0b`, no `\\x0c` e no `\\x1c` a `\\x1e`: a linha virava duas, e todo comando que lê o
+dicionário recusava com «A variável `Socorro` tem tipo `sim`», uma variável e uma linha que
+não existem. O nome de coluna é limpo desde a 1.14.1; o valor não pode ser, porque é a chave
+da categoria no banco. O dicionário e as tabelas das análises passam a ser lidos partindo só
+no `\\n` (`dicionario.linhas_do_texto`), e o perfil acusa o U+2028, o U+2029 e o `\\x85` em
+«Corrigir antes de começar», como já acusava o `\\x1f`.
+
+**Um valor com `=` não entra em `categorias_ordem`.** A divisão do código e do rótulo é no
+primeiro `=`, e continua: `1=Sim = confirmado` é um rótulo com `=` dentro. Mas então o valor
+`>=60` de uma faixa etária vira o código `>` com o rótulo `60`, e não há como escrevê-lo de
+outro jeito. O perfil, que propunha `<60|>=60`, deixa a lista em branco quando algum valor tem
+`=`, como já fazia com o `|`, com o achado `categoria_com_igual`; e a leitura recusa o código
+que é só sinal de comparação — `<`, `>`, `!` —, com as duas saídas: recodificar o valor no
+banco (`60 ou mais`) ou deixar a lista em branco, e a ordem sai a da frequência.
+
+**O ponto de milhar nas faixas é recusado, e nunca lido.** Com `0|1.000|2.500|5.000`, a
+leitura trocava a vírgula pelo ponto e lia `1.000` como 1, e a renda saía inteira em
+«(acima da última faixa)», com um aviso de casos fora das faixas que não dizia por quê. Quem
+escreve faixa de renda escreve o milhar com ponto; quem escreve com ferramenta em inglês
+escreve o decimal com ponto. O ponto seguido de exatamente três dígitos tem as duas leituras,
+e nada no arquivo diz qual é a certa: a leitura do dicionário recusa e mostra as duas, com o
+que escrever para cada uma. Ler o ponto como milhar seria a mesma adivinhação ao contrário. A
+vírgula continua sendo o decimal — `1,000` é 1 —, e `0.5|1.25` continua aceito.
+
+**A linha de soma é marcada pela posição.** O verde e o negrito da linha `Total` no `.docx`
+eram decididos pelo texto da primeira célula, e uma variável com as categorias `Parcial` e
+`Total` saía com duas linhas de soma. A soma é sempre a última linha das tabelas que a têm —
+a frequência, o período e as faixas da descritiva, e o cruzamento —, e é essa posição que o
+documento passa a conferir, junto com o rótulo. A espécie da tabela entra porque a Tabela 1
+pode terminar na categoria `Total` da última variável, sem soma nenhuma. A prévia do
+cruzamento no terminal segue a mesma regra.
 """
 
 __version__ = "1.24.8"
