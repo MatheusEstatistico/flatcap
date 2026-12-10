@@ -7,9 +7,20 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [A decidir] — os pós-testes
+## [1.24.8] — o ano de dois dígitos, o caminho longo e os pós-testes
+
+Os pós-testes são função nova e pediriam uma 1.25; entraram na 1.24.8 porque foram mesclados
+antes do fechamento dela, e a 1.25.0 continua reservada para os mapas.
 
 ### Acrescentado
+- `python tools/ritual.py`: o ritual de cada mudança num comando — `ruff`, a documentação em
+  dia, `git diff --check`, a suíte offline e a ponta a ponta —, rodando todos mesmo quando um
+  falha e dizendo no fim quais falharam. `--rapido` pula a ponta a ponta; `--so` roda só os
+  passos nomeados.
+- A conferência automática, `.github/workflows/conferir.yml`: o mesmo ritual em cada pull
+  request para o `main` e em cada push nele, com a suíte no Ubuntu e no Windows, no Python 3.11
+  e no 3.14, e a montagem e a instalação do pacote. Só confere: não abre nem comenta nada, não
+  publica versão nem pacote, não cria etiqueta e não usa segredo.
 - O pós-teste da comparação: com três grupos ou medidas ou mais e o teste global rejeitando
   (p < 0,05), os pares saem numa tabela própria, uma por item —
   `pos_teste_<variável>_por_<grupo>.csv` ou `pos_teste_<medidas>.csv` —, logo depois da
@@ -23,28 +34,14 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 - A frase do pós-teste na metodologia, quando algum saiu.
 
 ### Mudado
+- O `relatorio` mostra no terminal os avisos de cada rodada, com o nome da análise na frente;
+  o que se repete entre as rodadas, como os do banco, sai uma vez. Nada disso entra no `.docx`.
 - As notas das tabelas dos k grupos e das medidas repetidas deixam de dizer que o pós-teste
   não está no FlatCap, e dizem, item por item, se ele saiu ou por que não.
 - `regras.comparacoes_multiplas` no manifesto da comparação: «nenhuma correção entre os itens;
   Holm entre os pares de cada pós-teste».
 - A frase do nível de significância da metodologia, com pós-teste: «fora dos pós-testes, não
   houve correção para comparações múltiplas».
-
-## [1.24.8] — o ano de dois dígitos e o caminho longo
-
-### Acrescentado
-- `python tools/ritual.py`: o ritual de cada mudança num comando — `ruff`, a documentação em
-  dia, `git diff --check`, a suíte offline e a ponta a ponta —, rodando todos mesmo quando um
-  falha e dizendo no fim quais falharam. `--rapido` pula a ponta a ponta; `--so` roda só os
-  passos nomeados.
-- A conferência automática, `.github/workflows/conferir.yml`: o mesmo ritual em cada pull
-  request para o `main` e em cada push nele, com a suíte no Ubuntu e no Windows, no Python 3.11
-  e no 3.14, e a montagem e a instalação do pacote. Só confere: não abre nem comenta nada, não
-  publica versão nem pacote, não cria etiqueta e não usa segredo.
-
-### Mudado
-- O `relatorio` mostra no terminal os avisos de cada rodada, com o nome da análise na frente;
-  o que se repete entre as rodadas, como os do banco, sai uma vez. Nada disso entra no `.docx`.
 
 ### Corrigido
 - A data com o ano em dois dígitos não vira mais o século errado em silêncio: `21/01/45` era
