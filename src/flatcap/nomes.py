@@ -52,6 +52,25 @@ LARGURA_DO_NUMERO = 3 # zeros à esquerda: 6 -> 006. Acima de 999 o número cres
 
 SEPARADOR_ROTULO = " · " # entre o cliente e o projeto, no que vai para a tela
 
+# Os dois tetos de comprimento de caminho que o Windows impõe na prática.
+#
+# `LIMITE_CAMINHO` é o MAX_PATH (260) menos o terminador: passou disso, o Windows
+# recusa criar o arquivo e o Python devolve um `[Errno 2] No such file or directory`
+# que não diz o motivo. A pasta tem um teto menor, `LIMITE_PASTA` (248 menos o
+# terminador), porque o Windows reserva espaço para um nome 8.3 dentro dela.
+#
+# `LIMITE_CAMINHO_EXCEL` é o teto do Excel, mais baixo: ele se recusa a abrir um
+# arquivo cujo caminho completo passa de 218 caracteres, mesmo que o Windows o
+# tenha gravado. É a medida usada para encurtar o nome do banco, que é justamente
+# o arquivo que se abre no Excel.
+LIMITE_CAMINHO = 259
+LIMITE_PASTA = 247
+LIMITE_CAMINHO_EXCEL = 218
+
+MINIMO_DO_NOME = 12 # o mínimo que se guarda do nome original ao encurtar
+
+_EXTENSAO = re.compile(r"\.[A-Za-z0-9]{1,5}$")
+
 
 class NomeInvalidoError(ValueError):
     """
@@ -259,3 +278,44 @@ def rotulo_do_projeto(raiz: Path) -> str:
     if e_pasta_de_projeto(raiz.name) and raiz.parent.name:
         return f"{raiz.parent.name}{SEPARADOR_ROTULO}{raiz.name}"
     return raiz.name
+
+
+def separar_extensao(nome: str) -> tuple[str, str]:
+    """
+    Separa `banco.csv.zip` em (`banco`, `.csv.zip`).
+
+    Até duas extensões, e só as que parecem extensão (ponto, até cinco letras ou
+    dígitos): em `banco v2.1 final.xlsx` a extensão é só `.xlsx`.
+    """
+    base, extensao = nome, ""
+    for _ in range(2):
+        achado = _EXTENSAO.search(base)
+        if not achado or achado.start() == 0:
+            break
+        extensao = achado.group() + extensao
+        base = base[: achado.start()]
+    return base, extensao
+
+
+def encurtar_nome(nome: str, maximo: int, minimo: int = MINIMO_DO_NOME) -> str:
+    """
+    Corta o nome de arquivo para caber em `maximo` caracteres, preservando a extensão.
+
+    Corta o fim do nome e não o começo, que é onde costuma estar o que identifica o
+    arquivo. Nunca deixa menos de `minimo` caracteres antes da extensão: quando nem
+    isso cabe, devolve o nome com o mínimo e quem chamou decide se o caminho ainda
+    serve (ver `caminho_longo_demais`).
+    """
+    if len(nome) <= maximo:
+        return nome
+    base, extensao = separar_extensao(nome)
+    cabe = max(maximo - len(extensao), minimo)
+    curto = base[:cabe].rstrip(" ._-")
+    return (curto or base[:cabe]) + extensao
+
+
+def caminho_longo_demais(caminho: Path, pasta: bool = False) -> bool:
+    """
+    Diz se o caminho passa do que o Windows aceita (ver `LIMITE_CAMINHO`).
+    """
+    return len(str(caminho)) > (LIMITE_PASTA if pasta else LIMITE_CAMINHO)

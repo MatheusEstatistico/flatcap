@@ -55,12 +55,13 @@ from .ficha import (
     localizar_projeto,
     sequencia_do_nome,
 )
-from .nomes import sanitizar
+from .nomes import encurtar_nome, sanitizar
 from .projeto import (
     EXTENSOES_DE_BANCO,
     PASTA_ANTIGAS,
     PASTA_DADOS,
     anotar,
+    espaco_para_o_nome,
     tamanho_legivel,
 )
 
@@ -222,7 +223,9 @@ def preparar_adicao(
     _recusar_duplicata(ficha, sha256)
 
     sequencia = _proxima_sequencia(ficha, raiz)
-    destino = raiz / PASTA_DADOS / _nome_da_versao(sequencia, origem.name, quando.date())
+    destino = raiz / PASTA_DADOS / _nome_da_versao(
+        sequencia, origem.name, quando.date(), maximo=espaco_para_o_nome(raiz / PASTA_DADOS)
+    )
 
     if destino.exists():
         raise DestinoOcupadoError(
@@ -558,16 +561,22 @@ def _rotacoes(raiz: Path) -> tuple[tuple[Path, Path], ...]:
     return tuple(pares)
 
 
-def _nome_da_versao(sequencia: int, nome_original: str, quando: date) -> str:
+def _nome_da_versao(
+    sequencia: int, nome_original: str, quando: date, maximo: int | None = None
+) -> str:
     """
     Monta `01_revisado_AAAA-MM-DD_<nome original>`.
 
     O nome original é preservado e passa pela mesma `sanitizar` das pastas — ele
-    vem de fora, e o que vem de fora não monta caminho.
+    vem de fora, e o que vem de fora não monta caminho. Com `maximo`, ele é
+    encurtado (a extensão fica) para o caminho caber no limite do Windows e do Excel.
     """
     base = sanitizar(nome_original) or "banco"
     base = Path(base).name  # segunda barreira contra `../` no nome
-    return f"{sequencia:02d}_{ROTULO_REVISADO}_{quando:%Y-%m-%d}_{base}"
+    prefixo = f"{sequencia:02d}_{ROTULO_REVISADO}_{quando:%Y-%m-%d}_"
+    if maximo is not None:
+        base = encurtar_nome(base, maximo - len(prefixo))
+    return f"{prefixo}{base}"
 
 
 def _acao_do_historico(plano: PlanoDados) -> str:
