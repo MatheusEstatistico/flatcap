@@ -27,6 +27,9 @@ ensinou, em vez de aceitar qualquer requisição bem-intencionada:
 4. **`content=file` devolve bytes**, não JSON. E `null` é JSON válido: há um
    modo que devolve corpo nulo, porque ele atravessaria o tratamento de erro
    sem alarme e estouraria três camadas adiante.
+5. **O 403 tem duas causas**: o token que o servidor não conhece, e o token
+   que vale sem o direito de exportar (`sem_exportar=True`). As mensagens são
+   as do REDCap em inglês.
 
 ## Como se usa
 
@@ -157,7 +160,11 @@ def _manipulador(estado: dict):
                 return
 
             if chamada.valor("token") != TOKEN:
-                self._erro("You do not have permission to use the API")
+                self._json(403, {"error": "You do not have permissions to use the API"})
+                return
+
+            if estado.get("sem_exportar"):
+                self._json(403, {"error": "You do not have API Export privileges"})
                 return
 
             if estado.get("corpo_nulo"):
@@ -229,13 +236,15 @@ def subir(
     projeto: dict | None = None,
     metadados: list[dict] | None = None,
     corpo_nulo: bool = False,
+    sem_exportar: bool = False,
 ):
     """
     Sobe o servidor numa porta livre e o derruba no fim, aconteça o que
     acontecer.
 
     `corpo_nulo=True` faz toda resposta ser `null` — que é JSON válido e
-    atravessaria o tratamento de erro sem alarme.
+    atravessaria o tratamento de erro sem alarme. `sem_exportar=True` responde
+    403 a toda chamada com o token certo, como o projeto sem o *API Export*.
     """
     estado = {
         "registros": registros if registros is not None else [],
@@ -244,6 +253,7 @@ def subir(
         "metadados": metadados or [],
         "chamadas": [],
         "corpo_nulo": corpo_nulo,
+        "sem_exportar": sem_exportar,
     }
     servidor = HTTPServer(("127.0.0.1", 0), _manipulador(estado))
     porta = servidor.server_address[1]

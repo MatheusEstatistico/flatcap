@@ -27,7 +27,7 @@ from rich.text import Text
 from rich.tree import Tree
 
 from . import __version__
-from .config import Config, ConfigError, carregar, criar_env_da_conta
+from .config import Config, ConfigError, aviso_do_git, carregar, criar_env_da_conta
 from .dados import (
     ArquivoOrigemError,
     DadosError,
@@ -130,6 +130,8 @@ erro_console = Console(stderr = True)
 
 OK = "[green]OK[/green]"
 FALHA = "[red]FALHA[/red]"
+# O que funciona mas não devia ficar assim: o `doctor` segue e sai com código 0.
+AVISO = "[yellow]AVISO[/yellow]"
 
 # O aviso que a GPL pede que um programa mostre, no formato dos programas GNU. O
 # titular dos direitos autorais é o mesmo do `NOTICE.md` e dos cabeçalhos SPDX.
@@ -197,9 +199,12 @@ def _configuracao(env: str | None, criar_root: bool = False) -> Config:
     Carrega a configuração ou encerra o comando com a mensagem do `config.py`.
     """
     try:
-        return carregar(env_file = env, criar_root = criar_root)
+        cfg = carregar(env_file = env, criar_root = criar_root)
     except ConfigError as erro:
         raise _abortar("Configuração", str(erro)) from erro
+    if cfg.git is not None:
+        erro_console.print(Text(aviso_do_git(cfg.git), style = "yellow"))
+    return cfg
 
 def _rodada_escrita(frase: str, plano: Any, resultado: Any) -> None:
     """
@@ -275,6 +280,13 @@ def doctor(
     tabela.add_row("REDCAP_API_URL", OK, cfg.api_url)
     tabela.add_row("REDCAP_TOKEN", OK, cfg.token_mascarado)
     tabela.add_row("FLATCAP_ROOT", OK, str(cfg.root))
+    if cfg.git is None:
+        tabela.add_row("Fora de repositório Git", OK, "nenhum .git no FLATCAP_ROOT nem acima")
+    else:
+        tabela.add_row(
+            "Fora de repositório Git", AVISO,
+            f"{cfg.git} — mova a pasta para fora do repositório",
+        )
     tabela.add_row("Leitura do projeto.yaml", OK, IMPLEMENTACAO)
 
     instaladas, faltando = _bibliotecas()

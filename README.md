@@ -85,7 +85,7 @@ O FlatCap precisa de três chaves, lidas de um arquivo `.env`:
 |---|---|
 | `REDCAP_API_URL` | A URL da API, no formato `https://<servidor>/redcap/api/`. Está na página **API Playground** do projeto. **Não** é o link curto do survey. |
 | `REDCAP_TOKEN` | O token do projeto, no menu **API** → *Request API token*. Precisa de permissão para exportar **registros, metadados e arquivos**. |
-| `FLATCAP_ROOT` | O caminho absoluto da pasta onde ficam as pastas dos clientes — fora de qualquer repositório Git, porque é onde moram os dados. |
+| `FLATCAP_ROOT` | O caminho absoluto da pasta onde ficam as pastas dos clientes — fora de qualquer repositório Git, porque é onde moram os dados. Todo comando avisa quando acha um `.git` nela ou numa pasta acima. |
 
 O `.env` é procurado nesta ordem, e o primeiro que existir é o lido:
 
@@ -178,8 +178,9 @@ Opções que valem para vários comandos:
 ### `flatcap doctor`
 
 Testa as credenciais, a conexão com o REDCap e a pasta de dados. Responde se o problema está
-na configuração, na rede ou no token, e confere se `pandas`, `openpyxl`, `scipy`, `matplotlib`
-e `python-docx` estão instalados.
+na configuração, na rede, no token ou na permissão de exportar do projeto no REDCap; confere
+se `pandas`, `openpyxl`, `scipy`, `matplotlib` e `python-docx` estão instalados; e avisa, sem
+falhar, quando o `FLATCAP_ROOT` está dentro de um repositório Git.
 
 | Opção | Efeito |
 |---|---|
@@ -323,7 +324,8 @@ flatcap amostragem 23 --sim    # escreve a conta e o relatório da amostra
 O `adicionar` registra uma nova versão do banco: copia o arquivo para `1. Dados originais/`
 com o próximo número da série, manda a versão de trabalho anterior para
 `2. Versões antigas/` e acrescenta a entrada em `dados:` no `projeto.yaml`. O `00_redcap_*`
-nunca é tocado, e um reenvio idêntico não vira versão.
+nunca é tocado, e um reenvio idêntico não vira versão. Só registra o que o FlatCap abre —
+`.xlsx` e `.csv` —, e recusa o resto antes de copiar, dizendo como converter.
 
 O `listar` mostra a linha do tempo e confronta a ficha com o disco: aponta versão registrada
 que sumiu, arquivo alterado depois do registro e arquivo na pasta que a ficha desconhece.

@@ -47,8 +47,10 @@ O `pre-commit` roda o `ruff` e as conferências de arquivo em cada commit.
 Cada pull request para o `main`, e cada push nele, roda o
 [`conferir.yml`](.github/workflows/conferir.yml), que chama o mesmo `tools/ritual.py` da sua
 máquina: o `ruff`, a documentação e o `git diff --check` do que o pull request mudou; a suíte
-offline no Ubuntu e no Windows, no Python 3.11 e no 3.14; a ponta a ponta; e a montagem do
-pacote, instalado num ambiente novo. **A edição pelo navegador do GitHub também passa por
+offline no Ubuntu e no Windows, no Python 3.11 e no 3.14; a ponta a ponta; a montagem do
+pacote, instalado num ambiente novo; e o `minimos`, que instala cada dependência pelo piso do
+`pyproject.toml` (`uv pip install --resolution lowest-direct`) e roda a suíte offline no
+Python 3.11. Quem sobe ou desce um piso confere o mesmo na sua máquina antes do push. **A edição pelo navegador do GitHub também passa por
 ela**, porque ela roda no pull request — e é justamente onde o `pre-commit` não roda.
 
 Ela só confere, e marca ✓ ou ✗: não abre pull request nem issue, não comenta, não publica

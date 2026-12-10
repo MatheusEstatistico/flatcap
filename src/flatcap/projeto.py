@@ -179,6 +179,53 @@ ARQUIVO_TEMPLATE = "template.docx"
 # não pode importar o `banco.py` — é o `banco.py` que importa o `dados.py`.
 EXTENSOES_DE_BANCO: tuple[str, ...] = (".xlsx", ".csv")
 
+# Formato que aparece na prática, que a gente reconhece e mesmo assim não abre.
+# A mensagem diz o que fazer, porque "formato não suportado" sozinho não ajuda
+# ninguém que acabou de receber o arquivo do cliente.
+_CONVERSAO = {
+    ".xls": "Excel antigo. Abra no Excel e salve como `.xlsx`.",
+    ".xlsm": "Planilha com macros. Abra no Excel e salve como `.xlsx`.",
+    ".xlsb": "Planilha binária. Abra no Excel e salve como `.xlsx`.",
+    ".ods": "Planilha do LibreOffice. Salve como `.xlsx`.",
+    ".sav": "Banco do SPSS. Exporte como `.xlsx` ou `.csv`.",
+    ".zsav": "Banco do SPSS comprimido. Exporte como `.xlsx` ou `.csv`.",
+    ".dta": "Banco do Stata. Exporte como `.xlsx` ou `.csv`.",
+    ".rdata": "Objeto do R. Exporte com `write.csv()`.",
+    ".rds": "Objeto do R. Exporte com `write.csv()`.",
+    ".json": "Exporte como `.csv` a tabela que interessa.",
+    ".txt": "Se for uma tabela, renomeie para `.csv`.",
+    ".pdf": "PDF não é banco de dados. Peça o arquivo original ao cliente.",
+    ".docx": "Documento de texto não é banco de dados. Peça o arquivo original.",
+}
+
+
+def mensagem_de_formato(caminho: Path) -> str:
+    """
+    Diz que o FlatCap não abre este arquivo, e o que fazer para que abra.
+
+    Mora aqui pelo motivo de `EXTENSOES_DE_BANCO`: o `banco.py` a usa ao abrir, e o
+    `dados.py` ao recusar o arquivo antes de copiá-lo para a cronologia.
+    """
+    extensao = caminho.suffix.lower()
+    suportados = " e ".join(f"`{e}`" for e in EXTENSOES_DE_BANCO)
+    linhas = [
+        f"O FlatCap abre {suportados}, e este arquivo é `{extensao or 'sem extensão'}`:",
+        f"  {caminho.name}",
+        "",
+    ]
+    if extensao in _CONVERSAO:
+        linhas.append(_CONVERSAO[extensao])
+        linhas.append(
+            "Depois de converter, registre a versão convertida com "
+            "`flatcap dados adicionar` — assim a conversão fica na cronologia."
+        )
+    else:
+        linhas.append(
+            "Converta para `.xlsx` ou `.csv` e registre a versão convertida com "
+            "`flatcap dados adicionar`."
+        )
+    return "\n".join(linhas)
+
 
 def pastas_das_analises(raiz: Path) -> tuple[Path, ...]:
     """

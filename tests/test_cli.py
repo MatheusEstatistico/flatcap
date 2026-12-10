@@ -128,6 +128,20 @@ class TestDoctor:
             lambda *a, **k: {"project_title": "Assessoria", "project_id": "1234"},
         )
 
+    def test_o_root_dentro_do_git_e_um_aviso_na_tabela_e_nao_uma_falha(self, rodar, root):
+        (root / ".git").mkdir()
+        resultado = rodar("doctor")
+        assert resultado.exit_code == 0
+        saida = _saida(resultado)
+        assert "AVISO" in saida
+        assert "Fora de repositório Git │ AVISO" in saida
+        assert saida.count("O FLATCAP_ROOT está dentro de um repositório Git") == 1
+
+    def test_sem_git_a_linha_sai_ok(self, rodar):
+        saida = _saida(rodar("doctor"))
+        assert "AVISO" not in saida
+        assert "Fora de repositório Git" in saida
+
     def test_mostra_o_projeto_e_o_token_mascarado(self, rodar):
         resultado = rodar("doctor")
         assert resultado.exit_code == 0

@@ -126,6 +126,14 @@ class TestPayload:
         assert resultado.returncode == 1
         assert "Traceback" not in resultado.stderr
 
+    def test_token_sem_o_direito_de_exportar_nao_manda_troca_lo(self, tmp_path):
+        with servidor_falso.subir(registros=REGISTROS, sem_exportar=True) as api:
+            resultado = flatcap("doctor", env=api.env(tmp_path))
+        assert resultado.returncode == 1
+        saida = " ".join((resultado.stdout + resultado.stderr).split())
+        assert "API Export" in saida
+        assert "não o troque" in saida
+
     def test_corpo_nulo_e_barrado_com_o_diagnostico(self, tmp_path):
         with servidor_falso.subir(registros=REGISTROS, corpo_nulo=True) as api:
             resultado = flatcap("doctor", env=api.env(tmp_path))

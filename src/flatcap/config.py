@@ -25,6 +25,19 @@ O terceiro degrau entrou na 1.13.1, junto com a distribuição por pacote: sem e
 o FlatCap instalado só achava a configuração quando o comando rodava de dentro da
 pasta certa. `flatcap doctor --criar-env` escreve esse arquivo com as três chaves
 em branco.
+
+## O `FLATCAP_ROOT` dentro de um repositório Git
+
+Desde a 1.24.10, um `.git` no `FLATCAP_ROOT` ou em qualquer pasta acima dele vira
+um aviso (`Config.git`, que a CLI mostra e o `doctor` põe na tabela). O README
+sempre pediu a pasta fora de qualquer repositório, e ninguém conferia: com ela
+dentro de um, os bancos e as fichas dos clientes ficam a um `git add .` de outro
+projeto, cujo `.gitignore` não é o do FlatCap — um risco de LGPD. Avisa e não
+recusa, porque o FlatCap funciona do mesmo jeito; quem decide mover a pasta é a
+pessoa. O `.git` pode ser pasta ou arquivo (o das worktrees e dos submódulos), e a
+busca só pergunta se ele existe, pasta a pasta até a raiz do disco, sem listar
+nada: num OneDrive, listar uma pasta pode baixá-la. Cada comando carrega a
+configuração uma vez, e por isso o aviso sai uma vez por execução.
 """
 
 from __future__ import annotations
@@ -99,6 +112,7 @@ class Config:
     token: str
     root: Path
     origem_env: str | None = None # caminho do .env efetivamente carregado
+    git: Path | None = None # o `.git` achado no root ou acima dele (ver o docstring do módulo)
 
     @property
     def token_mascarado(self) -> str:
@@ -142,6 +156,29 @@ def carregar(env_file: str | Path | None = None, criar_root: bool = False) -> Co
         token = valores["REDCAP_TOKEN"],
         root = root,
         origem_env = caminho_env or None,
+        git = git_acima(root),
+    )
+
+
+def git_acima(pasta: Path) -> Path | None:
+    """
+    O primeiro `.git`, pasta ou arquivo, em `pasta` ou numa pasta acima dela.
+    """
+    for candidata in (pasta, *pasta.parents):
+        if (candidata / ".git").exists():
+            return candidata / ".git"
+    return None
+
+
+def aviso_do_git(git: Path) -> str:
+    """
+    O aviso do `FLATCAP_ROOT` dentro de um repositório Git, com o que fazer.
+    """
+    return (
+        f"O FLATCAP_ROOT está dentro de um repositório Git: achei {git}\n"
+        "Os bancos e as fichas dos clientes ficam a um `git add .` desse repositório, "
+        "cujo .gitignore não é o do FlatCap. Mova a pasta para fora dele e acerte o "
+        "FLATCAP_ROOT no .env."
     )
 
 

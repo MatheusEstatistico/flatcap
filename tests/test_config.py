@@ -313,3 +313,38 @@ class TestQualidadeDasMensagens:
         assert errado not in inspect.getsource(modulo), (
             f"`{errado}` aparece em config.py — corrija a grafia"
         )
+
+
+class TestRootDentroDoGit:
+    """
+    Um `.git` no `FLATCAP_ROOT` ou acima dele deixa os dados dos clientes a um
+    `git add .` de outro repositório. Avisa, não recusa.
+    """
+
+    def _carregar(self, tmp_path, root):
+        return carregar(
+            env_file=_env(
+                tmp_path, REDCAP_API_URL="https://x/redcap/api/", REDCAP_TOKEN="0" * 32,
+                FLATCAP_ROOT=str(root),
+            )
+        )
+
+    def test_um_git_no_proprio_root(self, tmp_path, root):
+        (root / ".git").mkdir()
+        assert self._carregar(tmp_path, root).git == (root / ".git").resolve()
+
+    def test_um_git_numa_pasta_acima(self, tmp_path, root):
+        (tmp_path / ".git").mkdir()
+        assert self._carregar(tmp_path, root).git == (tmp_path / ".git").resolve()
+
+    def test_um_git_que_e_arquivo_de_worktree(self, tmp_path, root):
+        (root / ".git").write_text("gitdir: /outro/lugar/.git/worktrees/x\n", encoding="utf-8")
+        assert self._carregar(tmp_path, root).git == (root / ".git").resolve()
+
+    def test_sem_git_nao_avisa(self, tmp_path, root):
+        assert self._carregar(tmp_path, root).git is None
+
+    def test_o_aviso_diz_qual_git_e_o_que_fazer(self, tmp_path):
+        texto = config.aviso_do_git(tmp_path / ".git")
+        assert str(tmp_path / ".git") in texto
+        assert "Mova a pasta para fora" in texto

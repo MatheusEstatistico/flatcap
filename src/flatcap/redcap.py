@@ -110,7 +110,7 @@ def _requisitar(cfg: Config, payload: dict[str,str]) -> requests.Response:
         ) from erro
 
     if resposta.status_code == 403:
-        raise RedcapError("403: Token recusado")
+        raise RedcapError(_mensagem_do_403(_erro_no_corpo(resposta)))
     if resposta.status_code == 404:
         raise RedcapError("404: Endereço não encontrado")
 
@@ -130,6 +130,35 @@ def _erro_no_corpo(resposta: requests.Response) -> str | None:
     if isinstance(corpo, dict) and "error" in corpo:
         return str(corpo["error"])
     return None
+
+def _mensagem_do_403(erro: str | None) -> str:
+    """
+    Traduz o 403, que no REDCap tem duas causas e só uma é o token.
+
+    Até a 1.24.10 todo 403 virava «Token recusado», sem olhar o corpo. Mas o REDCap
+    também devolve 403 quando o token vale e falta, no projeto, o direito de
+    exportar pela API — a permissão que o `.env.example` chama de «a que se
+    esquece» —, e o `doctor` mandava trocar um token que estava certo. Por isso o
+    corpo é lido antes: a mensagem do REDCap que fala em exportar (em inglês, «You
+    do not have API Export privileges») é o caso da permissão; qualquer outra é
+    mostrada como veio; e, sem corpo, as duas causas vão juntas, a do token
+    primeiro, que é a mais comum.
+    """
+    permissao = "No projeto do REDCap: User Rights → API Export."
+    if erro is None:
+        return (
+            "403: o REDCap recusou a chamada sem dizer o motivo. Há duas causas possíveis:\n"
+            "  1. o token foi recusado: gere outro no menu API do REDCap e troque-o no .env;\n"
+            f"  2. o token vale e falta a ele o direito de exportar. {permissao}"
+        )
+    if "export" in erro.lower():
+        return (
+            "403: o REDCap aceitou o token, mas falta a ele o direito de exportar neste "
+            f"projeto. {permissao}\n"
+            "O token está certo: não o troque.\n"
+            f"Mensagem do REDCap: {erro}"
+        )
+    return f"403: o REDCap recusou a chamada: {erro}"
 
 def _conferir_status(resposta: requests.Response, contexto: str) -> None:
     """
