@@ -5320,7 +5320,7 @@ imprime quando a coluna de código tem uma célula vazia. Desceu para cá na
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*952 linhas.*
+*995 linhas.*
 
 O `dicionario.csv` — a decisão da reunião, escrita em um arquivo.
 
@@ -5433,7 +5433,7 @@ categoria no banco. A leitura parte só no `\n` (`linhas_do_texto`), o mesmo que
 
 ### `SEPARADOR_ROTULO`
 
-*linha 146*
+*linha 147*
 
 > Entre o valor que está no banco e o texto que sai na tabela:
 > `categorias_ordem = 1=Feminino|2=Masculino`.
@@ -5445,7 +5445,7 @@ categoria no banco. A leitura parte só no `\n` (`linhas_do_texto`), o mesmo que
 
 ### `_BOM`
 
-*linha 156*
+*linha 157*
 
 > O BOM vai no texto, e não na codificação da gravação, porque quem grava é o
 > `escrever_atomico` do `ficha.py` — que existe para o `projeto.yaml` e escreve
@@ -5457,13 +5457,13 @@ categoria no banco. A leitura parte só no `\n` (`linhas_do_texto`), o mesmo que
 
 ### `class DicionarioError(RuntimeError)`
 
-*linha 187*
+*linha 188*
 
 Falha ao ler ou escrever o `dicionario.csv`, já traduzida para o usuário.
 
 ### `class DicionarioInvalidoError(DicionarioError)`
 
-*linha 193*
+*linha 194*
 
 O arquivo existe e não dá para interpretar.
 
@@ -5472,24 +5472,24 @@ metade das variáveis, e nada na saída denunciaria a metade que faltou.
 
 #### `def __init__(self, mensagem, caminho)`
 
-*linha 201*
+*linha 202*
 
 ### `class Linha`
 
-*linha 207*
+*linha 208*
 
 Uma variável no dicionário.
 
 Imutável como todo dado que circula no FlatCap. A fusão não altera linha:
 ela escolhe entre a que existe e a proposta, e a que existe sempre ganha.
 
-*linha 218*
+*linha 219*
 
 > Os **códigos**, na ordem, do jeito que eles aparecem no banco. É por eles
 > que a descritiva casa a tabela com a coluna; o rótulo é outra coisa e mora
 > logo abaixo.
 
-*linha 225*
+*linha 226*
 
 > `(código, rótulo)`, só para os códigos que ganharam um. Pares e não `dict`
 > porque tudo o que circula no FlatCap é imutável, e um `dict` dentro de uma
@@ -5497,17 +5497,17 @@ ela escolhe entre a que existe e a proposta, e a que existe sempre ganha.
 
 #### `def analisavel(self)`
 
-*linha 231*
+*linha 232*
 
 Se esta variável entra na descritiva da Fase 5.
 
 #### `def tem_rotulos(self)`
 
-*linha 238*
+*linha 239*
 
 #### `def rotulo_de(self, codigo)`
 
-*linha 241*
+*linha 242*
 
 Como esta categoria se escreve na tabela e no gráfico.
 
@@ -5519,7 +5519,7 @@ valor **é** o rótulo, e não há nada a resolver.
 Quem chama não precisa saber qual das duas está lidando — que é a razão
 de isto ser um método aqui e não um `if` em cada lugar que imprime.
 
-*linha 255*
+*linha 256*
 
 > `1=` (o `=` digitado e o rótulo esquecido) cai no código. O
 > par continua guardado, porque é ele que permite à descritiva
@@ -5528,29 +5528,29 @@ de isto ser um método aqui e não um `if` em cada lugar que imprime.
 
 ### `class Fusao`
 
-*linha 264*
+*linha 265*
 
 O resultado de cruzar o dicionário que existe com o que o banco mostra agora.
 
 #### `def total(self)`
 
-*linha 278*
+*linha 279*
 
 #### `def mudou(self)`
 
-*linha 282*
+*linha 283*
 
 ### Localização
 
 ### `def caminho_do_dicionario(raiz)`
 
-*linha 289*
+*linha 290*
 
 ### Leitura
 
 ### `def ler(raiz)`
 
-*linha 296*
+*linha 297*
 
 Lê o `dicionario.csv` de um projeto. Devolve vazio quando o arquivo não existe.
 
@@ -5562,11 +5562,11 @@ Raises:
 
 ### `def ler_arquivo(caminho)`
 
-*linha 311*
+*linha 312*
 
 Lê um `dicionario.csv` a partir do caminho, sem passar pela pasta do projeto.
 
-*linha 323*
+*linha 324*
 
 > O nome não é aparado: ele é a chave que casa a linha com a coluna do banco,
 > e o `perfil` o grava exatamente como a coluna se chama — `Idade `, com o
@@ -5578,7 +5578,7 @@ Lê um `dicionario.csv` a partir do caminho, sem passar pela pasta do projeto.
 
 ### `def fundir(existentes, sugestoes)`
 
-*linha 371*
+*linha 372*
 
 Cruza o dicionário que já existe com o que o banco mostra agora.
 
@@ -5592,7 +5592,7 @@ estão mais no banco vão para o fim, na ordem em que estavam. Isso mantém o
 arquivo lado a lado com a planilha na tela — e junta no rodapé o que já não
 tem correspondência, em vez de deixar buracos no meio.
 
-*linha 398*
+*linha 399*
 
 > A linha que existe vence inteira; `no_banco` é o único campo que o
 > FlatCap mantém, porque não é decisão de ninguém — é um fato do banco.
@@ -5601,13 +5601,13 @@ tem correspondência, em vez de deixar buracos no meio.
 
 ### `def texto_do_dicionario(linhas, colunas)`
 
-*linha 424*
+*linha 425*
 
 Monta o conteúdo do arquivo. Sem tocar no disco, para o `--sim` poder mostrá-lo.
 
 ### `def escrever(raiz, fusao)`
 
-*linha 441*
+*linha 442*
 
 Grava o `dicionario.csv`. Escrita atômica, pela mesma razão do `projeto.yaml`:
 o arquivo guarda as decisões da reunião, e meio arquivo é pior do que nenhum.
@@ -5616,13 +5616,13 @@ o arquivo guarda as decisões da reunião, e meio arquivo é pior do que nenhum.
 
 ### `def _ler_texto(caminho)`
 
-*linha 454*
+*linha 455*
 
 Lê aceitando UTF-8 com e sem BOM, e cp1252 para o arquivo salvo pelo Excel.
 
 ### `def _tabela(texto, caminho)`
 
-*linha 467*
+*linha 468*
 
 Separa cabeçalho e registros, descobrindo o separador de campos.
 
@@ -5643,9 +5643,9 @@ O número de cada registro é a **linha do arquivo**, contando o cabeçalho
 explicativo — o que o editor de texto e o Excel mostram. Até a 1.13.0 era a
 posição depois dos comentários, e "linhas 2 e 4" eram as linhas 17 e 19.
 
-- *linha 508* — `except StopIteration:` — pragma: no cover - `conteudo` não vazio garante uma linha
+- *linha 509* — `except StopIteration:` — pragma: no cover - `conteudo` não vazio garante uma linha
 
-*linha 522*
+*linha 523*
 
 > `line_num` conta as linhas físicas que o leitor já consumiu, e um campo
 > entre aspas pode atravessar mais de uma; somado ao que foi pulado, é a
@@ -5653,7 +5653,7 @@ posição depois dos comentários, e "linhas 2 e 4" eram as linhas 17 e 19.
 
 ### `def linhas_do_texto(texto)`
 
-*linha 538*
+*linha 539*
 
 As linhas de um `.csv` do FlatCap, partidas só no `\n`, com o `\r` do fim tirado.
 
@@ -5667,7 +5667,7 @@ do dicionário em duas, e todo comando recusava com «A variável `Socorro` tem 
 
 ### `def linhas_de_comentario(linhas)`
 
-*linha 553*
+*linha 554*
 
 Quantas linhas do começo são cabeçalho explicativo: as começadas por `#` e as
 vazias, até a primeira que não é nenhuma das duas.
@@ -5682,30 +5682,30 @@ categoria some do documento e continua no `.csv`.
 
 ### `def _separador_de_campos(linhas)`
 
-*linha 573*
+*linha 574*
 
 `;` ou `,`. Decide pela linha de cabeçalho, que é a que tem os dois nomes fixos.
 
 ### `def _normalizar_nome(nome)`
 
-*linha 581*
+*linha 582*
 
 `Categorias_Ordem` e `categorias ordem` são a mesma coluna. O arquivo é editado
 no Excel, e o Excel ajuda a mudar maiúscula sem que ninguém peça.
 
 ### `def _sem_acento(texto)`
 
-*linha 590*
+*linha 591*
 
 ### `def _tipo(valor, variavel, numero, caminho)`
 
-*linha 595*
+*linha 596*
 
 Aceita `Categórica`, `CATEGORICA` e `categorica`; recusa o resto, dizendo o que vale.
 
 ### `def _lista(valor, separador_de_campos, aparar)`
 
-*linha 618*
+*linha 619*
 
 Quebra `Feminino|Masculino` — e também `Feminino;Masculino`, que é o que o
 roteiro escreve e o que sai quando o campo vem entre aspas de outra ferramenta.
@@ -5737,16 +5737,23 @@ descritiva avisa — `valor(es) no banco fora da ordem declarada` e
 a célula certa. O contrário não tem conserto: aparando, a categoria com
 espaço fica impossível de declarar, e nada na saída diz por quê.
 
+### `_PONTO_DE_MILHAR`
+
+*linha 672*
+
+> `1.000`, `2.500`, `12.345.678`: o ponto seguido de exatamente três dígitos, que
+> pode ser o milhar de quem escreve renda ou o decimal de quem escreve `1.000` por 1.
+
 ### `_SINAIS_DE_COMPARACAO`
 
-*linha 671*
+*linha 676*
 
 > Os sinais que sobram antes do `=` quando o valor do banco é uma comparação:
 > `>=60`, `<=60`, `!=0`.
 
 ### `def _categorias(valor, variavel, numero, caminho, separador_de_campos)`
 
-*linha 676*
+*linha 681*
 
 Separa `1=Feminino|2=Masculino` no código e no rótulo de cada categoria.
 
@@ -5797,7 +5804,7 @@ Raises:
     DicionarioInvalidoError: código repetido na mesma célula, `=` sem
         código antes dele, ou código que é só sinal de comparação.
 
-*linha 755*
+*linha 760*
 
 > `>=60` partido no primeiro `=` dá o código `>`: um código só de sinal de
 > comparação é um valor do banco que tem `=` dentro, e não tem como ser
@@ -5805,7 +5812,7 @@ Raises:
 
 ### `def _faixas(valor, variavel, numero, caminho, separador_de_campos)`
 
-*linha 795*
+*linha 800*
 
 As faixas precisam ser números em ordem crescente, e é aqui que isso é conferido.
 
@@ -5813,39 +5820,57 @@ Conferir na leitura e não na Fase 5 é deliberado: o erro é de digitação, e 
 momento de descobrir uma digitação errada é enquanto o arquivo está aberto na
 sua frente — não daqui a duas semanas, no meio da geração das tabelas.
 
+#### O ponto de milhar é recusado, e nunca lido
+
+A vírgula é o decimal, aqui como no resto do FlatCap, e o ponto é aceito como
+decimal para o arquivo que veio de ferramenta em inglês (`0.5|1.25`). Mas quem
+escreve faixa de renda escreve o milhar com ponto: até a 1.24.8,
+`0|1.000|2.500|5.000` era lido como 0, 1, 2,5 e 5, a renda saía inteira em
+«(acima da última faixa)», e o aviso dizia «60 casos fora das faixas», sem a
+causa. O ponto seguido de exatamente três dígitos tem duas leituras, e nada no
+arquivo diz qual é a certa: a leitura recusa e mostra as duas. Ler o ponto como
+milhar seria a mesma adivinhação ao contrário, e erraria o `1.000` de quem quis
+dizer 1. A vírgula fica de fora da recusa: `1,000` é 1, como em todo lugar.
+
+### `def _mensagem_ponto_de_milhar(parte, variavel, numero, caminho)`
+
+*linha 859*
+
+As leituras possíveis de `1.000` em `faixas`, para quem vai escolher uma.
+
 ### `def _booleano(valor)`
 
-*linha 838*
+*linha 881*
 
 `no_banco` ausente vale `sim`: um dicionário escrito à mão, ou herdado de uma
 versão anterior do formato, descreve variáveis que existem.
 
 ### `def _mensagem_campos_demais(caminho, numero, campos, valores)`
 
-*linha 849*
+*linha 892*
 
 ### Backend: escrita
 
 ### `def _com_no_banco(linha, presente)`
 
-*linha 867*
+*linha 910*
 
 ### `def _colunas_de(linhas)`
 
-*linha 882*
+*linha 925*
 
 As seis colunas do formato, mais as que o usuário tenha criado, na ordem em
 que apareceram.
 
 ### `def _escrever_categoria(linha, codigo)`
 
-*linha 895*
+*linha 938*
 
 ### `def _campo(linha, nome)`
 
-*linha 902*
+*linha 945*
 
-*linha 910*
+*linha 953*
 
 > Remonta `codigo=rotulo` para os que têm rótulo, e devolve o código
 > sozinho para os que não têm. É o que faz o arquivo voltar ao disco
@@ -5853,13 +5878,13 @@ que apareceram.
 > aqui também, e um `=` que some na primeira gravação é uma edição sua
 > desfeita pelo programa.
 
-*No módulo, linha 925:*
+*No módulo, linha 968:*
 
 > Usado pelo `perfil.py` para montar a sugestão sem conhecer o formato do arquivo.
 
 ### `class Sugestao`
 
-*linha 929*
+*linha 972*
 
 O que a automação propõe para uma variável, antes de encontrar o que já existe.
 
@@ -5869,7 +5894,7 @@ listas são separadas por `|`.
 
 #### `def como_linha(self)`
 
-*linha 944*
+*linha 987*
 
 ## `flatcap/perfil.py`
 

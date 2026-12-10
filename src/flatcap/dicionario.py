@@ -115,6 +115,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -668,6 +669,10 @@ def _lista(
     return tuple(parte for parte in partes if parte.strip())
 
 
+# `1.000`, `2.500`, `12.345.678`: o ponto seguido de exatamente três dígitos, que
+# pode ser o milhar de quem escreve renda ou o decimal de quem escreve `1.000` por 1.
+_PONTO_DE_MILHAR = re.compile(r"^-?\d{1,3}(?:\.\d{3})+$")
+
 # Os sinais que sobram antes do `=` quando o valor do banco é uma comparação:
 # `>=60`, `<=60`, `!=0`.
 _SINAIS_DE_COMPARACAO = "<>!"
@@ -805,6 +810,18 @@ def _faixas(
     Conferir na leitura e não na Fase 5 é deliberado: o erro é de digitação, e o
     momento de descobrir uma digitação errada é enquanto o arquivo está aberto na
     sua frente — não daqui a duas semanas, no meio da geração das tabelas.
+
+    ## O ponto de milhar é recusado, e nunca lido
+
+    A vírgula é o decimal, aqui como no resto do FlatCap, e o ponto é aceito como
+    decimal para o arquivo que veio de ferramenta em inglês (`0.5|1.25`). Mas quem
+    escreve faixa de renda escreve o milhar com ponto: até a 1.24.8,
+    `0|1.000|2.500|5.000` era lido como 0, 1, 2,5 e 5, a renda saía inteira em
+    «(acima da última faixa)», e o aviso dizia «60 casos fora das faixas», sem a
+    causa. O ponto seguido de exatamente três dígitos tem duas leituras, e nada no
+    arquivo diz qual é a certa: a leitura recusa e mostra as duas. Ler o ponto como
+    milhar seria a mesma adivinhação ao contrário, e erraria o `1.000` de quem quis
+    dizer 1. A vírgula fica de fora da recusa: `1,000` é 1, como em todo lugar.
     """
     partes = _lista(valor, separador_de_campos)
     if not partes:
@@ -812,6 +829,10 @@ def _faixas(
 
     numeros: list[float] = []
     for parte in partes:
+        if _PONTO_DE_MILHAR.match(parte):
+            raise DicionarioInvalidoError(
+                _mensagem_ponto_de_milhar(parte, variavel, numero, caminho), caminho
+            )
         try:
             numeros.append(float(parte.replace(",", ".")))
         except ValueError as erro:
@@ -833,6 +854,28 @@ def _faixas(
         )
 
     return partes
+
+
+def _mensagem_ponto_de_milhar(parte: str, variavel: str, numero: int, caminho: Path) -> str:
+    """As leituras possíveis de `1.000` em `faixas`, para quem vai escolher uma."""
+    inteiro = parte.replace(".", "")
+    inicio = (
+        f"A variável `{variavel}` (linha {numero} de {caminho.name}) tem `{parte}` em "
+        "`faixas`, "
+    )
+    if parte.count(".") > 1:
+        return (
+            inicio + f"com o ponto de milhar. O FlatCap não lê o ponto como milhar: "
+            f"escreva `{inteiro}`."
+        )
+    decimal = f"{float(parte):g}".replace(".", ",")
+    return (
+        inicio + "que pode ser lido de dois jeitos:\n"
+        f"  - {inteiro}, com o ponto de milhar: escreva `{inteiro}`;\n"
+        f"  - {decimal}, com o ponto decimal: escreva `{decimal}`.\n"
+        "O FlatCap não escolhe por você. A vírgula é o decimal, como no resto do "
+        "dicionário."
+    )
 
 
 def _booleano(valor: str | None) -> bool:
