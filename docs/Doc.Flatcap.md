@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1140 linhas.*
+*1142 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -1841,7 +1841,11 @@ rótulo da célula; o desta é dito pelo relatório da amostra, que sabe que a r
 última linha: um campo novo da `TabelaLida`, `ultima_em_destaque`. Ele não vem do `.csv`
 nem do manifesto, e nas outras tabelas fica desligado — o relatório das análises não muda.
 
-### 1.24.8 — o ano de dois dígitos e o caminho longo
+### 1.24.8 — o ano de dois dígitos, o caminho longo e os pós-testes
+
+**Os pós-testes entram nesta versão, por exceção ao versionamento semântico.** São função
+nova e pediriam uma 1.25; entraram na 1.24.8 porque foram mesclados antes do fechamento dela,
+e a 1.25.0 continua reservada para os mapas.
 
 **O ano de dois dígitos não vira o século errado em silêncio.** Uma data escrita `21/01/45`
 era lida como 2045: o `strptime` leva `00` a `68` para 2000 a 2068 e `69` a `99` para 1969 a
@@ -1890,8 +1894,6 @@ versões revisadas pela mesma regra (`nomes.encurtar_nome`).
 **Quando nem assim cabe, nada é criado.** Se a própria pasta do projeto já passa do limite,
 o `preparar` recusa o plano com um `CaminhoLongoError` — o caminho mais longo e quantos
 caracteres ele tem —, antes de qualquer escrita, em vez de deixar a pasta pela metade.
-
-### Versão a decidir — os pós-testes
 
 **Com três grupos ou mais, a comparação passa a dizer quais diferem.** A ANOVA, o
 Kruskal-Wallis, a ANOVA de medidas repetidas e o Friedman saíam com um p só, e a nota da
