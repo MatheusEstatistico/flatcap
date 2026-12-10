@@ -508,6 +508,16 @@ class TestCategoriasSugeridas:
         assert "categoria_com_barra" in _codigos(perfil)
 
 
+    def test_categoria_com_igual_fica_em_branco_e_avisa(self, perfilado):
+        """
+        REGRESSÃO da 1.24.9. O perfil propunha `<60|>=60`, e o dicionário lia o
+        `>=60` como o código `>` com o rótulo `60`: a tabela saía com uma categoria
+        `60` de n = 0 e o `>=60` no fim, com dois avisos que não apontavam a causa.
+        """
+        perfil = perfilado(bancos.com_categoria_com_igual())
+        assert _coluna(perfil, "faixa_etaria").categorias_sugeridas == ()
+        assert "categoria_com_igual" in _codigos(perfil)
+
 # ── Contagem, e a fidelidade ao arquivo ─────────────────────────────────────
 
 

@@ -120,6 +120,28 @@ class TestLeitura:
             ler_arquivo(caminho)
         assert SEPARADOR_LISTA in str(erro.value)
 
+    @pytest.mark.parametrize("valor", [">=60", "<=60", "!=60"])
+    def test_valor_com_igual_tem_mensagem_propria(self, tmp_path, valor):
+        """
+        REGRESSÃO da 1.24.9. `<60|>=60` era lido como `<60`, o código `>` com o
+        rótulo `60`: a tabela saía errada, com avisos que não diziam por quê.
+        """
+        caminho = _escrever(tmp_path, CABECALHO + f"faixa_etaria;;categorica;<60|{valor};;sim\n")
+        with pytest.raises(DicionarioInvalidoError) as erro:
+            ler_arquivo(caminho)
+        mensagem = str(erro.value)
+        assert f"`{valor}`" in mensagem
+        assert "60 ou mais" in mensagem
+        assert "em branco" in mensagem
+
+    def test_categoria_que_e_so_sinal_sem_igual_continua_valendo(self, tmp_path):
+        caminho = _escrever(tmp_path, CABECALHO + "v;;categorica;<|>;;sim\n")
+        assert ler_arquivo(caminho)[0].categorias_ordem == ("<", ">")
+
+    def test_rotulo_com_igual_continua_valendo(self, tmp_path):
+        caminho = _escrever(tmp_path, CABECALHO + "v;;categorica;1=Sim = confirmado|2=Não;;sim\n")
+        assert ler_arquivo(caminho)[0].categorias_ordem == ("1", "2")
+
     def test_arquivo_vazio_manda_regerar(self, tmp_path):
         caminho = _escrever(tmp_path, "")
         with pytest.raises(DicionarioInvalidoError) as erro:

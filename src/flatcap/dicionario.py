@@ -668,6 +668,11 @@ def _lista(
     return tuple(parte for parte in partes if parte.strip())
 
 
+# Os sinais que sobram antes do `=` quando o valor do banco é uma comparação:
+# `>=60`, `<=60`, `!=0`.
+_SINAIS_DE_COMPARACAO = "<>!"
+
+
 def _categorias(
     valor: str | None,
     variavel: str,
@@ -708,9 +713,21 @@ def _categorias(
     declarar a primeira. Com `=`, o sinal é a fronteira e o espaço ao redor dele
     é digitação: `1 = Feminino` é o código `1`.
 
+    ## Um valor com `=` não cabe aqui
+
+    Com a divisão no primeiro `=`, o valor `>=60` de uma faixa etária vira o
+    código `>` com o rótulo `60`, e não há como escrevê-lo de outro jeito. Até a
+    1.24.8 o perfil propunha `<60|>=60`, e a tabela saía com uma categoria `60`
+    de n = 0 e o `>=60` no fim, com dois avisos que não apontavam a causa. Agora o
+    perfil deixa a coluna em branco quando algum valor tem `=`, como já fazia com
+    o `|`, e a leitura recusa o código que é só sinal de comparação (`<`, `>`,
+    `!`), dizendo as duas saídas: recodificar o valor no banco ou deixar a lista
+    em branco. Um código como `IMC` de `IMC=30` não tem como ser distinguido de um
+    `1=Feminino`, e passa — por isso o perfil não o propõe.
+
     Raises:
-        DicionarioInvalidoError: código repetido na mesma célula, ou `=` sem
-            código antes dele.
+        DicionarioInvalidoError: código repetido na mesma célula, `=` sem
+            código antes dele, ou código que é só sinal de comparação.
     """
     partes = _lista(valor, separador_de_campos, aparar=False)
     codigos: list[str] = []
@@ -732,6 +749,24 @@ def _categorias(
                 f"2{SEPARADOR_ROTULO}Masculino\n\n"
                 "Se a coluna do banco já tem o texto, não precisa de sinal nenhum:\n"
                 f"  Feminino{SEPARADOR_LISTA}Masculino",
+                caminho,
+            )
+
+        # `>=60` partido no primeiro `=` dá o código `>`: um código só de sinal de
+        # comparação é um valor do banco que tem `=` dentro, e não tem como ser
+        # escrito aqui. Ver «Um valor com `=` não cabe em `categorias_ordem`».
+        if tem_rotulo and set(codigo) <= set(_SINAIS_DE_COMPARACAO):
+            raise DicionarioInvalidoError(
+                f"A variável `{variavel}` (linha {numero} de {caminho.name}) tem "
+                f"`{parte}` em `categorias_ordem`, e o `{SEPARADOR_ROTULO}` aí é lido "
+                f"como o sinal do rótulo: `{parte}` vira o código "
+                f"`{codigo}` com o rótulo `{rotulo}`.\n\n"
+                f"Um valor do banco com `{SEPARADOR_ROTULO}` dentro não tem como ser "
+                "escrito nesta coluna. Duas saídas:\n"
+                "  - recodifique o valor no banco, sem o sinal — `60 ou mais` no "
+                "lugar de `>=60` —, e escreva a lista com os valores novos;\n"
+                "  - ou deixe `categorias_ordem` em branco: as categorias saem na "
+                "ordem da frequência, com o valor do banco como rótulo.",
                 caminho,
             )
 
