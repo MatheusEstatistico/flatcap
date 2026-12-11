@@ -140,7 +140,7 @@ matrícula do projeto, como aparece no `flatcap listar`.
 |---|---|
 | `flatcap doctor` | Testa a configuração, a conexão com o REDCap, o `FLATCAP_ROOT` e as bibliotecas. |
 | `flatcap listar` | Lista as solicitações do REDCap e diz quais já viraram pasta local. |
-| `flatcap status` | Mostra os projetos que já têm pasta, com o status e o prazo de cada um. `--todos` mostra também os finalizados. |
+| `flatcap status` | Mostra os projetos que já têm pasta, com o status e o prazo de cada um, e numa segunda tabela os que ainda não têm prazo. `--todos` mostra também os finalizados. |
 | `flatcap status <id> --<status>` | Troca o status do projeto — `flatcap status 41 --finalizado`. |
 | `flatcap abrir <id>` | Abre a pasta do projeto no gerenciador de arquivos — `flatcap abrir 123` abre a `Projeto 123`. |
 | `flatcap novo <record_id>` | Cria a pasta do projeto a partir de uma solicitação, com o banco anexado. |
@@ -214,11 +214,24 @@ e não escreve nada.
 │  64 │ 20511     │ Paula Reis         │ Projeto 064 │ cálculo amostral          │ 12/11/2026 │
 │ 137 │ 00742     │ José Antônio de Sá │ Projeto 137 │ em andamento              │ ATRASADO   │
 └─────┴───────────┴────────────────────┴─────────────┴───────────────────────────┴────────────┘
+Sem prazo — escreva o `prazo:` no projeto.yaml
+┏━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃  id ┃ Matrícula ┃ Nome               ┃ Pasta local ┃ Status                    ┃
+┡━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│  23 │ 12346     │ Ana Lima           │ Projeto 023 │ não iniciado              │
+│  58 │ 31207     │ Maria Souza        │ Projeto 058 │ aguardando banco de dados │
+└─────┴───────────┴────────────────────┴─────────────┴───────────────────────────┘
 
 6 projetos · 1 atrasado · 2 sem prazo · 1 finalizado fora do painel.
 ```
 
-Com `flatcap status --todos`, os finalizados entram na tabela também.
+A primeira tabela traz todos os projetos em aberto. A segunda, embaixo dela, repete só os que
+ainda não têm o `prazo:` escrito, de qualquer status — a lista do que falta combinar. Ela não
+aparece quando todos têm prazo; o prazo que não é data (`semana que vem`) não entra nela,
+porque tem o aviso próprio.
+
+Com `flatcap status --todos`, os finalizados entram na primeira tabela também, mas não na
+segunda.
 
 O `status:` da ficha é um destes seis:
 

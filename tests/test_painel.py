@@ -251,6 +251,23 @@ class TestPrazo:
         assert _linha(painel, "6").prazo is None
         assert painel.sem_prazo == painel.linhas
 
+    def test_abertos_sem_prazo_de_qualquer_status_menos_o_finalizado(self, root):
+        """
+        A segunda tabela do `flatcap status`: qualquer status em aberto, o pronto e o
+        fora da lista também; não o finalizado, nem com `--todos`, nem o prazo que não é
+        data, nem o que tem data.
+        """
+        _projeto(root, "6", status="não iniciado")
+        _projeto(root, "41", status="pronto")
+        _projeto(root, "58", status="entregue")
+        _projeto(root, "70", status="finalizado")
+        _projeto(root, "80", prazo="semana que vem")
+        _projeto(root, "90", prazo="2026-11-04")
+
+        painel = montar_painel(root, agora=AGORA, com_finalizados=True)
+        assert [linha.record_id for linha in painel.abertos_sem_prazo] == ["6", "41", "58"]
+        assert [linha.record_id for linha in painel.sem_prazo] == ["6", "41", "58", "70"]
+
     def test_prazo_que_nao_e_data_fica_como_esta_escrito(self, root):
         """
         Não vira "sem prazo": alguém escreveu alguma coisa ali, e o painel precisa

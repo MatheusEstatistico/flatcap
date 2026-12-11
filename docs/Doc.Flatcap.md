@@ -1,6 +1,6 @@
 # FlatCap — a documentação
 
-> **Versão 1.24.9.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
+> **Versão 1.25.0.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
 > FlatCap é, como se instala, configura e usa, como as pastas se organizam, como o código se
 > divide, e como se testa e se fecha uma versão. A **Parte II** é gerada a partir do código:
 > todo docstring e todo comentário de `src/flatcap/`, módulo por módulo, na ordem do arquivo.
@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1226 linhas.*
+*1245 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -2018,6 +2018,25 @@ que a auditoria propôs: o `f_oneway(equal_var=False)` da ANOVA de Welch é da 1
 dá o IC do t dentro de 10⁻¹² do R — entre a 1.15 e a 1.16.3, quinze testes contra o R
 passavam da régua por até 2 × 10⁻¹¹. O job `minimos` do `conferir.yml` repete a instalação
 pelo piso, no Ubuntu com o Python 3.11, para que um piso não envelheça sem ninguém ver.
+
+### 1.25.0 — os projetos sem prazo
+
+**O `flatcap status` ganha uma segunda tabela, com os projetos em aberto que ainda não têm
+prazo.** O prazo é escrito à mão depois da reunião, e o projeto que ainda não o tem é o que
+falta combinar. Na tabela de sempre ele aparece com um `—` na coluna do prazo, e o resumo diz
+quantos são («2 sem prazo»), mas não quais: era preciso procurar os traços no meio de todas as
+linhas. A segunda tabela, embaixo da primeira, lista só esses, de qualquer status, com as
+colunas da primeira menos a do prazo, que ali seria um traço em toda linha.
+
+A primeira tabela não muda: o projeto sem prazo continua nela, porque ela é a resposta a «como
+está cada projeto?», e tirá-lo de lá o esconderia dessa pergunta. A segunda é uma lista, e não
+um filtro. Ela não aparece quando todos têm prazo, e deixa de fora duas coisas: o prazo que não
+é data (`semana que vem`), porque alguém escreveu alguma coisa ali e o aviso dele já diz o que
+fazer; e o `finalizado` do `--todos`, cujo prazo não falta a ninguém. O que entra nela é
+decidido no `painel.py`, pelo `Painel.abertos_sem_prazo`, e não na CLI, para uma interface
+gráfica mostrar a mesma lista. O `flatcap status <id>` continua com a tabela de um projeto só.
+
+Uma versão menor, e não um conserto: o comando passa a mostrar uma coisa que não mostrava.
 
 ## `flatcap/config.py`
 
@@ -4580,7 +4599,7 @@ encurtado (a extensão fica) para o caminho caber no limite do Windows e do Exce
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*374 linhas.*
+*395 linhas.*
 
 O `flatcap status`: o painel dos projetos que já têm pasta, com o status e o prazo — e,
 desde a 1.19.0, a troca do status de um deles.
@@ -4643,77 +4662,94 @@ dados, e não texto: é uma lista de `LinhaDoPainel`, com o prazo como data e o 
 um sim ou não. A CLI as desenha, e uma interface gráfica pode ordenar, filtrar e abrir a
 pasta de cada uma sem ler a tabela do terminal.
 
+### As duas tabelas
+
+Desde a 1.25.0, o `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
+dos projetos em aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
+`Painel.abertos_sem_prazo`. Eles continuam na primeira, com o `—` na coluna do prazo: a
+segunda é a lista do que falta combinar, para não precisar procurar os traços no meio da
+primeira.
+
 ### `_SEM_ATRASO`
 
-*linha 83*
+*linha 91*
 
 > Os status que não atrasam. O prazo é o do relatório: o projeto `pronto` já o tem, e o
 > `finalizado` também — este não aparece no painel, mas aparece no de um projeto só.
 
 ### `class LinhaDoPainel`
 
-*linha 89*
+*linha 97*
 
 Um projeto no painel: o que vai para cada coluna, ainda como dado.
 
-- *linha 94* — `pasta: Path` — a pasta do projeto: `.../00742 - José Antônio de Sá/Projeto 006`
+- *linha 102* — `pasta: Path` — a pasta do projeto: `.../00742 - José Antônio de Sá/Projeto 006`
 
-*linha 97*
+*linha 105*
 
 > O nome da ficha, e não o da pasta: o da pasta passou pela limpeza dos caracteres
 > que o Windows recusa, e o da ficha é o que o REDCap trouxe, com a sua correção.
 
-*linha 100*
+*linha 108*
 
 > Um dos do `projeto.STATUS`, na grafia de lá; ou, quando não é nenhum deles, o
 > que está escrito na ficha — e aí `status_reconhecido` é falso.
 
-*linha 105*
+*linha 113*
 
 > O `prazo:` como está escrito, quando ele não é uma data — `semana que vem`. Vazio
 > quando é uma data, e quando não há prazo nenhum.
 
 #### `def pasta_local(self)`
 
-*linha 111*
+*linha 119*
 
 `Projeto 006` — a coluna "Pasta local" do `flatcap listar`.
 
 #### `def sem_prazo(self)`
 
-*linha 118*
+*linha 126*
 
 ### `class Painel`
 
-*linha 123*
+*linha 131*
 
 O painel inteiro, decidido. É daqui que sai a tabela do `flatcap status`.
 
-- *linha 130* — `finalizados: int = 0` — os que ficaram fora do painel
+- *linha 138* — `finalizados: int = 0` — os que ficaram fora do painel
 
-- *linha 131* — `ilegiveis: tuple[Path, ...] = ()` — as pastas de projeto cuja ficha não abre
+- *linha 139* — `ilegiveis: tuple[Path, ...] = ()` — as pastas de projeto cuja ficha não abre
 
-- *linha 132* — `antigas: tuple[Path, ...] = ()` — as pastas de cliente no formato anterior à 1.1.0
+- *linha 140* — `antigas: tuple[Path, ...] = ()` — as pastas de cliente no formato anterior à 1.1.0
 
 #### `def atrasados(self)`
 
-*linha 135*
+*linha 143*
 
 #### `def sem_prazo(self)`
 
-*linha 139*
+*linha 147*
+
+#### `def abertos_sem_prazo(self)`
+
+*linha 151*
+
+Os projetos em aberto — de qualquer status, menos o `finalizado` — sem prazo
+nenhum escrito: a segunda tabela do `flatcap status`. O prazo que não é data não
+entra: alguém escreveu alguma coisa ali, e o aviso dele já diz o que fazer. O
+`finalizado` do `--todos` também não: o prazo dele não falta a ninguém.
 
 #### `def status_fora_da_lista(self)`
 
-*linha 143*
+*linha 164*
 
 #### `def prazos_que_nao_sao_data(self)`
 
-*linha 147*
+*linha 168*
 
 ### `def montar_painel(root, agora, com_finalizados)`
 
-*linha 151*
+*linha 172*
 
 Lê todas as fichas do `FLATCAP_ROOT` e monta o painel. Não escreve nada.
 
@@ -4726,7 +4762,7 @@ Args:
 
 ### `def painel_do_projeto(raiz, agora)`
 
-*linha 185*
+*linha 206*
 
 O painel de um projeto só — o do `flatcap status <id>` sem opção de status. Não
 escreve nada.
@@ -4747,14 +4783,14 @@ Raises:
 
 ### `def _linha(ficha, hoje)`
 
-*linha 206*
+*linha 227*
 
 A linha de um projeto, lida da ficha: o status na grafia da lista, o prazo como data
 e o atraso decidido.
 
 ### `def _ordem(linha)`
 
-*linha 226*
+*linha 247*
 
 A ordem do `flatcap listar`: pelo `record_id`, como número — o `6` antes do `41`.
 
@@ -4766,54 +4802,54 @@ vai para o fim, em ordem alfabética. A pasta desempata: dois projetos com o mes
 
 ### `class TrocaDeStatus`
 
-*linha 243*
+*linha 264*
 
 A troca do `status:` de um projeto, decidida e ainda não escrita.
 
 Imutável como o plano de todo comando: o que a CLI mostra é o que o `executar_troca`
 escreve.
 
-- *linha 251* — `ficha: Ficha` — a ficha como estava ao decidir: o status de antes sai dela
+- *linha 272* — `ficha: Ficha` — a ficha como estava ao decidir: o status de antes sai dela
 
-- *linha 252* — `novo: str` — um dos do `projeto.STATUS`, na grafia de lá
+- *linha 273* — `novo: str` — um dos do `projeto.STATUS`, na grafia de lá
 
-- *linha 253* — `quando: datetime` — a data e a hora da linha do histórico
+- *linha 274* — `quando: datetime` — a data e a hora da linha do histórico
 
 #### `def raiz(self)`
 
-*linha 256*
+*linha 277*
 
 #### `def anterior(self)`
 
-*linha 260*
+*linha 281*
 
 O status de antes como está escrito na ficha — `Em Andamento`, `novo`,
 `entregue` —, que é o que vai para o histórico.
 
 #### `def anterior_reconhecido(self)`
 
-*linha 268*
+*linha 289*
 
 O status de antes na grafia do `projeto.STATUS`; `None` quando não é nenhum
 deles. É o que a CLI oferece para voltar atrás.
 
 #### `def muda(self)`
 
-*linha 276*
+*linha 297*
 
 Falso quando o projeto já está no status pedido — e aí nada se escreve.
 
 ### `class ResultadoDaTroca`
 
-*linha 284*
+*linha 305*
 
 O que a troca de fato escreveu.
 
-- *linha 289* — `trocado: bool = False` — o `status:` da ficha mudou nesta execução
+- *linha 310* — `trocado: bool = False` — o `status:` da ficha mudou nesta execução
 
 ### `def preparar_troca(root, identificador, status, agora)`
 
-*linha 293*
+*linha 314*
 
 Decide a troca de status de um projeto. Não escreve nada.
 
@@ -4833,7 +4869,7 @@ Raises:
 
 ### `def executar_troca(troca)`
 
-*linha 320*
+*linha 341*
 
 Escreve a troca — o `status:` da ficha e a linha do histórico. Não decide mais nada.
 
@@ -4854,7 +4890,7 @@ Raises:
 
 ### `def _acao_do_historico(troca)`
 
-*linha 352*
+*linha 373*
 
 "`flatcap status 41` — Status de `em andamento` para `finalizado`."
 
@@ -20580,7 +20616,7 @@ o vigente.
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*5120 linhas.*
+*5153 linhas.*
 
 Interface de linha de comando do FlatCap.
 
@@ -20872,14 +20908,14 @@ Com o &lt;id> e sem opção, mostra a linha do projeto — mesmo finalizado.
 
 ### `def _mostrar_o_projeto(cfg, identificador)`
 
-*linha 741*
+*linha 743*
 
 `flatcap status 41`: a linha do projeto, na tabela do painel — o finalizado também —,
 e como trocar o status dele.
 
 ### `def _trocar_o_status(cfg, identificador, novo)`
 
-*linha 772*
+*linha 774*
 
 `flatcap status 41 --finalizado`: escreve na hora, e diz como voltar.
 
@@ -20889,17 +20925,17 @@ status de antes e o comando que o devolve.
 
 ### `def _cabecalho_da_troca(troca)`
 
-*linha 829*
+*linha 831*
 
 ### `def _texto_do_status(status, reconhecido)`
 
-*linha 837*
+*linha 839*
 
 O status na cor dele, como na coluna do painel; o que não é da lista, em magenta.
 
 ### `def _tabela_do_status(painel)`
 
-*linha 846*
+*linha 848*
 
 As quatro colunas do `listar` que dizem de quem é a pasta, e as duas que dizem
 como o projeto está.
@@ -20911,28 +20947,36 @@ Com uns 95 caracteres de largura, cada projeto cabe numa linha. Num terminal mai
 estreito, o nome e o status quebram entre palavras, e o resto não quebra; o
 `min_width` do nome impede que ele vire uma coluna de uma letra por linha.
 
+### `def _tabela_dos_sem_prazo(painel)`
+
+*linha 881*
+
+A segunda tabela do `flatcap status`: os projetos em aberto, de qualquer status, sem
+o `prazo:` escrito. As colunas da primeira menos a do prazo, que aqui seria um traço
+em toda linha; o título diz o que eles têm em comum e o que escrever.
+
 ### `def _celula_do_status(linha)`
 
-*linha 879*
+*linha 912*
 
 Um dos status do `projeto.STATUS`, na grafia de lá e na cor dele; o que não é
 nenhum deles, como está escrito na ficha, em magenta.
 
 ### `def _celula_do_prazo(linha)`
 
-*linha 889*
+*linha 922*
 
 A data final, ou ATRASADO quando ela passou sem o projeto estar pronto.
 
 ### `def _resumo_do_status(painel)`
 
-*linha 902*
+*linha 935*
 
 Uma linha com o que exige atenção, como a do `listar`.
 
 ### `def _avisos_do_status(painel)`
 
-*linha 932*
+*linha 965*
 
 O que está no painel sem poder ser lido, e o que ficou fora dele — cada um com o
 que fazer.
@@ -20944,7 +20988,7 @@ aparecer na tabela, e aparecem aqui.
 
 ### `def abrir(identificador, env)`
 
-*linha 1005*
+*linha 1038*
 
 Abre a pasta do projeto no gerenciador de arquivos: o Explorer, o Finder ou o do Linux.
 
@@ -20953,18 +20997,18 @@ quando não há gerenciador de arquivos que o abra — numa sessão por SSH, por
 
 ### `def _abrir_no_gerenciador(pasta)`
 
-*linha 1042*
+*linha 1075*
 
 Entrega a pasta ao programa do sistema que abre pastas.
 
 A saída do `xdg-open` vai para o nada, e não para um cano: o gerenciador de arquivos
 que ele lança herda o cano, e o `subprocess.run` esperaria a janela fechar.
 
-- *linha 1050* — `os.startfile(pasta)` — type: ignore[attr-defined]  # só existe no Windows
+- *linha 1083* — `os.startfile(pasta)` — type: ignore[attr-defined]  # só existe no Windows
 
 ### `def novo(record_id, sim, env)`
 
-*linha 1062*
+*linha 1095*
 
 Cria a pasta do projeto a partir de uma solicitação do REDCap.
 POR PADRÃO APENAS SIMULA:
@@ -20973,14 +21017,14 @@ POR PADRÃO APENAS SIMULA:
 
 ### `def _cabecalho_do_plano(plano)`
 
-*linha 1140*
+*linha 1173*
 
 Uma linha identificando de quem é a solicitação, antes de desenhar a árvore.
 Confirma que o `record_id` digitado é mesmo o cliente que você tinha em mente.
 
 ### `def _arvore_do_plano(cfg, plano)`
 
-*linha 1153*
+*linha 1186*
 
 Desenha exatamente o que `executar` criaria, lendo o próprio `Plano`.
 
@@ -20993,7 +21037,7 @@ diferentes, e só uma delas pede conferência antes do `--sim`.
 
 ### `def amostragem(identificador, titulo, template, sim, env)`
 
-*linha 1203*
+*linha 1236*
 
 Calcula o tamanho da amostra e escreve o relatório da amostra.
 
@@ -21016,14 +21060,14 @@ e não fala com o REDCap.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 1248*
+*linha 1281*
 
 > O `python-docx` entra só na execução, dentro do `executar_amostragem`. O
 > `pandas` não entra nunca: a amostragem da v1 não abre banco.
 
 ### `def _cabecalho_da_amostragem(plano)`
 
-*linha 1365*
+*linha 1398*
 
 Quem, e o que esta rodada faz: escrever o modelo, ou fazer a conta.
 
@@ -21033,7 +21077,7 @@ confeririam depois de executar.
 
 ### `def _modelo_do_desenho(plano)`
 
-*linha 1407*
+*linha 1440*
 
 O `desenho.yaml` que a primeira rodada escreve, inteiro.
 
@@ -21042,7 +21086,7 @@ simulação existe para mostrar o que seria gravado.
 
 ### `def _tabela_da_amostragem(amostragem)`
 
-*linha 1421*
+*linha 1454*
 
 A conta, linha por linha, como sai no `tamanho.csv` e no documento.
 
@@ -21051,7 +21095,7 @@ no fim.
 
 ### `def _arvore_da_amostragem(plano)`
 
-*linha 1442*
+*linha 1475*
 
 Desenha o que `executar_amostragem` escreveria, lendo o próprio plano.
 
@@ -21059,7 +21103,7 @@ Desenha o que `executar_amostragem` escreveria, lendo o próprio plano.
 
 ### `def dados_adicionar(identificador, caminho, sim, env)`
 
-*linha 1493*
+*linha 1526*
 
 Registra uma nova versão do banco na pasta do projeto.
 
@@ -21071,7 +21115,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para executar.
 
 ### `def dados_listar(identificador, rapido, env)`
 
-*linha 1565*
+*linha 1598*
 
 Mostra a linha do tempo das versões do banco de um projeto.
 
@@ -21081,27 +21125,27 @@ presente na pasta que a ficha desconhece.
 
 ### `def _cabecalho_dos_dados(plano)`
 
-*linha 1613*
+*linha 1646*
 
 ### `def _cabecalho_da_ficha(tempo)`
 
-*linha 1622*
+*linha 1655*
 
 ### `def _arvore_da_adicao(plano)`
 
-*linha 1632*
+*linha 1665*
 
 Desenha o que `executar_adicao` faria, lendo o próprio plano.
 
 ### `def _tabela_da_linha_do_tempo(tempo)`
 
-*linha 1681*
+*linha 1714*
 
 A cronologia. Nomes de arquivo entram como `Text` pelo mesmo motivo de sempre.
 
 ### `def _divergencias(tempo)`
 
-*linha 1725*
+*linha 1758*
 
 As três formas de a ficha e o disco discordarem, cada uma com o que fazer.
 
@@ -21109,7 +21153,7 @@ As três formas de a ficha e o disco discordarem, cada uma com o que fazer.
 
 ### `def perfil(identificador, aba, rapido, sim, env)`
 
-*linha 1786*
+*linha 1819*
 
 Descreve o banco e prepara a reunião com o cliente.
 
@@ -21123,7 +21167,7 @@ ficam intactas, e só entram as variáveis novas.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 1821*
+*linha 1854*
 
 > O `pandas` sai de dentro deste import e não do topo do arquivo: ele custa uns
 > 0,4 s para carregar, contra 0,08 s do typer com o rich. O `listar`, que roda
@@ -21131,35 +21175,35 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_perfil(perfil)`
 
-*linha 1880*
+*linha 1913*
 
 Quem, qual arquivo, e se dá para confiar nele. Nessa ordem.
 
-*linha 1905*
+*linha 1938*
 
 > As colunas que o leitor converteu: é uma decisão dele, e decisão do leitor
 > sai escrita, como o separador e a codificação. Ver o `banco.py`.
 
 ### `def _tabela_do_perfil(perfil)`
 
-*linha 1925*
+*linha 1958*
 
 Uma linha por variável. Valores do banco entram como `Text`, nunca como string
 crua, pelo mesmo motivo do `listar`.
 
 ### `def _achados_no_terminal(perfil)`
 
-*linha 1961*
+*linha 1994*
 
 Os achados agrupados pelo que fazer com eles, do mais urgente para o menos.
 
 ### `def _lista_de_achados(achados)`
 
-*linha 1998*
+*linha 2031*
 
 ### `def _arvore_do_perfil(plano)`
 
-*linha 2013*
+*linha 2046*
 
 Desenha o que `executar_perfil` escreveria, lendo o próprio plano.
 
@@ -21167,7 +21211,7 @@ Desenha o que `executar_perfil` escreveria, lendo o próprio plano.
 
 ### `def descritiva(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 2052*
+*linha 2085*
 
 Gera a análise descritiva obedecendo ao dicionario.csv.
 
@@ -21184,7 +21228,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2094*
+*linha 2127*
 
 > Mesmo motivo do `perfil`: o `pandas` custa perto de meio segundo para
 > carregar e o `matplotlib` outro tanto. O `listar`, que roda várias vezes por
@@ -21192,7 +21236,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_descritiva(plano)`
 
-*linha 2139*
+*linha 2172*
 
 O que a descritiva mostra antes de escrever — no comando dela e no `analisar`.
 
@@ -21203,13 +21247,13 @@ análises seguintes têm a sua `_mostrar_*` pelo mesmo motivo.
 
 ### `def _cabecalho_da_descritiva(plano)`
 
-*linha 2157*
+*linha 2190*
 
 Quem, qual banco, se dá para confiar nele, e quanto do dicionário entra.
 
 ### `def _tabela_da_descritiva(descritiva)`
 
-*linha 2201*
+*linha 2234*
 
 Uma linha por variável, com os arquivos que ela gera.
 
@@ -21218,7 +21262,7 @@ responde "de qual variável saiu este .csv?" antes de o .csv existir.
 
 ### `def _fora_da_descritiva(descritiva)`
 
-*linha 2238*
+*linha 2271*
 
 As variáveis que não geraram artefato, e por quê.
 
@@ -21227,7 +21271,7 @@ relatório" e "ninguém reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_da_descritiva(plano)`
 
-*linha 2264*
+*linha 2297*
 
 Desenha o que `executar_descritiva` escreveria, lendo o próprio plano.
 
@@ -21235,7 +21279,7 @@ Desenha o que `executar_descritiva` escreveria, lendo o próprio plano.
 
 ### `def normalidade(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 2319*
+*linha 2352*
 
 Testa a normalidade das variáveis numéricas do dicionario.csv.
 
@@ -21254,7 +21298,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2363*
+*linha 2396*
 
 > Mesmo motivo do `perfil` e da `descritiva`: `pandas`, `scipy` e `matplotlib`
 > custam perto de um segundo somados, e o `listar`, que roda várias vezes por
@@ -21262,19 +21306,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_normalidade(plano)`
 
-*linha 2408*
+*linha 2441*
 
 O que a normalidade mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_normalidade(plano)`
 
-*linha 2422*
+*linha 2455*
 
 Quem, qual banco, se dá para confiar nele, e quantas variáveis entram.
 
 ### `def _tabela_da_normalidade(normalidade)`
 
-*linha 2468*
+*linha 2501*
 
 Uma linha por variável, na mesma ordem e com os mesmos números do `.csv`.
 
@@ -21283,7 +21327,7 @@ e uma tabela que o escondesse deixaria a coluna `p` parecer uma resposta. Pelo
 mesmo motivo a assimetria e a curtose vêm **antes** do W e do p, e não depois:
 elas medem o tamanho do desvio e não mudam com o tamanho da amostra.
 
-*linha 2488*
+*linha 2521*
 
 > A tabela do terminal lê as mesmas células do `.csv` que vai para o disco, e
 > não reformata número nenhum: dois formatadores para a mesma grandeza é como
@@ -21291,7 +21335,7 @@ elas medem o tamanho do desvio e não mudam com o tamanho da amostra.
 
 ### `def _nota_da_normalidade(normalidade)`
 
-*linha 2517*
+*linha 2550*
 
 A frase que impede a tabela de ser lida como um veredito.
 
@@ -21302,7 +21346,7 @@ vira leitura de conferência.
 
 ### `def _fora_da_normalidade(normalidade)`
 
-*linha 2565*
+*linha 2598*
 
 As variáveis que não entraram, e por quê.
 
@@ -21312,7 +21356,7 @@ lista é o que impede a pergunta "por que `sexo` não está na tabela?".
 
 ### `def _arvore_da_normalidade(plano)`
 
-*linha 2592*
+*linha 2625*
 
 Desenha o que `executar_normalidade` escreveria, lendo o próprio plano.
 
@@ -21320,7 +21364,7 @@ Desenha o que `executar_normalidade` escreveria, lendo o próprio plano.
 
 ### `def cruzamento(identificador, aba, rapido, sim, env)`
 
-*linha 2653*
+*linha 2686*
 
 Cruza pares de variáveis categóricas: uma tabela por par.
 
@@ -21342,26 +21386,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2696*
+*linha 2729*
 
 > O `pandas` entra aqui dentro, como em todo comando que abre o banco: o
 > `listar`, que roda várias vezes por dia, não deve pagar por ele.
 
 ### `def _mostrar_cruzamento(plano)`
 
-*linha 2734*
+*linha 2767*
 
 O que o cruzamento mostra antes de escrever — no comando dele e no `analisar`.
 
 ### `def _cabecalho_do_cruzamento(plano)`
 
-*linha 2746*
+*linha 2779*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_do_cruzamento(par)`
 
-*linha 2788*
+*linha 2821*
 
 A tabela de um par, com as mesmas células do `.csv`.
 
@@ -21370,19 +21414,19 @@ deste comando, e a simulação existe para você ler o que vai para o documento
 antes de escrevê-lo. A linha do `Total` em negrito e a `(sem informação)`
 apagada são as mesmas marcas que o `.docx` vai dar a elas.
 
-*linha 2799*
+*linha 2832*
 
 > `Text` no título e nos cabeçalhos, e não a string: são rótulos do
 > dicionário, e um `Idade [anos]` perderia o colchete como marcação do rich —
 > o cuidado que o `_abortar` já toma com as mensagens de erro.
 
-*linha 2814*
+*linha 2847*
 
 > A soma é a última linha; uma categoria `Total` no meio não é ela.
 
 ### `def _arvore_do_cruzamento(plano)`
 
-*linha 2824*
+*linha 2857*
 
 Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
@@ -21390,7 +21434,7 @@ Desenha o que `executar_cruzamento` escreveria, lendo o próprio plano.
 
 ### `def associacao(identificador, aba, rapido, sim, env)`
 
-*linha 2868*
+*linha 2901*
 
 Testa a associação entre pares de variáveis categóricas.
 
@@ -21415,26 +21459,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 2914*
+*linha 2947*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_associacao(plano)`
 
-*linha 2952*
+*linha 2985*
 
 O que a associação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_associacao(plano)`
 
-*linha 2964*
+*linha 2997*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_associacao(associacao)`
 
-*linha 3006*
+*linha 3039*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21443,11 +21487,11 @@ dois formatadores para o mesmo p é como o terminal diz `0.042` enquanto o
 arquivo diz `0,042`. O p abaixo de 0,05 sai em negrito: é o destaque de quem
 lê a simulação, e ele fica no terminal — o documento não marca nada.
 
-- *linha 3019* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
+- *linha 3052* — `if posicao in (2, 4, 5):` — n, p-valor e V: números, à direita
 
 ### `def _nota_da_associacao(associacao)`
 
-*linha 3042*
+*linha 3075*
 
 Por que cada par foi para o teste em que foi, e quantos testes são.
 
@@ -21457,7 +21501,7 @@ ir para o documento.
 
 ### `def _arvore_da_associacao(plano)`
 
-*linha 3079*
+*linha 3112*
 
 Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
@@ -21465,7 +21509,7 @@ Desenha o que `executar_associacao` escreveria, lendo o próprio plano.
 
 ### `def correlacao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3122*
+*linha 3155*
 
 Correlaciona pares de variáveis: Pearson, Spearman ou Kendall.
 
@@ -21493,7 +21537,7 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3175*
+*linha 3208*
 
 > O `pandas`, o `scipy` e o `matplotlib` entram aqui dentro, como em todo
 > comando que abre o banco: o `listar`, que roda várias vezes por dia, não deve
@@ -21501,19 +21545,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_correlacao(plano)`
 
-*linha 3216*
+*linha 3249*
 
 O que a correlação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_correlacao(plano)`
 
-*linha 3228*
+*linha 3261*
 
 Quem, qual banco, se dá para confiar nele, e quantos pares entram.
 
 ### `def _tabela_da_correlacao(correlacao)`
 
-*linha 3270*
+*linha 3303*
 
 Uma linha por par, com as mesmas células do `.csv`.
 
@@ -21523,11 +21567,11 @@ o arquivo diz `0,31`. O p abaixo de 0,05 sai em negrito, e o método escrito na
 ficha contra a regra sai em amarelo: são destaques de quem lê a simulação, e
 ficam no terminal — o documento não marca nada.
 
-- *linha 3284* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
+- *linha 3317* — `if posicao in (2, 4, 5, 6):` — n, coeficiente, IC e p-valor: números, à direita
 
 ### `def _nota_da_correlacao(correlacao)`
 
-*linha 3309*
+*linha 3342*
 
 Por que cada par foi para o método em que foi, e quantos testes são.
 
@@ -21538,7 +21582,7 @@ a regra teria escolhido.
 
 ### `def _arvore_da_correlacao(plano)`
 
-*linha 3353*
+*linha 3386*
 
 Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
@@ -21546,7 +21590,7 @@ Desenha o que `executar_correlacao` escreveria, lendo o próprio plano.
 
 ### `def comparacao(identificador, aba, rapido, sim, env)`
 
-*linha 3411*
+*linha 3444*
 
 Compara: contra um valor de referência, entre grupos ou entre medidas.
 
@@ -21584,26 +21628,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 3470*
+*linha 3503*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_comparacao(plano)`
 
-*linha 3508*
+*linha 3541*
 
 O que a comparação mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_comparacao(plano)`
 
-*linha 3521*
+*linha 3554*
 
 Quem, qual banco, se dá para confiar nele, e quantos itens entram.
 
 ### `def _tabelas_da_comparacao(comparacao)`
 
-*linha 3563*
+*linha 3596*
 
 Uma tabela por delineamento, com as mesmas células do `.csv`.
 
@@ -21617,18 +21661,18 @@ O p abaixo de 0,05 sai em negrito, e a linha sem teste ou com o método escrito
 contra a regra sai com a coluna `teste` em amarelo: são destaques de quem lê a
 simulação, e ficam no terminal — o documento não marca nada.
 
-*linha 3580*
+*linha 3613*
 
 > n, referência e p-valor: números, à direita. Pelo nome, e não pela posição —
 > cada delineamento tem as suas colunas.
 
-*linha 3584*
+*linha 3617*
 
 > O pós-teste fica no `.csv` e no documento; aqui, uma frase por item, na nota.
 
 ### `def _nota_da_comparacao(comparacao)`
 
-*linha 3625*
+*linha 3658*
 
 Por que cada item foi para o teste em que foi, e quantos testes são.
 
@@ -21639,7 +21683,7 @@ escolheu um teste que ainda não existe, a frase sai em amarelo.
 
 ### `def _arvore_da_comparacao(plano)`
 
-*linha 3673*
+*linha 3706*
 
 Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
@@ -21647,7 +21691,7 @@ Desenha o que `executar_comparacao` escreveria, lendo o próprio plano.
 
 ### `def regressao(identificador, aba, sem_graficos, rapido, sim, env)`
 
-*linha 3729*
+*linha 3762*
 
 Ajusta modelos de regressão: linear simples, linear múltipla ou logística.
 
@@ -21677,42 +21721,42 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _mostrar_regressao(plano)`
 
-*linha 3820*
+*linha 3853*
 
 O que a regressão mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_regressao(plano)`
 
-*linha 3834*
+*linha 3867*
 
 Quem, qual banco, se dá para confiar nele, e quantos modelos entram.
 
 ### `def _tabela_da_regressao(regressao)`
 
-*linha 3876*
+*linha 3909*
 
 O resumo, uma linha por modelo, com as mesmas células do `regressao.csv`. O p
 do modelo abaixo de 0,05 sai em negrito, e o modelo que não saiu, em amarelo.
 
-- *linha 3885* — `if posicao in (3, 6):` — n e p-valor: números, à direita
+- *linha 3918* — `if posicao in (3, 6):` — n e p-valor: números, à direita
 
 ### `def _tabelas_dos_coeficientes(regressao)`
 
-*linha 3902*
+*linha 3935*
 
 Uma tabela por modelo ajustado, com as células do `coef_*.csv` dele e o título
 dele em cima. A linha da categoria de referência sai apagada.
 
 ### `def _nota_da_regressao(regressao)`
 
-*linha 3929*
+*linha 3962*
 
 Por que cada modelo é o que é — as mesmas frases das notas do `.csv` —, e
 quantos saíram.
 
 ### `def _arvore_da_regressao(plano)`
 
-*linha 3960*
+*linha 3993*
 
 Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
@@ -21720,7 +21764,7 @@ Desenha o que `executar_regressao` escreveria, lendo o próprio plano.
 
 ### `def caracterizacao(identificador, aba, rapido, sim, env)`
 
-*linha 4022*
+*linha 4055*
 
 Monta a Tabela 1: a caracterização dos participantes, por grupo.
 
@@ -21750,26 +21794,26 @@ Rodar de novo arquiva a rodada anterior inteira em `2. Versões antigas/`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4073*
+*linha 4106*
 
 > O `pandas` e o `scipy` entram aqui dentro, como em todo comando que abre o
 > banco: o `listar`, que roda várias vezes por dia, não deve pagar por eles.
 
 ### `def _mostrar_caracterizacao(plano)`
 
-*linha 4115*
+*linha 4148*
 
 O que a caracterização mostra antes de escrever — no comando dela e no `analisar`.
 
 ### `def _cabecalho_da_caracterizacao(plano)`
 
-*linha 4128*
+*linha 4161*
 
 Quem, qual banco, se dá para confiar nele, e quantas tabelas entram.
 
 ### `def _tabelas_da_caracterizacao(caracterizacao)`
 
-*linha 4170*
+*linha 4203*
 
 Uma tabela por item, com as mesmas células do `.csv`, e o rodapé dela embaixo.
 
@@ -21779,11 +21823,11 @@ documento. O p abaixo de 0,05 sai em negrito, e a linha sem teste numa tabela qu
 leva o p sai com o traço apagado: são destaques de quem lê a simulação, e ficam no
 terminal.
 
-- *linha 4190* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
+- *linha 4223* — `if csv.com_p and posicao == len(csv.cabecalho) - 1:` — o p: número, à direita
 
 ### `def _nota_da_caracterizacao(caracterizacao)`
 
-*linha 4212*
+*linha 4245*
 
 Por que cada linha saiu na forma e no teste em que saiu, e quantos testes são.
 
@@ -21793,7 +21837,7 @@ documento. A linha sem teste numa tabela que leva o p sai em amarelo.
 
 ### `def _arvore_da_caracterizacao(plano)`
 
-*linha 4247*
+*linha 4280*
 
 Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
@@ -21801,50 +21845,50 @@ Desenha o que `executar_caracterizacao` escreveria, lendo o próprio plano.
 
 ### `class _Tela`
 
-*linha 4293*
+*linha 4326*
 
 O que o terminal sabe de uma análise: como mostrá-la antes de escrever, a frase
 de depois de escrita e a linha dela na tabela do lote.
 
 ### `def _sem_teste(quantos)`
 
-*linha 4304*
+*linha 4337*
 
 ### `def _resumo_da_descritiva(plano)`
 
-*linha 4308*
+*linha 4341*
 
 ### `def _resumo_da_normalidade(plano)`
 
-*linha 4315*
+*linha 4348*
 
 ### `def _resumo_do_cruzamento(plano)`
 
-*linha 4323*
+*linha 4356*
 
 ### `def _resumo_da_associacao(plano)`
 
-*linha 4328*
+*linha 4361*
 
 ### `def _resumo_da_correlacao(plano)`
 
-*linha 4336*
+*linha 4369*
 
 ### `def _resumo_da_regressao(plano)`
 
-*linha 4344*
+*linha 4377*
 
 ### `def _resumo_da_comparacao(plano)`
 
-*linha 4353*
+*linha 4386*
 
 ### `def _resumo_da_caracterizacao(plano)`
 
-*linha 4361*
+*linha 4394*
 
 ### `_NA_TELA`
 
-*linha 4369*
+*linha 4402*
 
 > Pelo nome da análise, o mesmo do `analises.REGISTRO` — e há teste que exige os dois
 > iguais: uma análise que o lote rodasse sem estar aqui seria uma análise que ele não
@@ -21853,7 +21897,7 @@ de depois de escrita e a linha dela na tabela do lote.
 
 ### `def analisar(identificador, aba, sem_graficos, rapido, resumo, sim, env)`
 
-*linha 4402*
+*linha 4435*
 
 Roda, de uma vez, as análises da lista `analises:` do projeto.yaml.
 
@@ -21878,21 +21922,21 @@ Para rodar uma análise só, o comando dela continua valendo.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4457*
+*linha 4490*
 
 > O `analises.py` não traz o `pandas`; quem traz é cada análise, no `preparar_*`
 > dela. O import fica aqui dentro pelo mesmo motivo dos outros comandos.
 
-*linha 4484*
+*linha 4517*
 
 > Um painel por recusa, com o título da análise — o mesmo painel que o
 > comando dela abriria —, e o fecho do lote por último.
 
 #### `def ao_escrever(feita)`
 
-*linha 4523*
+*linha 4556*
 
-*linha 4535*
+*linha 4568*
 
 > Ctrl+C no meio do lote. O `click` diria só «Aborted!», e aqui a pergunta
 > que sobra é qual análise ficou escrita e qual ficou pela metade — a mesma
@@ -21900,19 +21944,19 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _notas(erro)`
 
-*linha 4560*
+*linha 4593*
 
 As notas que o `executar_analises` prende ao erro: onde o lote parou.
 
 ### `def _regua_da_etapa(posicao, total, etapa)`
 
-*linha 4567*
+*linha 4600*
 
 A linha que abre a saída de cada análise, com a posição dela no lote.
 
 ### `def _cabecalho_do_lote(plano)`
 
-*linha 4578*
+*linha 4611*
 
 Quem, qual banco, se dá para confiar nele, e quantas análises a lista pede.
 
@@ -21921,7 +21965,7 @@ versão vigente da ficha.
 
 ### `def _tabela_do_lote(plano)`
 
-*linha 4622*
+*linha 4655*
 
 Uma linha por análise, na ordem da lista: o que entra nela, quantos arquivos, e
 se a rodada é a primeira ou refaz uma anterior.
@@ -21932,7 +21976,7 @@ par que não tinha casos para o teste.
 
 ### `def _avisos_das_etapas(plano)`
 
-*linha 4650*
+*linha 4683*
 
 Os avisos de cada análise, para o `--resumo`, que não mostra a saída delas.
 
@@ -21941,7 +21985,7 @@ sete cópias do mesmo aviso de leitura esconderiam o que é de cada uma.
 
 ### `def _arvore_do_lote(plano)`
 
-*linha 4671*
+*linha 4704*
 
 Desenha o que `executar_analises` escreveria, lendo o próprio plano.
 
@@ -21953,7 +21997,7 @@ logo acima. Aqui é o lote inteiro de uma vez — o que vai para
 
 ### `def relatorio(identificador, template, titulo, rapido, sim, env)`
 
-*linha 4717*
+*linha 4750*
 
 Monta o relatório .docx a partir das análises já rodadas.
 
@@ -21987,7 +22031,7 @@ Escrito o documento, o `status:` do projeto.yaml passa para `pronto`.
 
 POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
-*linha 4777*
+*linha 4810*
 
 > Nem `pandas` nem `matplotlib` entram neste comando: o relatório lê os
 > manifestos e os `.csv` das rodadas, e é só isso. O `python-docx` entra só
@@ -21995,7 +22039,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def template(saida, sim, env)`
 
-*linha 4857*
+*linha 4890*
 
 Escreve o modelo .docx que o relatório usa, para você ajustar no Word.
 
@@ -22012,7 +22056,7 @@ POR PADRÃO APENAS SIMULA. Repita com --sim para escrever.
 
 ### `def _cabecalho_do_relatorio(plano)`
 
-*linha 4929*
+*linha 4962*
 
 Quem, de quais análises, sobre qual banco, com qual modelo e qual título.
 
@@ -22025,7 +22069,7 @@ de executar, que é exatamente o que a simulação existe para evitar.
 
 ### `def _tabela_do_relatorio(relatorio)`
 
-*linha 4970*
+*linha 5003*
 
 Uma linha por seção do documento, com os arquivos que entram nela.
 
@@ -22037,7 +22081,7 @@ pergunta deixou de ser «o que entrou?» e passou a ser «o que entrou, e de
 qual rodada?». O nome aparece uma vez por bloco, e não repetido em toda
 linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
-*linha 4991*
+*linha 5024*
 
 > `rodadas` vazio é o `Relatorio` montado à mão — em teste, ou por uma
 > camada de cima que não passou pela varredura. A tabela continua saindo,
@@ -22045,7 +22089,7 @@ linha — o que se lê na tela é onde uma análise acaba e a outra começa.
 
 ### `def _alertas_no_terminal(relatorio)`
 
-*linha 5028*
+*linha 5061*
 
 Os avisos que também vão para dentro do documento.
 
@@ -22054,7 +22098,7 @@ que sobra depois de o arquivo ser anexado a um e-mail.
 
 ### `def _fora_do_relatorio(relatorio)`
 
-*linha 5055*
+*linha 5088*
 
 As variáveis que **nenhuma** análise descreveu, e por quê.
 
@@ -22069,7 +22113,7 @@ reparou que ela existia" são coisas diferentes.
 
 ### `def _arvore_do_relatorio(plano)`
 
-*linha 5087*
+*linha 5120*
 
 Desenha o que `executar_relatorio` escreveria, lendo o próprio plano.
 

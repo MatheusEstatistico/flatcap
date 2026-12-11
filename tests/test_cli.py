@@ -462,6 +462,31 @@ class TestStatus:
         saida = _saida(rodar("status"))
         assert "3 projetos · 2 atrasados · 1 sem prazo." in saida
 
+    def test_a_segunda_tabela_traz_os_abertos_sem_prazo(self, rodar, root):
+        """
+        A primeira tabela continua com todos; a segunda, embaixo dela, só os sem prazo,
+        de qualquer status, e sem a coluna do prazo.
+        """
+        self.projeto(root, "6", prazo="2026-12-20")
+        self.projeto(root, "41", status="pronto")
+        self.projeto(root, "58", status="cálculo amostral")
+        saida = _saida(rodar("status"))
+        titulo = saida.index("Sem prazo")
+        primeira, segunda = saida[:titulo], saida[titulo:]
+        for pasta in ("Projeto 006", "Projeto 041", "Projeto 058"):
+            assert pasta in primeira
+        assert "Projeto 006" not in segunda
+        assert "Projeto 041" in segunda and "Projeto 058" in segunda
+        assert "pronto" in segunda and "cálculo amostral" in segunda
+        assert "Status" in segunda and "Prazo" not in segunda
+        assert segunda.index("Projeto 058") < segunda.index("3 projetos")
+
+    def test_sem_a_segunda_tabela_quando_todos_tem_prazo(self, rodar, root):
+        self.projeto(root, "6", prazo="2026-12-20")
+        self.projeto(root, "41", prazo="semana que vem")
+        self.projeto(root, "58", status="finalizado")
+        assert "Sem prazo" not in _saida(rodar("status", "--todos"))
+
     def test_status_e_prazo_que_nao_se_leem_aparecem_e_ensinam(self, rodar, root):
         self.projeto(root, "6", status="entregue", prazo="semana que vem")
         resultado = rodar("status")
