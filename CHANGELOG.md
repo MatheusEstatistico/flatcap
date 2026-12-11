@@ -7,6 +7,14 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Acrescentado
+- O `flatcap status` desenha uma segunda tabela, embaixo da de sempre, com os projetos em
+  aberto, de qualquer status, que ainda não têm o `prazo:` escrito — sem a coluna do prazo.
+  A primeira continua igual; a segunda não aparece quando todos têm prazo, e não traz o
+  finalizado do `--todos` nem o prazo que não é data. Vem do `Painel.abertos_sem_prazo`.
+
 ## [1.24.10] — os consertos pequenos
 
 ### Corrigido

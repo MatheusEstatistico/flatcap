@@ -733,6 +733,8 @@ def _mostrar_o_painel(cfg: Config, com_finalizados: bool = False) -> None:
 
     if painel.linhas:
         console.print(_tabela_do_status(painel))
+    if painel.abertos_sem_prazo:
+        console.print(_tabela_dos_sem_prazo(painel))
     console.print(_resumo_do_status(painel))
     for aviso in _avisos_do_status(painel):
         erro_console.print(aviso)
@@ -871,6 +873,37 @@ def _tabela_do_status(painel: Painel) -> Table:
             Text(linha.pasta_local),
             _celula_do_status(linha),
             _celula_do_prazo(linha),
+        )
+
+    return tabela
+
+
+def _tabela_dos_sem_prazo(painel: Painel) -> Table:
+    """
+    A segunda tabela do `flatcap status`: os projetos em aberto, de qualquer status, sem
+    o `prazo:` escrito. As colunas da primeira menos a do prazo, que aqui seria um traço
+    em toda linha; o título diz o que eles têm em comum e o que escrever.
+    """
+    tabela = Table(
+        title = f"Sem prazo — escreva o `prazo:` no {ARQUIVO_PROJETO}",
+        title_justify = "left",
+        title_style = "bold",
+        show_header = True,
+        header_style = "bold",
+    )
+    tabela.add_column("id", justify = "right", no_wrap = True)
+    tabela.add_column("Matrícula", no_wrap = True)
+    tabela.add_column("Nome", overflow = "fold", min_width = 10)
+    tabela.add_column("Pasta local", no_wrap = True)
+    tabela.add_column("Status", overflow = "fold")
+
+    for linha in painel.abertos_sem_prazo:
+        tabela.add_row(
+            Text(linha.record_id or "?", style = "" if linha.record_id else "yellow"),
+            Text(linha.matricula or "—", style = "" if linha.matricula else "yellow"),
+            Text(linha.nome or "(sem nome)", style = "" if linha.nome else "yellow"),
+            Text(linha.pasta_local),
+            _celula_do_status(linha),
         )
 
     return tabela

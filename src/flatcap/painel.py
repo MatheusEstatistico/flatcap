@@ -61,6 +61,14 @@ o `flatcap novo` (`não iniciado`) e o `flatcap relatorio` (`pronto`). E o paine
 dados, e não texto: é uma lista de `LinhaDoPainel`, com o prazo como data e o atraso como
 um sim ou não. A CLI as desenha, e uma interface gráfica pode ordenar, filtrar e abrir a
 pasta de cada uma sem ler a tabela do terminal.
+
+## As duas tabelas
+
+O `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
+dos projetos em aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
+`Painel.abertos_sem_prazo`. Eles continuam na primeira, com o `—` na coluna do prazo: a
+segunda é a lista do que falta combinar, para não precisar procurar os traços no meio da
+primeira.
 """
 
 from __future__ import annotations
@@ -138,6 +146,19 @@ class Painel:
     @property
     def sem_prazo(self) -> tuple[LinhaDoPainel, ...]:
         return tuple(linha for linha in self.linhas if linha.sem_prazo)
+
+    @property
+    def abertos_sem_prazo(self) -> tuple[LinhaDoPainel, ...]:
+        """
+        Os projetos em aberto — de qualquer status, menos o `finalizado` — sem prazo
+        nenhum escrito: a segunda tabela do `flatcap status`. O prazo que não é data não
+        entra: alguém escreveu alguma coisa ali, e o aviso dele já diz o que fazer. O
+        `finalizado` do `--todos` também não: o prazo dele não falta a ninguém.
+        """
+        return tuple(
+            linha for linha in self.linhas
+            if linha.sem_prazo and linha.status != STATUS_FINALIZADO
+        )
 
     @property
     def status_fora_da_lista(self) -> tuple[LinhaDoPainel, ...]:
