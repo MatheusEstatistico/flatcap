@@ -64,7 +64,7 @@ pasta de cada uma sem ler a tabela do terminal.
 
 ## As duas tabelas
 
-O `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
+Desde a 1.25.0, o `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
 dos projetos em aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
 `Painel.abertos_sem_prazo`. Eles continuam na primeira, com o `—` na coluna do prazo: a
 segunda é a lista do que falta combinar, para não precisar procurar os traços no meio da

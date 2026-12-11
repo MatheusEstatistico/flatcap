@@ -7,7 +7,7 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.25.0] — os projetos sem prazo
 
 ### Acrescentado
 - O `flatcap status` desenha uma segunda tabela, embaixo da de sempre, com os projetos em

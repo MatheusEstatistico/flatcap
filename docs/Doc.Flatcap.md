@@ -1,6 +1,6 @@
 # FlatCap — a documentação
 
-> **Versão 1.24.9.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
+> **Versão 1.25.0.** Este documento tem duas partes. A **Parte I** é escrita à mão: o que o
 > FlatCap é, como se instala, configura e usa, como as pastas se organizam, como o código se
 > divide, e como se testa e se fecha uma versão. A **Parte II** é gerada a partir do código:
 > todo docstring e todo comentário de `src/flatcap/`, módulo por módulo, na ordem do arquivo.
@@ -796,7 +796,7 @@ Tudo o que o código de `src/flatcap/` diz de si mesmo: o docstring de cada mód
 
 `SPDX-FileCopyrightText: 2026 Matheus Fernandes` · `SPDX-License-Identifier: GPL-3.0-or-later`
 
-*1226 linhas.*
+*1245 linhas.*
 
 FlatCap — o pacote é organizado em camadas finas, cada uma com uma responsabilidade:
 
@@ -2018,6 +2018,25 @@ que a auditoria propôs: o `f_oneway(equal_var=False)` da ANOVA de Welch é da 1
 dá o IC do t dentro de 10⁻¹² do R — entre a 1.15 e a 1.16.3, quinze testes contra o R
 passavam da régua por até 2 × 10⁻¹¹. O job `minimos` do `conferir.yml` repete a instalação
 pelo piso, no Ubuntu com o Python 3.11, para que um piso não envelheça sem ninguém ver.
+
+### 1.25.0 — os projetos sem prazo
+
+**O `flatcap status` ganha uma segunda tabela, com os projetos em aberto que ainda não têm
+prazo.** O prazo é escrito à mão depois da reunião, e o projeto que ainda não o tem é o que
+falta combinar. Na tabela de sempre ele aparece com um `—` na coluna do prazo, e o resumo diz
+quantos são («2 sem prazo»), mas não quais: era preciso procurar os traços no meio de todas as
+linhas. A segunda tabela, embaixo da primeira, lista só esses, de qualquer status, com as
+colunas da primeira menos a do prazo, que ali seria um traço em toda linha.
+
+A primeira tabela não muda: o projeto sem prazo continua nela, porque ela é a resposta a «como
+está cada projeto?», e tirá-lo de lá o esconderia dessa pergunta. A segunda é uma lista, e não
+um filtro. Ela não aparece quando todos têm prazo, e deixa de fora duas coisas: o prazo que não
+é data (`semana que vem`), porque alguém escreveu alguma coisa ali e o aviso dele já diz o que
+fazer; e o `finalizado` do `--todos`, cujo prazo não falta a ninguém. O que entra nela é
+decidido no `painel.py`, pelo `Painel.abertos_sem_prazo`, e não na CLI, para uma interface
+gráfica mostrar a mesma lista. O `flatcap status <id>` continua com a tabela de um projeto só.
+
+Uma versão menor, e não um conserto: o comando passa a mostrar uma coisa que não mostrava.
 
 ## `flatcap/config.py`
 
@@ -4645,7 +4664,7 @@ pasta de cada uma sem ler a tabela do terminal.
 
 ### As duas tabelas
 
-O `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
+Desde a 1.25.0, o `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
 dos projetos em aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
 `Painel.abertos_sem_prazo`. Eles continuam na primeira, com o `—` na coluna do prazo: a
 segunda é a lista do que falta combinar, para não precisar procurar os traços no meio da

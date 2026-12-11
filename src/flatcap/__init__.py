@@ -1221,6 +1221,25 @@ que a auditoria propôs: o `f_oneway(equal_var=False)` da ANOVA de Welch é da 1
 dá o IC do t dentro de 10⁻¹² do R — entre a 1.15 e a 1.16.3, quinze testes contra o R
 passavam da régua por até 2 × 10⁻¹¹. O job `minimos` do `conferir.yml` repete a instalação
 pelo piso, no Ubuntu com o Python 3.11, para que um piso não envelheça sem ninguém ver.
+
+## 1.25.0 — os projetos sem prazo
+
+**O `flatcap status` ganha uma segunda tabela, com os projetos em aberto que ainda não têm
+prazo.** O prazo é escrito à mão depois da reunião, e o projeto que ainda não o tem é o que
+falta combinar. Na tabela de sempre ele aparece com um `—` na coluna do prazo, e o resumo diz
+quantos são («2 sem prazo»), mas não quais: era preciso procurar os traços no meio de todas as
+linhas. A segunda tabela, embaixo da primeira, lista só esses, de qualquer status, com as
+colunas da primeira menos a do prazo, que ali seria um traço em toda linha.
+
+A primeira tabela não muda: o projeto sem prazo continua nela, porque ela é a resposta a «como
+está cada projeto?», e tirá-lo de lá o esconderia dessa pergunta. A segunda é uma lista, e não
+um filtro. Ela não aparece quando todos têm prazo, e deixa de fora duas coisas: o prazo que não
+é data (`semana que vem`), porque alguém escreveu alguma coisa ali e o aviso dele já diz o que
+fazer; e o `finalizado` do `--todos`, cujo prazo não falta a ninguém. O que entra nela é
+decidido no `painel.py`, pelo `Painel.abertos_sem_prazo`, e não na CLI, para uma interface
+gráfica mostrar a mesma lista. O `flatcap status <id>` continua com a tabela de um projeto só.
+
+Uma versão menor, e não um conserto: o comando passa a mostrar uma coisa que não mostrava.
 """
 
-__version__ = "1.24.9"
+__version__ = "1.25.0"
