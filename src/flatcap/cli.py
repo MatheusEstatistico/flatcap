@@ -731,8 +731,8 @@ def _mostrar_o_painel(cfg: Config, com_finalizados: bool = False) -> None:
     except OSError as erro:
         raise _abortar("Leitura em disco", str(erro)) from erro
 
-    if painel.linhas:
-        console.print(_tabela_do_status(painel))
+    if painel.com_prazo:
+        console.print(_tabela_do_status(painel, painel.com_prazo))
     if painel.abertos_sem_prazo:
         console.print(_tabela_dos_sem_prazo(painel))
     console.print(_resumo_do_status(painel))
@@ -845,10 +845,13 @@ def _texto_do_status(status: str, reconhecido: bool = True) -> Text:
     return Text(status or "(em branco)", style = COR_DO_STATUS_FORA_DA_LISTA)
 
 
-def _tabela_do_status(painel: Painel) -> Table:
+def _tabela_do_status(
+    painel: Painel, linhas: tuple[LinhaDoPainel, ...] | None = None,
+) -> Table:
     """
     As quatro colunas do `listar` que dizem de quem é a pasta, e as duas que dizem
-    como o projeto está.
+    como o projeto está. As `linhas` são as do painel inteiro quando não vêm: o
+    `flatcap status` passa só as do `Painel.com_prazo`, e o de um projeto só, a dele.
 
     O significado vai escrito, e não só na cor: um painel copiado para um e-mail, ou
     lido por um programa que recebe a saída sem as cores, continua dizendo ATRASADO.
@@ -865,7 +868,7 @@ def _tabela_do_status(painel: Painel) -> Table:
     tabela.add_column("Status", overflow = "fold")
     tabela.add_column("Prazo", no_wrap = True)
 
-    for linha in painel.linhas:
+    for linha in painel.linhas if linhas is None else linhas:
         tabela.add_row(
             Text(linha.record_id or "?", style = "" if linha.record_id else "yellow"),
             Text(linha.matricula or "—", style = "" if linha.matricula else "yellow"),

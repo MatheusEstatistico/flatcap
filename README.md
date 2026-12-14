@@ -140,7 +140,7 @@ matrícula do projeto, como aparece no `flatcap listar`.
 |---|---|
 | `flatcap doctor` | Testa a configuração, a conexão com o REDCap, o `FLATCAP_ROOT` e as bibliotecas. |
 | `flatcap listar` | Lista as solicitações do REDCap e diz quais já viraram pasta local. |
-| `flatcap status` | Mostra os projetos que já têm pasta, com o status e o prazo de cada um, e numa segunda tabela os que ainda não têm prazo. `--todos` mostra também os finalizados. |
+| `flatcap status` | Mostra os projetos que já têm pasta, com o status e o prazo de cada um, e numa segunda tabela, separados, os que ainda não têm prazo. `--todos` mostra também os finalizados. |
 | `flatcap status <id> --<status>` | Troca o status do projeto — `flatcap status 41 --finalizado`. |
 | `flatcap abrir <id>` | Abre a pasta do projeto no gerenciador de arquivos — `flatcap abrir 123` abre a `Projeto 123`. |
 | `flatcap novo <record_id>` | Cria a pasta do projeto a partir de uma solicitação, com o banco anexado. |
@@ -208,9 +208,7 @@ e não escreve nada.
 ┃  id ┃ Matrícula ┃ Nome               ┃ Pasta local ┃ Status                    ┃ Prazo      ┃
 ┡━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
 │   6 │ 00742     │ José Antônio de Sá │ Projeto 006 │ pronto                    │ 20/10/2026 │
-│  23 │ 12346     │ Ana Lima           │ Projeto 023 │ não iniciado              │ —          │
 │  41 │ 00742     │ José Antônio de Sá │ Projeto 041 │ em andamento              │ 04/11/2026 │
-│  58 │ 31207     │ Maria Souza        │ Projeto 058 │ aguardando banco de dados │ —          │
 │  64 │ 20511     │ Paula Reis         │ Projeto 064 │ cálculo amostral          │ 12/11/2026 │
 │ 137 │ 00742     │ José Antônio de Sá │ Projeto 137 │ em andamento              │ ATRASADO   │
 └─────┴───────────┴────────────────────┴─────────────┴───────────────────────────┴────────────┘
@@ -225,13 +223,13 @@ Sem prazo — escreva o `prazo:` no projeto.yaml
 6 projetos · 1 atrasado · 2 sem prazo · 1 finalizado fora do painel.
 ```
 
-A primeira tabela traz todos os projetos em aberto. A segunda, embaixo dela, repete só os que
-ainda não têm o `prazo:` escrito, de qualquer status — a lista do que falta combinar. Ela não
-aparece quando todos têm prazo; o prazo que não é data (`semana que vem`) não entra nela,
-porque tem o aviso próprio.
+Cada projeto aparece numa tabela só. A primeira traz os que têm prazo. A segunda, embaixo
+dela, traz os que ainda não têm o `prazo:` escrito, de qualquer status — a lista do que falta
+combinar. Cada uma só aparece quando tem algum projeto. O prazo que não é data
+(`semana que vem`) fica na primeira, em amarelo, com o aviso próprio.
 
-Com `flatcap status --todos`, os finalizados entram na primeira tabela também, mas não na
-segunda.
+Com `flatcap status --todos`, os finalizados entram na primeira tabela também, com ou sem
+prazo.
 
 O `status:` da ficha é um destes seis:
 
