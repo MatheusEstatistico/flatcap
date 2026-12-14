@@ -1240,6 +1240,17 @@ decidido no `painel.py`, pelo `Painel.abertos_sem_prazo`, e não na CLI, para um
 gráfica mostrar a mesma lista. O `flatcap status <id>` continua com a tabela de um projeto só.
 
 Uma versão menor, e não um conserto: o comando passa a mostrar uma coisa que não mostrava.
+
+## 1.25.1 — cada projeto numa tabela só
+
+**O projeto sem prazo sai só na tabela de baixo do `flatcap status`.** Na 1.25.0 ele saía nas
+duas: em cima, com um `—` na coluna do prazo, e embaixo, na tabela «Sem prazo». No uso, a
+linha repetida só alongava a tabela de cima, e a pergunta que ela responde passou a ser «qual
+é o prazo de cada projeto?», que o sem prazo não tem como responder. A de cima passa a trazer
+o `Painel.com_prazo` — as linhas que não estão no `abertos_sem_prazo` —, e a de baixo não
+muda. Continuam em cima o prazo que não é data (`semana que vem`, em amarelo, com o aviso) e o
+`finalizado` do `--todos`, mesmo sem prazo, porque nenhum dos dois vai para a de baixo. Quando
+nenhum projeto tem prazo, a de cima não aparece; o resumo continua contando todos.
 """
 
-__version__ = "1.25.0"
+__version__ = "1.25.1"

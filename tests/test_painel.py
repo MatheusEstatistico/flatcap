@@ -267,6 +267,7 @@ class TestPrazo:
         painel = montar_painel(root, agora=AGORA, com_finalizados=True)
         assert [linha.record_id for linha in painel.abertos_sem_prazo] == ["6", "41", "58"]
         assert [linha.record_id for linha in painel.sem_prazo] == ["6", "41", "58", "70"]
+        assert [linha.record_id for linha in painel.com_prazo] == ["70", "80", "90"]
 
     def test_prazo_que_nao_e_data_fica_como_esta_escrito(self, root):
         """

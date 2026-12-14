@@ -7,6 +7,13 @@ com as decisões e os defeitos que elas evitam — está no docstring de
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões, o
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [1.25.1] — cada projeto numa tabela só
+
+### Alterado
+- No `flatcap status`, o projeto em aberto sem prazo sai só na tabela «Sem prazo», e não mais
+  também na de cima com um `—`. A de cima traz os que têm prazo — e o prazo que não é data, e o
+  finalizado do `--todos` —, e some quando nenhum tem. Vem do `Painel.com_prazo`.
+
 ## [1.25.0] — os projetos sem prazo
 
 ### Acrescentado

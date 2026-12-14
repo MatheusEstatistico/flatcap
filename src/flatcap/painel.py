@@ -64,11 +64,12 @@ pasta de cada uma sem ler a tabela do terminal.
 
 ## As duas tabelas
 
-Desde a 1.25.0, o `flatcap status` desenha duas tabelas: a de sempre, e embaixo dela a
-dos projetos em aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
-`Painel.abertos_sem_prazo`. Eles continuam na primeira, com o `—` na coluna do prazo: a
-segunda é a lista do que falta combinar, para não precisar procurar os traços no meio da
-primeira.
+Desde a 1.25.0, o `flatcap status` desenha duas tabelas. Embaixo, a dos projetos em
+aberto, de qualquer status, que ainda não têm o `prazo:` escrito — o
+`Painel.abertos_sem_prazo`: a lista do que falta combinar. Em cima, desde a 1.25.1, só os
+outros — o `Painel.com_prazo` —, e cada projeto aparece numa tabela só: na 1.25.0 o sem
+prazo saía também em cima, com um `—` na coluna do prazo, e a linha repetida não dizia
+nada que a de baixo já não dissesse.
 """
 
 from __future__ import annotations
@@ -159,6 +160,17 @@ class Painel:
             linha for linha in self.linhas
             if linha.sem_prazo and linha.status != STATUS_FINALIZADO
         )
+
+    @property
+    def com_prazo(self) -> tuple[LinhaDoPainel, ...]:
+        """
+        A primeira tabela do `flatcap status`: todas as linhas menos as do
+        `abertos_sem_prazo`, que vão só para a segunda. Ficam aqui o prazo que é data, o
+        que não é (`semana que vem`, em amarelo) e o `finalizado` do `--todos`, mesmo sem
+        prazo.
+        """
+        sem = set(self.abertos_sem_prazo)
+        return tuple(linha for linha in self.linhas if linha not in sem)
 
     @property
     def status_fora_da_lista(self) -> tuple[LinhaDoPainel, ...]:

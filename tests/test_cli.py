@@ -329,14 +329,15 @@ class TestStatus:
     def test_a_tabela_traz_as_seis_colunas_com_o_nome_depois_da_matricula(self, rodar, root):
         from conftest import NOME
 
-        self.projeto(root, "6")
+        self.projeto(root, "6", prazo="2026-12-20")
         resultado = rodar("status")
         assert resultado.exit_code == 0
         saida = _saida(resultado)
         colunas = ("id", "Matrícula", "Nome", "Pasta local", "Status", "Prazo")
         posicoes = [saida.index(coluna) for coluna in colunas]
         assert posicoes == sorted(posicoes), "as colunas saem nesta ordem"
-        assert NOME in saida and "Projeto 006" in saida
+        # Com a data na coluna do prazo, o nome quebra entre palavras no terminal estreito.
+        assert all(parte in saida for parte in NOME.split()) and "Projeto 006" in saida
 
     def test_cada_status_sai_na_cor_dele(self):
         """
@@ -462,10 +463,11 @@ class TestStatus:
         saida = _saida(rodar("status"))
         assert "3 projetos · 2 atrasados · 1 sem prazo." in saida
 
-    def test_a_segunda_tabela_traz_os_abertos_sem_prazo(self, rodar, root):
+    def test_cada_projeto_sai_numa_tabela_so(self, rodar, root):
         """
-        A primeira tabela continua com todos; a segunda, embaixo dela, só os sem prazo,
-        de qualquer status, e sem a coluna do prazo.
+        A primeira tabela traz os que têm prazo; a segunda, embaixo dela, só os sem
+        prazo, de qualquer status, e sem a coluna do prazo. Desde a 1.25.1, o sem prazo
+        não se repete em cima.
         """
         self.projeto(root, "6", prazo="2026-12-20")
         self.projeto(root, "41", status="pronto")
@@ -473,13 +475,27 @@ class TestStatus:
         saida = _saida(rodar("status"))
         titulo = saida.index("Sem prazo")
         primeira, segunda = saida[:titulo], saida[titulo:]
-        for pasta in ("Projeto 006", "Projeto 041", "Projeto 058"):
-            assert pasta in primeira
+        assert "Projeto 006" in primeira
+        assert "Projeto 041" not in primeira and "Projeto 058" not in primeira
         assert "Projeto 006" not in segunda
         assert "Projeto 041" in segunda and "Projeto 058" in segunda
         assert "pronto" in segunda and "cálculo amostral" in segunda
         assert "Status" in segunda and "Prazo" not in segunda
         assert segunda.index("Projeto 058") < segunda.index("3 projetos")
+
+    def test_sem_a_primeira_tabela_quando_nenhum_tem_prazo(self, rodar, root):
+        self.projeto(root, "6")
+        self.projeto(root, "41", status="pronto")
+        saida = _saida(rodar("status"))
+        assert "Prazo" not in saida
+        assert saida.index("Sem prazo") < saida.index("Projeto 006")
+        assert "2 projetos · 2 sem prazo." in saida
+
+    def test_o_finalizado_sem_prazo_do_todos_fica_em_cima(self, rodar, root):
+        self.projeto(root, "6", status="finalizado")
+        saida = _saida(rodar("status", "--todos"))
+        assert "Projeto 006" in saida and "Prazo" in saida
+        assert "Sem prazo —" not in saida
 
     def test_sem_a_segunda_tabela_quando_todos_tem_prazo(self, rodar, root):
         self.projeto(root, "6", prazo="2026-12-20")
